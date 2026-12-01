@@ -15,6 +15,27 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: Add Product as a guided journey with Back and Next
+- PR: (this PR, branch `claude/guided-add-product`)
+- Changed: `app/admin/products/product-form.tsx` (render rewritten; saving, validation rules, the browser copy of unsaved work and the failed-save handling are unchanged in behaviour).
+  - **Four steps instead of four tabs:** 1 Product (name, category, brand, photos) → 2 Price & stock → 3 Details (optional: description, texture/hair type for hair, benefits, how to use, ingredients) → 4 Review (summary with "Change" per step, shop preview, Feature on the homepage, Visible in the shop when editing) and Save.
+  - A four-part progress bar that fits a phone (no sideways scrolling), and a Back / Next bar fixed to the bottom of the screen. Next checks only that step's fields; Save checks everything and opens the step that needs attention. The step is kept in `?step=` (replaced, so browser Back leaves the page).
+  - **Price & stock** asks "Does it come in different colours, lengths or sizes?": "No, one item" shows retail price and stock; "Yes" shows the option type as chips and each option as a card (no wide tables). One "Wholesale price is the same as retail" box works for one item and for all options, and hides the wholesale fields while ticked.
+  - **Less to read:** SKU, barcode and the low-stock alert are under "More settings" on each item (opened automatically if one needs attention); VAT is folded under "VAT: B · VAT 16%". Shorter labels and messages ("Enter the product name", "Choose or type the colour").
+  - **Editing** opens with all steps available, and Save Changes is on every step.
+  - After a reload the form reopens where it was, with the brought-back details, so one press of Save Product finishes.
+  - Validation keys renamed to the steps (`product.*`, `price.*`). The old `?tab=` links aren't used anywhere.
+- Why: Nicholas, on his phone: the tab row scrolled sideways, and he wants one simple journey with next steps and much less confusing information, so a non-expert can add products.
+- Tested (local dev server, a temporary uncommitted page with stand-in data, deleted afterwards; Playwright at 390px and 1440px):
+  - Next on an empty step 1 stays and shows "Enter the product name" and "Choose a category";
+  - full journey: name, category, Same as retail, retail 1200, stock 8 → Details → Review shows "Glow Serum · Skin Care · KES 1,200 · Same as retail · 8" with Back | Save Product;
+  - Change → Yes, it has options → Add another option: two option cards, Same as retail still ticked; Next with empty options stays with "Choose or type the colour" messages;
+  - editing: all four steps open, bottom bar Next | Save Changes; Price shows Same as retail ticked (195 = 195) and "In stock 36 · Adjust in Inventory";
+  - failed save (request aborted) → message; refresh → reopens on Review with all values and "brought back" notice; Start over returns to step 1 empty;
+  - no page wider than the screen at any step, no browser errors; `tsc --noEmit` and eslint pass.
+  - Not tested: saving to the real database (unreachable from this session). The save path is the same as #73.
+- Follow-ups: Nicholas to try the Vercel preview on his phone before merging.
+
 ## 2026-12-01: Claude: Product details are never lost, and a clear "Product added"
 - PR: (this PR, branch `claude/save-error-handling`)
 - Changed:
