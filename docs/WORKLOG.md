@@ -15,6 +15,23 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: Sign-in, sign-out and preferences can't crash or lose typing
+- PR: (this PR, branch `claude/safe-sign-in-forms`)
+- Changed:
+  - New `components/action-form.tsx`: `ActionForm`, a `<form>` that posts to a server action through `safeAction()` and `keepValues()`, shows an error under the form, and gives `SubmitButton` its spinner (`SubmitButton` reads `useActionFormPending()` as well as `useFormStatus()`).
+  - The last nine `<form action={serverAction}>` forms use it: the login page (three demo buttons and email sign-in), checkout's "Continue as Grace Achieng (demo)", Sign Out on My Account and on the order page, Sign out in the admin menu, and My Account's "Mark all read" and Profile & communication.
+  - `lib/safe-action.ts`: `safeAction()` calls Next.js's `unstable_rethrow()` first. An action that calls `redirect()` rejects with Next.js's own `NEXT_REDIRECT` signal when called this way; without this, sign-in navigated **and** showed "Couldn't reach the server". Now it just navigates.
+  - **Shared rule updated (`AGENTS.md` §10, rule 2):** a form that only posts to a server action uses `<ActionForm action={...}>`.
+  - PROJECT_STATE: the sign-in/out item is removed from Known issues; `action-form.tsx` is listed under components.
+- Why: Nicholas asked to fix the remaining Known issues after #78.
+- Tested (local dev server; Playwright at 390px):
+  - demo "Sparkle Admin" with no `DEMO_PASSWORD`: the action redirects to `/login?error=demo` and the page shows "Demo sign-in isn't configured", with no "Couldn't reach" message (this is how the redirect bug was found and checked fixed);
+  - email sign-in with the request aborted: "Couldn't reach the server" under the form, the email still filled in, the button usable again;
+  - email sign-in that fails normally: redirects to `/login?error=credentials&next=/account`;
+  - no page errors; `tsc --noEmit` and `eslint .` pass.
+  - Not tested in a browser: sign-out and the My Account forms (they need a signed-in account, which needs the database). They use the same `ActionForm`.
+- Follow-ups: none.
+
 ## 2026-12-01: Claude: Error pages, so a crash never shows a blank screen
 - PR: (this PR, branch `claude/error-pages`)
 - Changed:
