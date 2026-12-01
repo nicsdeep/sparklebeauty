@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Card, Field, cx, inputClass } from "@/components/ui";
 import { createCustomer } from "../../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 /** New customer: walk-in, phone or salon (wholesale). admin_create_customer() validates everything. */
 export function CustomerForm() {
@@ -16,14 +17,14 @@ export function CustomerForm() {
     <Card className="max-w-2xl">
       <form
         className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6"
-        action={(form) => {
+        onSubmit={keepValues((form) => {
           setError(null);
           start(async () => {
-            const res = await createCustomer(form);
+            const res = await safeAction(() => createCustomer(form));
             if (res.ok) router.push(`/admin/customers/${res.data.id}`);
             else setError(res.error);
           });
-        }}
+        })}
       >
         <fieldset className="sm:col-span-2">
           <legend className="mb-2 text-sm font-semibold">Customer type</legend>

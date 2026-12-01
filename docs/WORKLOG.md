@@ -15,6 +15,28 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: No form crashes or loses typing when saving fails
+- PR: (this PR, branch `claude/safe-form-saves`)
+- Changed:
+  - New `lib/safe-action.ts`:
+    - `safeAction(call)` returns `{ ok: false, error: "Couldn't reach the server…" }` when a server action request never completes, instead of throwing;
+    - `keepValues(handler)` is an onSubmit that passes the form's `FormData` without React's form-action reset.
+  - Every browser call to a server action now uses `safeAction` (22 files):
+    - the 14 listed in Known issues: order actions, New Customer, Online access, KRA PIN, Special prices (add, and remove, whose result was ignored before and now shows an error), store settings, Reset demo, announcements, work users (save and activate), homepage banner, New Promotion, Change password, the Inventory restock button, and the wishlist heart on product cards;
+    - seven more that had the same gap: checkout (placing the order and card payment), the cart's promo code, the M-Pesa prompt's demo approval, reviews, the wishlist button on the product page, the till's suspended-sale Extend/Release, and Add Photos;
+    - Add/Edit Product now uses `safeAction` instead of its own try/catch (one way to do it).
+  - The ten forms that used `<form action>` (New Customer, New Promotion, Online access, KRA PIN, Special prices, store settings, Reset demo, work users, homepage banner, Change password) now use `onSubmit={keepValues(...)}`: React cleared their typed fields after every submit, even when saving failed (checked with a test page). Forms that should clear on success still do: they close, change page, or reset themselves.
+  - PROJECT_STATE: the Known issues entry now describes the rule and what is still open; `lib/safe-action.ts` is listed under `lib/`.
+- Why: Nicholas asked to fix the other forms the same way as Add Product (#73).
+- Tested:
+  - a test page confirmed that `<form action>` cleared a typed email after a failed save;
+  - a temporary uncommitted page with stand-in data (deleted afterwards) rendered New Customer, New Promotion, Online access, KRA PIN, Special prices, Change password, order actions, the restock button and the review form. With every save request aborted (Playwright, 390px), each showed "Couldn't reach the server…", kept what was typed (name, promo code, email, PIN, new password, note, review text), had no page errors, and the page stayed up;
+  - `tsc --noEmit` and `eslint .` pass.
+  - Not tested in a browser: checkout, the M-Pesa prompt, the cart promo code, wishlist hearts, settings forms, suspended-sale actions, Add Photos and successful saves (they need the database). They use the same one-line wrap, checked by the typechecker.
+- Follow-ups:
+  - the items still open in Known issues: `error.tsx` pages, the sign-in/out forms, and a possible second order when checkout's reply is lost;
+  - Codex's draft PR #71 also edits `components/shop/card-actions.tsx` and `components/shop/add-to-cart.tsx`; the change here is one line in each (the wishlist call).
+
 ## 2026-12-01: Claude: "View in shop" after saving a product
 - PR: (this PR, branch `claude/view-in-shop-link`)
 - Changed: `app/admin/products/product-form.tsx`:

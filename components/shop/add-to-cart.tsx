@@ -10,6 +10,7 @@ import { kes } from "@/lib/format";
 import type { Product, Stock } from "@/lib/catalog";
 import { variantLabel } from "@/lib/variant";
 import { toggleWishlist } from "@/app/(shop)/actions";
+import { safeAction } from "@/lib/safe-action";
 
 export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product: Product; stock: Record<string, Stock>; breaks?: Record<string, PriceBreak[]>; wishlisted: boolean }) {
   const router = useRouter();
@@ -50,7 +51,7 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
 
   function wishlist() {
     startTransition(async () => {
-      const res = await toggleWishlist(product.id);
+      const res = await safeAction(() => toggleWishlist(product.id));
       if (!res.ok && res.error === "signin") router.push(`/login?next=/product/${product.slug}`);
       else if (res.ok) setSaved(res.data.saved);
     });

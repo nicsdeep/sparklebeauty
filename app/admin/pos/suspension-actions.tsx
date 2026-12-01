@@ -7,6 +7,7 @@ import { Clock, Play, TimerReset, Undo2, X } from "lucide-react";
 import { Button, buttonClass, cx, inputClass } from "@/components/ui";
 import { fromNairobiInput, nairobiShort, toNairobiInput } from "@/lib/nairobi-time";
 import { extendSuspension, releaseSuspension } from "../actions";
+import { safeAction } from "@/lib/safe-action";
 
 // Suspended-sale actions shared by the Suspended Sales list and detail pages. Lists and details
 // are pages; only these short confirmations open as small dialogs.
@@ -63,7 +64,7 @@ export function SuspensionActions({ id, reference, expiresAt, compact }: { id: s
 
   async function run(fn: () => Promise<{ ok: boolean; error?: string }>) {
     setBusy(true); setError(null);
-    const res = await fn();
+    const res = await safeAction(fn);
     setBusy(false);
     if (!res.ok) { setError(res.error ?? "Something went wrong."); return; }
     close(); router.refresh();

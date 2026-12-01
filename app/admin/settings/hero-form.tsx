@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import type { HeroBanner } from "@/lib/hero";
 import { saveHeroBanner } from "../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 const FOCUS = [
   { value: "25% center", label: "Left of the artwork" },
@@ -21,7 +22,7 @@ export function HeroForm({ banner }: { banner: HeroBanner }) {
   function submit(form: FormData) {
     setMsg(null);
     start(async () => {
-      const res = await saveHeroBanner(form);
+      const res = await safeAction(() => saveHeroBanner(form));
       setMsg(res.ok ? { ok: true, text: "Saved. The homepage banner is updated." } : { ok: false, text: res.error });
     });
   }
@@ -29,7 +30,7 @@ export function HeroForm({ banner }: { banner: HeroBanner }) {
   return (
     <Card>
       <CardHeader title="Homepage banner" subtitle="The background artwork should be image only, with no text or logo in it. The text below is shown on top." />
-      <form action={submit} className="grid gap-4 p-5 lg:grid-cols-2">
+      <form onSubmit={keepValues(submit)} className="grid gap-4 p-5 lg:grid-cols-2">
         {banner.id && <input type="hidden" name="id" value={banner.id} />}
         <div className="space-y-4">
           <Field label="Background image" hint="A site path like /brand/hero-banner.jpg, or an https:// link. Wide artwork (about 2048×768) with space on the left works best.">

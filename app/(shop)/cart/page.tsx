@@ -14,6 +14,7 @@ import { checkPromo } from "../actions";
 import { MAX_LINE_QTY } from "@/lib/cart";
 import { ruleLabel } from "@/lib/pricing";
 import { useCheckoutState } from "@/lib/checkout-state";
+import { safeAction } from "@/lib/safe-action";
 
 // Cart (Nicholas's design, 2026-11-04).
 
@@ -41,7 +42,7 @@ export default function CartPage() {
   function applyPromo() {
     setPromoError(null);
     startTransition(async () => {
-      const res = await checkPromo(code, subtotal);
+      const res = await safeAction(() => checkPromo(code, subtotal));
       if (res.ok) update({ promoCode: res.data.code, discount: res.data.discount, promoLabel: res.data.label });
       else {
         setPromoError(res.error);

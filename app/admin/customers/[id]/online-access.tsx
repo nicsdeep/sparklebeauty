@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { KeyRound } from "lucide-react";
 import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import { setCustomerLogin } from "../../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 /** Staff give a customer online access, or reset a forgotten password (there's no email reset yet). */
 export function OnlineAccess({ customerId, email, firstName }: { customerId: string; email: string | null; firstName: string }) {
@@ -18,11 +19,11 @@ export function OnlineAccess({ customerId, email, firstName }: { customerId: str
         action={!open && <Button size="sm" variant="secondary" onClick={() => { setOpen(true); setMsg(null); }}><KeyRound className="size-4" /> {email ? "Reset password" : "Set up sign-in"}</Button>} />
       {open && (
         <form className="space-y-4 p-5"
-          action={(form) => start(async () => {
-            const res = await setCustomerLogin(customerId, form);
+          onSubmit={keepValues((form) => start(async () => {
+            const res = await safeAction(() => setCustomerLogin(customerId, form));
             if (res.ok) { setOpen(false); setMsg({ ok: true, text: `Done. Share the temporary password with ${firstName} privately (not by group chat); they can change it in My Account.` }); }
             else setMsg({ ok: false, text: res.error });
-          })}>
+          }))}>
           <Field label="Email (they sign in with this)"><input name="email" type="email" required defaultValue={email ?? ""} className={inputClass} autoComplete="off" /></Field>
           <Field label="Temporary password" hint="At least 8 characters.">
             <input name="password" type="text" required minLength={8} className={inputClass} autoComplete="new-password" spellCheck={false} />

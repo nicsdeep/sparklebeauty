@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, RotateCw, Smartphone, X, XCircle } from "lucide-re
 import { kes } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { payOrder } from "@/app/(shop)/actions";
+import { safeAction } from "@/lib/safe-action";
 
 /**
  * M-Pesa "Check your phone" modal (Nicholas's design, 2026-11-03). After the STK request is sent it
@@ -125,7 +126,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
   async function demo(approve: boolean) {
     if (!approve) { setStatus("failed"); setMessage("The payment was declined on the phone."); return; }
     setDemoBusy(true);
-    const res = await payOrder(orderId, phone);
+    const res = await safeAction(() => payOrder(orderId, phone));
     setDemoBusy(false);
     if (res.ok) succeed(res.data.reference);
     else { setStatus("failed"); setMessage(res.error); }

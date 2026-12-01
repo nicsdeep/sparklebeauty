@@ -10,6 +10,7 @@ import { Combobox } from "@/components/combobox";
 import { stockText } from "@/components/product-result-row";
 import { ProductImage } from "@/components/shop/product-image";
 import { formatDateTime, kes } from "@/lib/format";
+import { safeAction } from "@/lib/safe-action";
 import { TAX_TYPES, type TaxType } from "@/lib/tax";
 import { createProduct, updateProduct, type ProductInput } from "../actions";
 
@@ -236,26 +237,19 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     const variants = (p.option_type === "none" ? rows.slice(0, Math.max(1, existing)) : rows)
       .map(({ onHand: _onHand, ...r }) => ({ ...r, option: p.option_type === "none" ? "" : r.option }));
     start(async () => {
-      // A request that never completes (connection dropped, or the page is from before a site
-      // update) throws instead of returning an error; without this catch it crashes the page and
-      // loses everything typed (UX doctrine §13).
-      try {
-        if (edit) {
-          const res = await updateProduct(edit.id, { product, variants }, initial.images);
-          if (!res.ok) return setServerError(res.error);
-          setSaved(true); setTried(false); setJustCreated(false); setRestoredAt(null);
-          setBaseline(JSON.stringify([p, rows]));
-          router.refresh();
-        } else {
-          const res = await createProduct({ product, variants });
-          if (!res.ok) return setServerError(res.error);
-          leaving.current = true;
-          dropDraft();
-          router.push(`/admin/products/${res.data.id}/edit?created=1`);
-        }
-      } catch {
-        leaving.current = false;
-        setServerError("Couldn't reach the server, so this may not have been saved. Your details are still here: check your internet connection and press Save again. If it keeps failing, reload the page (the site may have just been updated).");
+      // safeAction: a request that never completes shows a message instead of crashing the page.
+      if (edit) {
+        const res = await safeAction(() => updateProduct(edit.id, { product, variants }, initial.images));
+        if (!res.ok) return setServerError(res.error);
+        setSaved(true); setTried(false); setJustCreated(false); setRestoredAt(null);
+        setBaseline(JSON.stringify([p, rows]));
+        router.refresh();
+      } else {
+        const res = await safeAction(() => createProduct({ product, variants }));
+        if (!res.ok) return setServerError(res.error);
+        leaving.current = true;
+        dropDraft();
+        router.push(`/admin/products/${res.data.id}/edit?created=1`);
       }
     });
   }

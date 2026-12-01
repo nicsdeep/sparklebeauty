@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { createPromotion } from "../../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 /** New promo code. The server action validates it; checkout re-checks codes when an order is placed. */
 export function PromotionForm({ today }: { today: string }) {
@@ -16,14 +17,14 @@ export function PromotionForm({ today }: { today: string }) {
     <Card className="max-w-2xl">
       <form
         className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6"
-        action={(form) => {
+        onSubmit={keepValues((form) => {
           setError(null);
           start(async () => {
-            const res = await createPromotion(form);
+            const res = await safeAction(() => createPromotion(form));
             if (res.ok) router.push("/admin/promotions");
             else setError(res.error);
           });
-        }}
+        })}
       >
         <Field label="Name"><input name="name" required placeholder="e.g. December Glow Sale" className={inputClass} /></Field>
         <Field label="Code customers enter" hint="Letters and numbers only."><input name="code" required placeholder="GLOW15" className={`${inputClass} uppercase`} /></Field>

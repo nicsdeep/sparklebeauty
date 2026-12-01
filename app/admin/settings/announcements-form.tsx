@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import { ANNOUNCEMENT_ICONS, type Announcement } from "@/lib/announcement-types";
 import { saveAnnouncements, type AnnouncementInput } from "../actions";
+import { safeAction } from "@/lib/safe-action";
 
 const ICON_LABEL: Record<string, string> = {
   truck: "Delivery truck", "badge-check": "Original / verified", sparkles: "Sparkles", "map-pin": "Location",
@@ -57,7 +58,7 @@ export function AnnouncementsForm({ items }: { items: Announcement[] }) {
             <Plus className="size-4" /> Add Message
           </Button>
           <Button disabled={pending} onClick={() => { setMsg(null); start(async () => {
-            const res = await saveAnnouncements(rows);
+            const res = await safeAction(() => saveAnnouncements(rows));
             if (res.ok) setRows((rs) => rs.map((row, j) => ({ ...row, id: res.data.ids[j] ?? row.id })));
             setMsg(res.ok ? { ok: true, text: "Saved. The announcement bar is updated." } : { ok: false, text: res.error });
           }); }}>{pending ? "Saving…" : "Save Announcements"}</Button>
