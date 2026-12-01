@@ -15,6 +15,17 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: Add Product no longer crashes when the save request fails
+- PR: (this PR, branch `claude/save-error-handling`)
+- Changed: `app/admin/products/product-form.tsx`: `save()` catches a save request that throws, keeps every value, and shows "Couldn't reach the server, so this may not have been saved…" by the Save button. Known issues in PROJECT_STATE now list the other forms with the same weakness.
+- Why: Nicholas pressed Save Product on his phone right after #72 went live and got a white "Application error: a client-side exception" screen. The product wasn't created (it isn't among the newest products). A server action that never completes throws in the browser, and with nothing catching it the whole page crashed and the details were lost. The likely triggers were a page opened before the 12:23 UTC deploy, or a dropped mobile connection. I couldn't tell which: submitting a test on the live site was blocked from this session, correctly.
+- Tested:
+  - on the live site, as the demo admin, read-only: Add Product and an existing product's edit page (also with `?created=1`) load with no console errors, so the crash happened during the save request;
+  - locally, with the save request aborted in Playwright (375px): **before**, the same white "Application error" screen and the form gone; **after**, the message shows, the name and prices are still there, and the page stays usable;
+  - `tsc --noEmit` and eslint pass.
+  - Not tested: a successful save (the stand-in database address hangs in this sandbox). That code path is unchanged apart from sitting inside the try.
+- Follow-ups: the same fix for the other forms (see Known issues); Nicholas to retry adding a product after this deploys, from a freshly loaded page.
+
 ## 2026-12-01: Claude: Add a single-item product from one screen
 - PR: (this PR, branch `claude/simple-add-product`)
 - Changed: `app/admin/products/product-form.tsx` only.

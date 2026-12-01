@@ -171,17 +171,25 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     const variants = (p.option_type === "none" ? rows.slice(0, Math.max(1, existing)) : rows)
       .map(({ onHand: _onHand, ...r }) => ({ ...r, option: p.option_type === "none" ? "" : r.option }));
     start(async () => {
-      if (edit) {
-        const res = await updateProduct(edit.id, { product, variants }, initial.images);
-        if (!res.ok) return setServerError(res.error);
-        setSaved(true); setTried(false);
-        setBaseline(JSON.stringify([p, rows]));
-        router.refresh();
-      } else {
-        const res = await createProduct({ product, variants });
-        if (!res.ok) return setServerError(res.error);
-        leaving.current = true;
-        router.push(`/admin/products/${res.data.id}/edit?created=1`);
+      // A request that never completes (connection dropped, or the page is from before a site
+      // update) throws instead of returning an error; without this catch it crashes the page and
+      // loses everything typed (UX doctrine §13).
+      try {
+        if (edit) {
+          const res = await updateProduct(edit.id, { product, variants }, initial.images);
+          if (!res.ok) return setServerError(res.error);
+          setSaved(true); setTried(false);
+          setBaseline(JSON.stringify([p, rows]));
+          router.refresh();
+        } else {
+          const res = await createProduct({ product, variants });
+          if (!res.ok) return setServerError(res.error);
+          leaving.current = true;
+          router.push(`/admin/products/${res.data.id}/edit?created=1`);
+        }
+      } catch {
+        leaving.current = false;
+        setServerError("Couldn't reach the server, so this may not have been saved. Your details are still here: check your internet connection and press Save again. If it keeps failing, reload the page (the site may have just been updated).");
       }
     });
   }
