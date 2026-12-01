@@ -15,6 +15,16 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: "View in shop" after saving a product
+- PR: (this PR, branch `claude/view-in-shop-link`)
+- Changed: `app/admin/products/product-form.tsx`:
+  - the green "Product added" / "Saved" banner has a **View in shop** link to `/product/<slug>`, in the same tab so the phone's Back button returns to the product in admin; it shows only while the product is visible in the shop;
+  - the Review step's "View in shop" link also opens in the same tab now (it opened a new tab), so both work the same way;
+  - when editing, step headings read "Product", "Price and stock", "Details", "Review" instead of "What are you adding?" and the other Add Product questions (new `heading` on each step; the Review summary uses it too).
+- Why: Nicholas added his first product with the new journey ("Beauty Aifasi Hair Styling Mousse"; the green banner showed) and asked for a link from there to see it on the site and come back.
+- Tested (local dev server, temporary uncommitted page with stand-in data, deleted afterwards; Playwright at 390px): the banner shows "View in shop" linking to `/product/temple-curl` with no new tab; tapping it opens the product page, browser Back returns to the edit page with no "leave without saving" prompt; a hidden product shows no link; the edit heading reads "Product". `tsc --noEmit` and eslint pass.
+- Follow-ups: none.
+
 ## 2026-12-01: Claude: Add Product as a guided journey with Back and Next
 - PR: (this PR, branch `claude/guided-add-product`)
 - Changed: `app/admin/products/product-form.tsx` (render rewritten; saving, validation rules, the browser copy of unsaved work and the failed-save handling are unchanged in behaviour).

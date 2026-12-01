@@ -48,10 +48,10 @@ export const EMPTY_PRODUCT: ProductFormValues = {
 };
 
 const STEPS = [
-  { id: "product", label: "Product", title: "What are you adding?" },
-  { id: "price", label: "Price", title: "Price and stock" },
-  { id: "details", label: "Details", title: "Describe it (optional)" },
-  { id: "review", label: "Review", title: "Check and save" },
+  { id: "product", label: "Product", title: "What are you adding?", heading: "Product" },
+  { id: "price", label: "Price", title: "Price and stock", heading: "Price and stock" },
+  { id: "details", label: "Details", title: "Describe it (optional)", heading: "Details" },
+  { id: "review", label: "Review", title: "Check and save", heading: "Review" },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 type Errors = Partial<Record<string, string>>;
@@ -344,7 +344,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   const summary = (id: StepId, items: [string, ReactNode][]) => (
     <div className="border-b border-line py-3 last:border-0">
       <div className="mb-1 flex items-center justify-between gap-3">
-        <p className="font-semibold">{STEPS.find((s) => s.id === id)!.title.replace(" (optional)", "")}</p>
+        <p className="font-semibold">{STEPS.find((s) => s.id === id)!.heading}</p>
         <button type="button" onClick={() => goStep(id)} className="text-sm font-semibold text-brand-700">Change</button>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -390,8 +390,12 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
 
         {serverError && <p className="mt-3 rounded-lg bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{serverError}</p>}
         {saved && !dirty && (
-          <p className="mt-3 flex items-center gap-2 rounded-lg bg-mint-bg px-3 py-2 text-sm font-semibold text-mint-fg" role="status"><Check className="size-4 shrink-0" />
-            {justCreated ? "Product added. It's now in the shop, POS and inventory." : "Saved. The shop, POS and inventory show the changes now."}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-mint-bg px-3 py-2 text-sm font-semibold text-mint-fg" role="status">
+            <span className="flex items-center gap-2"><Check className="size-4 shrink-0" />
+              {justCreated ? "Product added. It's now in the shop, POS and inventory." : "Saved. The shop, POS and inventory show the changes now."}</span>
+            {/* Same tab, so the phone's Back button returns here. */}
+            {edit && p.is_active && <Link href={`/product/${edit.slug}`} className="ml-auto inline-flex items-center gap-1 underline">View in shop <ArrowRight className="size-4" /></Link>}
+          </div>
         )}
         {restoredAt && dirty && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info-bg px-3 py-2 text-sm text-info-fg" role="status">
@@ -402,7 +406,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
       </div>
 
       <Card className="p-5">
-        <h2 className="mb-4 text-lg font-bold">{STEPS[index].title}</h2>
+        <h2 className="mb-4 text-lg font-bold">{edit ? STEPS[index].heading : STEPS[index].title}</h2>
 
         {step === "product" && (
           <div className="space-y-4">
@@ -570,7 +574,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
                   <input type="checkbox" checked={p.is_active} onChange={(e) => set({ is_active: e.target.checked })} className="size-5 accent-brand-600" /> Visible in the shop
                 </label>
               )}
-              {edit && <Link href={`/product/${edit.slug}`} target="_blank" className="inline-block text-sm font-semibold text-brand-700">View in shop</Link>}
+              {edit && p.is_active && <Link href={`/product/${edit.slug}`} className="inline-block text-sm font-semibold text-brand-700">View in shop</Link>}
             </div>
           </div>
         )}
