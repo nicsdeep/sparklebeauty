@@ -9,7 +9,7 @@ import { PhotoManager } from "@/components/admin/photo-manager";
 import { Combobox } from "@/components/combobox";
 import { stockText } from "@/components/product-result-row";
 import { ProductImage } from "@/components/shop/product-image";
-import { kes } from "@/lib/format";
+import { formatDateTime, kes } from "@/lib/format";
 import { TAX_TYPES, type TaxType } from "@/lib/tax";
 import { createProduct, updateProduct, type ProductInput } from "../actions";
 
@@ -20,6 +20,9 @@ import { createProduct, updateProduct, type ProductInput } from "../actions";
 // asks first. admin_create_product() / admin_update_product() validate everything again.
 // A single-item product (no options) has its price and stock on Basic Details, so one screen is
 // enough to add it; the Pricing & Stock tab appears only for products with options (Nicholas, 2026-12-01).
+// Unsaved work is also kept in this browser until it is saved or discarded, so a crash, a dropped
+// connection or a reload never loses it (doctrine §13, §17). Nothing saves to the database by itself:
+// after a reload the details come back and one press of Save finishes, which can't create a duplicate.
 
 type Category = { slug: string; name: string; parent: string | null };
 export type ProductRow = ProductInput["variants"][number] & { onHand?: number };
@@ -81,7 +84,9 @@ function validate(p: ProductFormValues, rows: ProductRow[]): Errors {
   return e;
 }
 
-export function ProductForm({ categories, brands, optionValues, initial = EMPTY_PRODUCT, initialRows, edit, notice }: {
+type Draft = { p: ProductFormValues; rows: ProductRow[]; same: boolean; base: string; at: number };
+
+export function ProductForm({ categories, brands, optionValues, initial = EMPTY_PRODUCT, initialRows, edit, created, notice }: {
   categories: Category[];
   brands: string[];
   /** Option values already used in the catalogue, by option type, for the searchable pickers. */
@@ -89,6 +94,8 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   initial?: ProductFormValues;
   initialRows?: ProductRow[];
   edit?: { id: string; slug: string };
+  /** Just added: the edit page opened after Add Product saved. */
+  created?: boolean;
   /** Shown under the title, e.g. "Product added". */
   notice?: ReactNode;
 }) {
@@ -101,7 +108,8 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   const [rows, setRows] = useState<ProductRow[]>(initialRows ?? [emptyRow()]);
   const [tried, setTried] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(!!created);
+  const [justCreated, setJustCreated] = useState(!!created);
   const [pending, start] = useTransition();
   const [baseline, setBaseline] = useState(() => JSON.stringify([initial, initialRows ?? [emptyRow()]]));
   const [variantQuery, setVariantQuery] = useState("");
@@ -110,6 +118,11 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   const initialSame = initialRows?.length === 1 && initialRows[0].retail !== "" && initialRows[0].wholesale === initialRows[0].retail;
   const [sameWholesale, setSameWholesale] = useState(initialSame);
   const leaving = useRef(false);
+  // The browser copy of unsaved work: per product, or one for Add Product.
+  const draftKey = `sparkle-product-draft:${edit?.id ?? "new"}`;
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  const dropDraft = () => { try { localStorage.removeItem(draftKey); } catch { /* storage unavailable */ } };
 
   const parents = categories.filter((c) => !c.parent);
   const categoryOptions = parents.flatMap((c) => {
@@ -132,6 +145,33 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   const tabErrors = (id: TabId) => Object.keys(errors).some((k) => tabOf(k) === id);
   const dirty = JSON.stringify([p, rows]) !== baseline;
 
+  // Bring back unsaved work after a reload or crash. An edit is restored only if the saved product
+  // hasn't changed since (same starting point); otherwise the copy is out of date and dropped.
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem(draftKey) ?? "null") as Draft | null;
+      if (d && d.base === baseline) { setP(d.p); setRows(d.rows); setSameWholesale(d.same); setRestoredAt(d.at); setSaved(false); setJustCreated(false); }
+      else if (d) localStorage.removeItem(draftKey);
+    } catch { /* storage unavailable or unreadable: start fresh */ }
+    setDraftLoaded(true);
+    // Once, on opening the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!draftLoaded || leaving.current) return;
+    try {
+      if (dirty) localStorage.setItem(draftKey, JSON.stringify({ p, rows, same: sameWholesale, base: baseline, at: Date.now() } satisfies Draft));
+      else localStorage.removeItem(draftKey);
+    } catch { /* storage unavailable */ }
+  }, [draftLoaded, dirty, p, rows, sameWholesale, baseline, draftKey]);
+  // "Product added" belongs to this visit only: drop ?created=1 so a reload doesn't show it again.
+  useEffect(() => {
+    if (!created) return;
+    const next = new URLSearchParams(window.location.search);
+    next.delete("created");
+    window.history.replaceState(window.history.state, "", `${pathname}${next.size ? `?${next}` : ""}`);
+  }, [created, pathname]);
+
   function goTab(id: TabId) {
     setTab(id);
     const next = new URLSearchParams(window.location.search);
@@ -149,18 +189,25 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
       const href = a.getAttribute("href") ?? "";
       if (!href.startsWith("/") || href.startsWith(`${pathname}?`) || href === pathname) return;
       if (!window.confirm("Leave without saving? Your changes to this product will be lost.")) { e.preventDefault(); e.stopPropagation(); }
-      else leaving.current = true;
+      else { leaving.current = true; try { localStorage.removeItem(draftKey); } catch { /* storage unavailable */ } }
     };
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", onClick, true);
     return () => { window.removeEventListener("beforeunload", beforeUnload); document.removeEventListener("click", onClick, true); };
-  }, [dirty, pathname]);
+  }, [dirty, pathname, draftKey]);
 
   function discard() {
     if (dirty && !window.confirm("Discard your changes to this product?")) return;
     leaving.current = true;
+    dropDraft(); setRestoredAt(null);
     if (edit) { setP(initial); setRows(initialRows ?? [emptyRow()]); setSameWholesale(initialSame); setTried(false); leaving.current = false; }
     else router.push("/admin/products");
+  }
+
+  /** Throws away the brought-back details and returns to how the form opened. */
+  function startOver() {
+    dropDraft(); setRestoredAt(null);
+    setP(initial); setRows(initialRows ?? [emptyRow()]); setSameWholesale(initialSame); setTried(false); setServerError(null);
   }
 
   function save() {
@@ -171,17 +218,26 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     const variants = (p.option_type === "none" ? rows.slice(0, Math.max(1, existing)) : rows)
       .map(({ onHand: _onHand, ...r }) => ({ ...r, option: p.option_type === "none" ? "" : r.option }));
     start(async () => {
-      if (edit) {
-        const res = await updateProduct(edit.id, { product, variants }, initial.images);
-        if (!res.ok) return setServerError(res.error);
-        setSaved(true); setTried(false);
-        setBaseline(JSON.stringify([p, rows]));
-        router.refresh();
-      } else {
-        const res = await createProduct({ product, variants });
-        if (!res.ok) return setServerError(res.error);
-        leaving.current = true;
-        router.push(`/admin/products/${res.data.id}/edit?created=1`);
+      // A request that never completes (connection dropped, or the page is from before a site
+      // update) throws instead of returning an error; without this catch it crashes the page and
+      // loses everything typed (UX doctrine §13).
+      try {
+        if (edit) {
+          const res = await updateProduct(edit.id, { product, variants }, initial.images);
+          if (!res.ok) return setServerError(res.error);
+          setSaved(true); setTried(false); setJustCreated(false); setRestoredAt(null);
+          setBaseline(JSON.stringify([p, rows]));
+          router.refresh();
+        } else {
+          const res = await createProduct({ product, variants });
+          if (!res.ok) return setServerError(res.error);
+          leaving.current = true;
+          dropDraft();
+          router.push(`/admin/products/${res.data.id}/edit?created=1`);
+        }
+      } catch {
+        leaving.current = false;
+        setServerError("Couldn't reach the server, so this may not have been saved. Your details are still here: check your internet connection and press Save again. If it keeps failing, reload the page (the site may have just been updated).");
       }
     });
   }
@@ -242,7 +298,16 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
         {(serverError || (tried && Object.keys(errors).length > 0)) && (
           <p className="mt-2 rounded-lg bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{serverError ?? "Please fix the highlighted fields."}</p>
         )}
-        {saved && !dirty && <p className="mt-2 rounded-lg bg-mint-bg px-3 py-2 text-sm text-mint-fg" role="status">Saved. The shop, POS and inventory show the changes now.</p>}
+        {saved && !dirty && (
+          <p className="mt-2 flex items-center gap-2 rounded-lg bg-mint-bg px-3 py-2 text-sm font-semibold text-mint-fg" role="status"><Check className="size-4 shrink-0" />
+            {justCreated ? "Product added. It's now in the shop, POS and inventory." : "Saved. The shop, POS and inventory show the changes now."}</p>
+        )}
+        {restoredAt && dirty && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info-bg px-3 py-2 text-sm text-info-fg" role="status">
+            <span>Your unsaved details from {formatDateTime(new Date(restoredAt))} were brought back. Check them and press {edit ? "Save Changes" : "Save Product"}.</span>
+            <button type="button" onClick={startOver} className="font-semibold underline">Start over</button>
+          </div>
+        )}
 
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product sections">
           {tabs.map(({ id, label: l, Icon }) => (
