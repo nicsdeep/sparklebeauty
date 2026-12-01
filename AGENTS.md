@@ -10,10 +10,12 @@ GitHub repo: `nicsdeep/sparklebeauty`. Owner and final decision-maker: Nicholas.
 
 Do these in order. Don't skip any because the task looks small.
 
-1. **Sync.** Fetch and check out the latest `main`. Make sure no other agent has an open branch or PR touching the same files: run `gh pr list`, or look at the open PRs on GitHub.
+1. **Sync.** Fetch and check out the latest `main`. Make sure no other agent has an open branch or PR touching the same files: run `gh pr list` (or `gh api repos/nicsdeep/sparklebeauty/pulls` where `gh pr` isn't available), or look at the open PRs on GitHub.
+   - **Resuming earlier work?** Merge the latest `main` into your branch before you continue. Other agents may have changed the same area since you stopped.
 2. **Read the sources of truth** in section 2, at least:
    - `docs/PROJECT_STATE.md`
-   - the top entries of `docs/WORKLOG.md`
+   - **every** `docs/WORKLOG.md` entry newer than your own last entry (or than your branch, if you're resuming), not just the top one. This is how you learn what the other agents changed.
+   - the shared code rules in section 10
    - the design system, if the task touches any screen
    - `UX_NAVIGATION_DOCTRINE.md`, if the task touches navigation, pages, drawers, modals, forms, lists, search, filters, pagination, workflow state or Back behaviour
 3. **Verify, don't assume.** Before using a table, column, file, function, package or route, confirm it exists:
@@ -68,7 +70,7 @@ Nothing else counts as truth. That includes chat history, an agent's memory, oth
   - any migration that must be applied after merge
   - the **UX Doctrine review**, if it changes user interaction (the questions are in `.github/pull_request_template.md`; any "No" is explained)
 - Before opening a PR, merge or rebase the latest `main`.
-- Don't edit files that another agent's open PR is changing, unless Nicholas asks.
+- Don't edit files that another agent's open PR is changing, unless Nicholas asks. If you do, keep that part of the change small, and name the other PR and the shared files in your PR description and WORKLOG entry, so the other agent sees it when it merges `main`.
 - Commit messages explain why, not just what. End them with the agent's attribution line if it uses one.
 - **Lovable** syncs straight to the default branch. Before prompting Lovable, Nicholas or the agent must make sure no other agent has unmerged work on the same files. After a Lovable session, the next agent reviews its commits on `main` and logs them in `docs/WORKLOG.md` if Lovable didn't.
 
@@ -108,7 +110,8 @@ A task is done only when every one of these is true:
    - stack, structure or hosting
    - schema, environment variables or decisions
    - known issues
-7. The PR is open, and its description is complete.
+7. **A new rule that every agent must follow from now on is added to section 10** in the same PR, and the WORKLOG entry says so. A rule written only in WORKLOG or PROJECT_STATE is easy to miss.
+8. The PR is open, and its description is complete.
 
 ## 8. Ownership
 
@@ -126,6 +129,14 @@ Agree areas of work per task so agents don't edit the same files at once. Update
 - **Codex:** reads this file automatically, as `AGENTS.md`.
 - **Lovable:** doesn't automatically read repo files. Nicholas pastes the text below into the Lovable project's **Knowledge** settings:
 
-  > Before every change, read `AGENTS.md`, `UX_NAVIGATION_DOCTRINE.md`, `docs/PROJECT_STATE.md` and the latest entries in `docs/WORKLOG.md` in this repo, and follow them. Never change the database schema through Lovable; schema changes are SQL migrations in `supabase/migrations/` made through a pull request. After every change, add an entry to the top of `docs/WORKLOG.md`.
+  > Before every change, read `AGENTS.md` (including section 10, the shared code rules), `UX_NAVIGATION_DOCTRINE.md`, `docs/PROJECT_STATE.md` and every entry in `docs/WORKLOG.md` added since your last one in this repo, and follow them. Never change the database schema through Lovable; schema changes are SQL migrations in `supabase/migrations/` made through a pull request. After every change, add an entry to the top of `docs/WORKLOG.md`.
 
 - **Any other agent:** point it at this file first.
+
+## 10. Shared code rules
+
+Rules every agent follows in every change, so that work from different agents fits together. When a change creates a new one, add it here (section 7).
+
+1. **Calling a server action from the browser** goes through `safeAction()` in `lib/safe-action.ts`, e.g. `const res = await safeAction(() => saveThing(form))`. A request that never completes (dropped connection, or a page from before a deploy) then shows a "Couldn't reach the server" message instead of crashing the page to a blank "Application error" and losing what was typed.
+2. **Forms submit with `onSubmit={keepValues(handler)}`** from the same file, not `<form action={...}>` with a function. React's form actions clear typed fields after every submit, even a failed one. A form that should clear after a successful save resets itself there.
+3. **Long forms keep unsaved work in the browser** until it is saved or discarded, so a crash or reload doesn't lose it. Add/Edit Product (`app/admin/products/product-form.tsx`) shows how. This is `UX_NAVIGATION_DOCTRINE.md` §13 applied.
