@@ -12,6 +12,11 @@ export type CheckoutState = {
   delivery?: { method: "delivery" | "pickup"; address_line1: string; address_line2: string; city: string; county: string; notes: string; save: boolean };
   paymentMethod?: PaymentMethod;
   mpesaPhone?: string;
+  /** Made before the order is first sent (lib/client-ref.ts) and sent with every attempt: if a reply
+   *  is lost and the shopper pays again, place_order() returns the same order instead of a second one. */
+  orderRef?: string;
+  /** What orderRef was made for (items, contact, delivery, payment, promo). Changing any of them is a new checkout with a new reference. */
+  orderRefFor?: string;
   /** Set once the order is placed, so going back never creates a duplicate order. */
   placed?: { orderId: string; orderNumber: string; total: number; paid: boolean; reference?: string };
 };

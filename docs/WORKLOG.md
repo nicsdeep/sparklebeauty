@@ -15,6 +15,18 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: Checkout sends its reference, so a resent checkout returns the same order
+- PR: (this PR, branch `claude/checkout-client-ref`; built on `claude/safe-sign-in-forms`)
+- Changed:
+  - `app/(shop)/checkout/wizard.tsx`: before placing the order, checkout makes a reference (`newClientRef()`) and keeps it in the checkout state with what it was made for (items, contact, delivery, payment method, promo code). A retry with the same details reuses it, so `place_order()` returns the order it already placed; changing any detail makes a new reference (a new checkout). Finishing checkout clears it with the rest of the checkout state.
+  - `lib/checkout-state.ts`: `orderRef` and `orderRefFor`.
+  - `app/(shop)/actions.ts`: `placeOrder()` sends `p_client_ref`.
+  - New `lib/client-ref.ts`: `newClientRef()`, moved from `app/admin/pos/offline-queue.ts` so the till and the shop share it (the till's import is updated).
+  - PROJECT_STATE: the duplicate-order item is removed from Known issues; `client-ref.ts` is listed under `lib/`.
+- Why: Nicholas asked to fix the remaining Known issues. Needs migration `20261201190000_place_order_client_ref.sql` (its own PR) **applied to the live database first**: without it, `place_order` has no `p_client_ref` and checkout would fail.
+- Tested: `tsc --noEmit` and `eslint .` pass. The database side was tested on a local PostgreSQL (see the migration's entry). Not tested end to end: placing an order through the website needs the live database, so check one checkout after both are live.
+- Follow-ups: none.
+
 ## 2026-12-01: Claude: Sign-in, sign-out and preferences can't crash or lose typing
 - PR: (this PR, branch `claude/safe-sign-in-forms`)
 - Changed:

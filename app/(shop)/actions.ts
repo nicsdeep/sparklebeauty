@@ -43,6 +43,8 @@ export type PlaceOrderInput = {
   delivery: { method: "delivery" | "pickup"; address_line1?: string; address_line2?: string; city?: string; county?: string; notes?: string; save?: boolean };
   paymentMethod: PaymentMethod;
   promoCode?: string;
+  /** Made once per checkout and sent with every attempt, so a retry after a lost reply returns the same order. */
+  clientRef?: string;
 };
 
 export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<{ orderId: string; orderNumber: string; total: number }>> {
@@ -53,6 +55,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<ActionResult<{
     p_delivery: input.delivery,
     p_payment_method: input.paymentMethod,
     p_promo_code: input.promoCode || null,
+    p_client_ref: input.clientRef || null,
   });
   if (error) return fail(error);
   const row = (data as { order_id: string; order_number: string; total_amount: number }[])[0];
