@@ -15,15 +15,27 @@ Entry format:
 
 ---
 
-## 2026-12-01: Claude: Add Product no longer crashes when the save request fails
+## 2026-12-01: Claude: Product details are never lost, and a clear "Product added"
 - PR: (this PR, branch `claude/save-error-handling`)
-- Changed: `app/admin/products/product-form.tsx`: `save()` catches a save request that throws, keeps every value, and shows "Couldn't reach the server, so this may not have been saved…" by the Save button. Known issues in PROJECT_STATE now list the other forms with the same weakness.
-- Why: Nicholas pressed Save Product on his phone right after #72 went live and got a white "Application error: a client-side exception" screen. The product wasn't created (it isn't among the newest products). A server action that never completes throws in the browser, and with nothing catching it the whole page crashed and the details were lost. The likely triggers were a page opened before the 12:23 UTC deploy, or a dropped mobile connection. I couldn't tell which: submitting a test on the live site was blocked from this session, correctly.
+- Changed:
+  - `app/admin/products/product-form.tsx`:
+    - `save()` catches a save request that throws, keeps every value, and shows "Couldn't reach the server, so this may not have been saved…" by the Save button;
+    - **unsaved work is kept in the browser** (`localStorage`, key `sparkle-product-draft:<product id | new>`) on every change. After a crash, a dropped connection or a reload, the form brings it back with "Your unsaved details from … were brought back. Check them and press Save Product", plus **Start over**. Saving, Discard, or confirming "Leave without saving" removes the copy. A copy for an existing product is used only if the product hasn't changed since; otherwise it is dropped;
+    - nothing saves to the database by itself after a reload: one press of Save finishes, so a request that did reach the server before the crash can't create a duplicate;
+    - after Add Product, the edit page shows a green "Product added. It's now in the shop, POS and inventory." banner (the `created` prop) instead of the small badge, and removes `?created=1` from the address so a reload doesn't repeat it.
+  - `app/admin/products/[id]/edit/page.tsx`: passes `created` instead of the badge.
+  - Known issues in PROJECT_STATE now list the other forms with the same weakness.
+- Why: Nicholas asked that details are never lost when that error page appears, and that after a refresh the product saves with a clear success message. He pressed Save Product on his phone right after #72 went live and got a white "Application error: a client-side exception" screen. The product wasn't created (it isn't among the newest products). A server action that never completes throws in the browser, and with nothing catching it the whole page crashed and the details were lost. The likely triggers were a page opened before the 12:23 UTC deploy, or a dropped mobile connection. I couldn't tell which: submitting a test on the live site was blocked from this session, correctly.
 - Tested:
   - on the live site, as the demo admin, read-only: Add Product and an existing product's edit page (also with `?created=1`) load with no console errors, so the crash happened during the save request;
   - locally, with the save request aborted in Playwright (375px): **before**, the same white "Application error" screen and the form gone; **after**, the message shows, the name and prices are still there, and the page stays usable;
+  - locally, browser copy of unsaved work (375px):
+    - a failed save, then refresh: name, category, retail 900, wholesale 900, Same as retail and opening stock 7 all came back, with the notice;
+    - Start over emptied the form, and a refresh stayed empty; Discard left no copy behind;
+    - editing an existing product: the copy came back with "press Save Changes", and was dropped when the product had changed since;
+    - "Product added" showed once, `?created=1` was removed, and a refresh didn't show it again;
   - `tsc --noEmit` and eslint pass.
-  - Not tested: a successful save (the stand-in database address hangs in this sandbox). That code path is unchanged apart from sitting inside the try.
+  - Not tested: a successful save to the database (the stand-in database address hangs in this sandbox). That code path is unchanged apart from sitting inside the try and clearing the browser copy.
 - Follow-ups: the same fix for the other forms (see Known issues); Nicholas to retry adding a product after this deploys, from a freshly loaded page.
 
 ## 2026-12-01: Claude: Add a single-item product from one screen

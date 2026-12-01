@@ -320,6 +320,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | Date | Decision | By |
 | --- | --- | --- |
 | 2026-12-01 | Add/Edit Product: a single-item product (no options) has its price and stock on Basic Details, with "Same as retail" for the wholesale price (ticked only while the two prices match); the Pricing & Stock tab shows only for products with options. Goal: a non-expert adds a product from one screen | Nicholas |
+| 2026-12-01 | Add/Edit Product keeps unsaved work in the browser until it is saved or discarded, and brings it back after a crash, dropped connection or reload. It never saves to the database by itself; one press of Save finishes, so nothing is created twice | Nicholas |
 | 2026-12-01 | AI product captions are planned but **not built yet**, and no AI service is connected. When added: a "Write with AI" button (not automatic) on Basic Details that reads the name, brand and first photo, looks the product up, and drafts the description, benefits, how to use and key ingredients, plus a category suggestion only when none is chosen. Every field stays editable and is marked as an AI draft; nothing saves until Save Product. Planned with the Claude API on the server (`ANTHROPIC_API_KEY`, server-only); needs Nicholas's go-ahead and key first. No placeholder UI meanwhile | Nicholas |
 | 2026-10-29 | `nicsdeep/sparklebeauty` is the single GitHub repo. All work goes through branches and PRs | Nicholas |
 | 2026-10-29 | `sparkle-beauty` is the single Supabase project. Schema changes only through migrations | Nicholas |

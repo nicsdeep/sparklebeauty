@@ -55,7 +55,7 @@ export default async function EditProductPage({ params, searchParams }: { params
   });
 
   return (
-    <ProductForm categories={categories} brands={brands} optionValues={optionValues} initial={initial} initialRows={rows} edit={{ id: p.id, slug: p.slug }}
-      notice={<>{!p.is_active && <Badge tone="amber">Hidden from the shop</Badge>}{created && <Badge tone="mint">✓ Product added</Badge>}</>} />
+    <ProductForm categories={categories} brands={brands} optionValues={optionValues} initial={initial} initialRows={rows} edit={{ id: p.id, slug: p.slug }} created={created}
+      notice={!p.is_active && <Badge tone="amber">Hidden from the shop</Badge>} />
   );
 }
