@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button, Card, CardHeader, Field, cx, inputClass } from "@/components/ui";
 import type { StorePhone, StoreSettings } from "@/lib/store-types";
 import { saveStoreSettings } from "../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 /** Shop details, phone numbers and delivery pricing. Saved to public.store_settings. */
 export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettings; canEdit: boolean }) {
@@ -16,13 +17,13 @@ export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettin
   function submit(form: FormData) {
     setMsg(null);
     start(async () => {
-      const res = await saveStoreSettings(form);
+      const res = await safeAction(() => saveStoreSettings(form));
       setMsg(res.ok ? { ok: true, text: "Saved. The shop website now shows these details." } : { ok: false, text: res.error });
     });
   }
 
   return (
-    <form action={submit} className="space-y-6">
+    <form onSubmit={keepValues(submit)} className="space-y-6">
       <fieldset disabled={!canEdit || pending} className="space-y-6 disabled:opacity-80">
         <Card>
           <CardHeader title="Shop details" subtitle="Shown in the website footer, contact page, receipts and order tracking." />

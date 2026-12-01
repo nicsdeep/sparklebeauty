@@ -6,6 +6,7 @@ import { advanceOrder, cancelOrder, setDeliveryEstimate } from "../../actions";
 import { NEXT_ACTION, type OrderStatus } from "@/lib/format";
 // The estimate is entered and shown in Nairobi time, whatever the device's timezone.
 import { fromNairobiInput, toNairobiInput } from "@/lib/nairobi-time";
+import { safeAction } from "@/lib/safe-action";
 
 export function OrderActions({ orderId, status, canCancel, delivery, eta }: {
   orderId: string; status: OrderStatus; canCancel: boolean;
@@ -28,7 +29,7 @@ export function OrderActions({ orderId, status, canCancel, delivery, eta }: {
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
       setError(null);
-      const res = await fn();
+      const res = await safeAction(fn);
       if (!res.ok) setError(res.error ?? "Failed");
       else { setNote(""); setConfirmCancel(false); }
     });

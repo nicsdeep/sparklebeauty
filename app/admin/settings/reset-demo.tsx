@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { RotateCcw } from "lucide-react";
 import { Button, inputClass } from "@/components/ui";
 import { resetDemo } from "../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 /** Protected reset: needs the word RESET typed, then a second click. The database also checks for an admin. */
 export function ResetDemo() {
@@ -14,7 +15,7 @@ export function ResetDemo() {
 
   function submit(form: FormData) {
     start(async () => {
-      const res = await resetDemo(form);
+      const res = await safeAction(() => resetDemo(form));
       setMsg(res.ok ? { ok: true, text: "Demo data has been reset to the starting state." } : { ok: false, text: res.error });
       if (res.ok) { setOpen(false); setConfirm(""); }
     });
@@ -29,7 +30,7 @@ export function ResetDemo() {
       {!open ? (
         <Button variant="danger" onClick={() => { setOpen(true); setMsg(null); }}><RotateCcw className="size-4" /> Reset Demo Data</Button>
       ) : (
-        <form action={submit} className="space-y-3 rounded-xl bg-rose-bg p-4">
+        <form onSubmit={keepValues(submit)} className="space-y-3 rounded-xl bg-rose-bg p-4">
           <p className="text-sm font-semibold text-rose-fg">This deletes every order and change made since the last reset. Type RESET to confirm.</p>
           <input name="confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} placeholder="RESET" aria-label="Type RESET to confirm" autoComplete="off" />
           <div className="flex gap-2">

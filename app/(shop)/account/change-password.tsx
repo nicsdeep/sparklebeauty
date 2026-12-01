@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import { changePassword } from "../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 /** Lets a customer replace the temporary password staff gave them, or any old password. */
 export function ChangePassword() {
@@ -13,11 +14,11 @@ export function ChangePassword() {
     <Card>
       <CardHeader title="Change password" subtitle="Got a temporary password from the shop? Replace it here." />
       <form ref={form} className="space-y-4 p-5"
-        action={(data) => start(async () => {
-          const res = await changePassword(data);
+        onSubmit={keepValues((data) => start(async () => {
+          const res = await safeAction(() => changePassword(data));
           setMsg(res.ok ? { ok: true, text: "Password changed. Use it next time you sign in." } : { ok: false, text: res.error });
           if (res.ok) form.current?.reset();
-        })}>
+        }))}>
         <Field label="Current password"><input name="current" type="password" required autoComplete="current-password" className={inputClass} /></Field>
         <Field label="New password" hint="At least 8 characters."><input name="next" type="password" required minLength={8} autoComplete="new-password" className={inputClass} /></Field>
         <Field label="Confirm new password"><input name="confirm" type="password" required minLength={8} autoComplete="new-password" className={inputClass} /></Field>

@@ -5,6 +5,7 @@ import { UserPlus } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
 import { saveStaffUser, setUserActive } from "../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 export type StaffUser = {
   id: string;
@@ -25,7 +26,7 @@ export function StaffUsers({ users, currentUserId }: { users: StaffUser[]; curre
   function save(form: FormData) {
     setMsg(null);
     start(async () => {
-      const res = await saveStaffUser(form);
+      const res = await safeAction(() => saveStaffUser(form));
       if (res.ok) {
         setMsg({ ok: true, text: "Saved. They can sign in with their email and password." });
         setEditing(null);
@@ -36,7 +37,7 @@ export function StaffUsers({ users, currentUserId }: { users: StaffUser[]; curre
   function toggle(u: StaffUser) {
     setMsg(null);
     start(async () => {
-      const res = await setUserActive(u.id, !u.active);
+      const res = await safeAction(() => setUserActive(u.id, !u.active));
       setMsg(res.ok ? { ok: true, text: `${u.full_name} ${u.active ? "deactivated" : "reactivated"}.` } : { ok: false, text: res.error });
     });
   }
@@ -48,7 +49,7 @@ export function StaffUsers({ users, currentUserId }: { users: StaffUser[]; curre
       <CardHeader title="Work users" subtitle="Staff can use the admin and POS; admins can also change settings and users."
         action={!editing && <Button size="sm" onClick={() => { setEditing("new"); setMsg(null); }}><UserPlus className="size-4" /> Add Work User</Button>} />
       {editing && (
-        <form action={save} key={current?.id ?? "new"} className="grid gap-4 border-b border-line bg-surface p-5 sm:grid-cols-2">
+        <form onSubmit={keepValues(save)} key={current?.id ?? "new"} className="grid gap-4 border-b border-line bg-surface p-5 sm:grid-cols-2">
           <p className="font-semibold sm:col-span-2">{current ? `Edit ${current.full_name}` : "New work user"}</p>
           <Field label="Full name"><input name="full_name" defaultValue={current?.full_name ?? ""} className={inputClass} required /></Field>
           <Field label="Email (used to sign in)"><input name="email" type="email" defaultValue={current?.email ?? ""} readOnly={!!current} className={inputClass} required /></Field>

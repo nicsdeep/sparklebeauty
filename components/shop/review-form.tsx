@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Star } from "lucide-react";
 import { Button, cx, inputClass } from "@/components/ui";
 import { submitReview } from "@/app/(shop)/actions";
+import { safeAction } from "@/lib/safe-action";
 
 /** Star rating and comment; submit_review() checks the customer bought the product. */
 export function ReviewForm({ productId, slug }: { productId: string; slug: string }) {
@@ -24,7 +25,7 @@ export function ReviewForm({ productId, slug }: { productId: string; slug: strin
         if (!rating) return setError("Choose a star rating.");
         setError(null);
         startTransition(async () => {
-          const res = await submitReview(productId, slug, rating, body);
+          const res = await safeAction(() => submitReview(productId, slug, rating, body));
           if (res.ok) setDone(true);
           else setError(res.error);
         });

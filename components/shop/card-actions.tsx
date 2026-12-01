@@ -12,6 +12,7 @@ import { kes } from "@/lib/format";
 import type { Product, Stock, Variant } from "@/lib/catalog";
 import { variantLabel } from "@/lib/variant";
 import { toggleWishlist } from "@/app/(shop)/actions";
+import { safeAction } from "@/lib/safe-action";
 
 export function WishlistHeart({ productId, slug, initial }: { productId: string; slug: string; initial: boolean }) {
   const router = useRouter();
@@ -25,7 +26,7 @@ export function WishlistHeart({ productId, slug, initial }: { productId: string;
       disabled={pending}
       onClick={() =>
         start(async () => {
-          const res = await toggleWishlist(productId);
+          const res = await safeAction(() => toggleWishlist(productId));
           if (!res.ok && res.error === "signin") router.push(`/login?next=/product/${slug}`);
           else if (res.ok) setSaved(res.data.saved);
         })

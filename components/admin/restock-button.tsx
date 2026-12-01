@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button, cx } from "@/components/ui";
 import { adjustStock } from "@/app/admin/actions";
+import { safeAction } from "@/lib/safe-action";
 
 /** Receive or remove stock for one variant. Used on the inventory page and by AI restock suggestions. */
 export function RestockButton({ variantId, suggested, label, tone = "brand" }: { variantId: string; suggested?: number; label?: string; tone?: "brand" | "ai" }) {
@@ -13,7 +14,7 @@ export function RestockButton({ variantId, suggested, label, tone = "brand" }: {
 
   function save(sign: 1 | -1) {
     start(async () => {
-      const res = await adjustStock(variantId, sign * Number(qty), sign > 0 ? "Stock received" : "Stock count correction");
+      const res = await safeAction(() => adjustStock(variantId, sign * Number(qty), sign > 0 ? "Stock received" : "Stock count correction"));
       setMsg(res.ok ? `Saved. ${res.data.quantity} on hand.` : res.error);
       if (res.ok) setOpen(false);
     });

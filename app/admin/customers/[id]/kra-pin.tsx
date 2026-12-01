@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button, Card, CardHeader, cx, inputClass } from "@/components/ui";
 import { setCustomerKraPin } from "../../actions";
+import { keepValues, safeAction } from "@/lib/safe-action";
 
 /** The customer's KRA PIN, printed on their tax invoices (business buyers need it to claim VAT). */
 export function KraPin({ customerId, pin }: { customerId: string; pin: string | null }) {
@@ -13,10 +14,10 @@ export function KraPin({ customerId, pin }: { customerId: string; pin: string | 
     <Card>
       <CardHeader title="KRA PIN" subtitle="Printed on this customer's tax invoices. Optional for walk-in buyers." />
       <form className="flex flex-wrap gap-2 p-5"
-        action={() => start(async () => {
-          const res = await setCustomerKraPin(customerId, value);
+        onSubmit={keepValues(() => start(async () => {
+          const res = await safeAction(() => setCustomerKraPin(customerId, value));
           setMsg(res.ok ? { ok: true, text: value ? "Saved." : "Removed." } : { ok: false, text: res.error });
-        })}>
+        }))}>
         <input value={value} onChange={(e) => { setValue(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11)); setMsg(null); }}
           className={cx(inputClass, "w-44 font-mono uppercase")} placeholder="A012345678Z" aria-label="Customer KRA PIN" />
         <Button type="submit" variant="secondary" disabled={pending || value === (pin ?? "")}>{pending ? "Saving…" : "Save"}</Button>

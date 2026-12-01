@@ -22,6 +22,7 @@ import { demoSignIn } from "@/app/login/actions";
 import { useStore } from "@/components/store-provider";
 import { MpesaModal } from "@/components/shop/mpesa-modal";
 import { OrderConfirmedModal } from "@/components/shop/order-confirmed-modal";
+import { safeAction } from "@/lib/safe-action";
 
 export type SavedAddress = { id: string; label: string; address_line1: string; address_line2: string | null; city: string; county: string | null; is_default: boolean };
 
@@ -370,20 +371,20 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
     startTransition(async () => {
       let order = placed;
       if (!order) {
-        const res = await placeOrder({
+        const res = await safeAction(() => placeOrder({
           items,
           contact: state.contact!,
           delivery: state.delivery!,
           paymentMethod: lockedMethod,
           promoCode: state.promoCode,
-        });
+        }));
         if (!res.ok) { setError(res.error); return; }
         order = { orderId: res.data.orderId, orderNumber: res.data.orderNumber, total: res.data.total, paid: false };
         update({ placed: order, paymentMethod: lockedMethod });
       }
       if (lockedMethod === "mpesa") { setPrompt(true); return; }
       if (lockedMethod === "card") {
-        const pay = await payOrder(order.orderId);
+        const pay = await safeAction(() => payOrder(order.orderId));
         if (!pay.ok) { setError(pay.error); return; }
         update({ placed: { ...order, paid: true, reference: pay.data.reference } });
         onPaid();

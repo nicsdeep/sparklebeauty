@@ -8,6 +8,7 @@ import { Button, Card, cx } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { addProductPhotos } from "../../actions";
 import type { PhotoTarget } from "./data";
+import { safeAction } from "@/lib/safe-action";
 
 type Item = {
   key: string; file: File; preview: string; code: string;
@@ -94,7 +95,7 @@ export function BulkPhotos({ targets }: { targets: PhotoTarget[] }) {
           }
         }
         if (!urls.length) continue;
-        const res = await addProductPhotos(productId, urls);
+        const res = await safeAction(() => addProductPhotos(productId, urls));
         for (const p of photos) {
           if (res.ok) setItems((cur) => cur.map((i) => (i.key === p.key && i.status === "uploading" ? { ...i, status: "done" } : i)));
           else set(p.key, { status: "failed", error: res.error });
