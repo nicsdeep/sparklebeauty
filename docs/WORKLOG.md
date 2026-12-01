@@ -15,6 +15,19 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: Shared rules so every agent stays on the same page
+- PR: (this PR, branch `claude/agent-sync-rules`)
+- Changed: `AGENTS.md` (doctrine), `docs/PROJECT_STATE.md` (Decisions, Known issues).
+  - §1 Pre-flight: read **every** WORKLOG entry since your own last one (not just the top one); merge the latest `main` before resuming an earlier branch; `gh api …/pulls` as the way to list open PRs where `gh pr` isn't available; read the shared code rules.
+  - §5: when an agent does edit files another agent's open PR changes, it names that PR and the files in its PR and WORKLOG entry.
+  - §7: a new rule every agent must follow goes into §10 in the same PR (definition of done, new item 7).
+  - §9: Lovable's Knowledge text now names section 10 and "every WORKLOG entry since your last one". **Nicholas: paste the updated text into Lovable's Knowledge settings.**
+  - **New §10 Shared code rules:** 1) browser calls to server actions go through `safeAction()`; 2) forms submit with `onSubmit={keepValues(...)}`, not `<form action>`; 3) long forms keep unsaved work in the browser (as Add/Edit Product does).
+- **New shared rules:** all three in §10 above. Codex: your draft PR #71 (`codex/product-placeholder-variety`) predates #72–#76; merge `main` and read the entries from 2026-12-01 before continuing. #76 made one-line `safeAction` changes in `components/shop/card-actions.tsx` and `components/shop/add-to-cart.tsx`, on different lines from yours.
+- Why: Nicholas asked that Claude, Codex and any other agent are always on the same page. The rule from #76 was only in Known issues and the WORKLOG, where another agent could miss it; `AGENTS.md` is read in full on every prompt by every agent (Claude via `CLAUDE.md`, Codex automatically, Lovable via its Knowledge text).
+- Tested: docs only; re-read the changed sections of `AGENTS.md` for numbering and cross-references.
+- Follow-ups: none.
+
 ## 2026-12-01: Claude: No form crashes or loses typing when saving fails
 - PR: (this PR, branch `claude/safe-form-saves`)
 - Changed:
