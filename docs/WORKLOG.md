@@ -15,6 +15,29 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: Add a single-item product from one screen
+- PR: (this PR, branch `claude/simple-add-product`)
+- Changed: `app/admin/products/product-form.tsx` only.
+  - For a product with no options, Basic Details now has a **Price & Stock** card: retail price, wholesale price with a **Same as retail** box, opening stock (or "In stock" with "Adjust in Inventory" when editing) and reorder level, plus an "Add options" link to Options & Variants.
+  - The Pricing & Stock tab is hidden for such products and comes back as soon as options are chosen, with the values kept. A `?tab=pricing` link to a single-item product opens Basic Details.
+  - Validation messages for a single item's price and stock point to Basic Details, so Save no longer jumps to a tab the user hasn't seen.
+  - "Same as retail" copies the retail price into wholesale and keeps it in step; it starts ticked when editing a product whose two prices are equal. Discard resets it.
+  - No schema change: `admin_create_product()` / `admin_update_product()` already accept wholesale equal to retail.
+- Why: Nicholas wants a non-expert to add a product herself. Before, a simple product needed two tabs, and pressing Save on the first tab jumped to Pricing with errors. He also asked for AI-written captions; that is deferred (see PROJECT_STATE, Decisions, 2026-12-01). No placeholder was built, to avoid dead code.
+- Tested (local dev server with a temporary, uncommitted page rendering the form with stand-in data, because Supabase is blocked from this session; the page was deleted afterwards):
+  - at 1440px and 375px: tabs show Basic Details, Options & Variants and Product Page; Save on an empty form stays on Basic Details and shows name, category, retail and wholesale messages by their fields;
+  - Same as retail: wholesale shows 1200, is disabled, and follows retail to 1500;
+  - Add options → Colour: the Pricing & Stock tab appears, with retail 1500 kept;
+  - edit with `?tab=pricing`: Basic Details opens, Same as retail is ticked (195 = 195), In stock 36 with the Adjust link; wholesale 300 above retail 195 shows "Wholesale price cannot exceed retail price" at once;
+  - edge case: tick Same as retail, add a colour option, set wholesale 800 in the options table, go back to No options: the box shows unticked and wholesale 800 is editable (the box follows the real prices);
+  - page width 1440px at 1440px wide (no sideways scroll);
+  - no browser console errors; `tsc --noEmit` and eslint pass.
+  - Not tested: saving to the real database and seeing the product in the shop, since Supabase can't be reached from this session. The save path itself is unchanged. Next.js's dev overlay showed "1 Issue" once on the first cold load; repeating the same steps didn't reproduce it, and the console and server log had no errors.
+- Follow-ups:
+  - AI captions, once Nicholas approves the Claude API and adds the key.
+  - Check a real add and edit on the live admin after merge.
+  - The two-step save (Known issues).
+
 ## 2026-11-12: Claude: Bulk product photos and category pictures
 - PR: (this PR, branch `claude/bulk-product-photos`)
 - Changed:

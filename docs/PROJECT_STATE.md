@@ -2,7 +2,7 @@
 
 This is the current truth about the project. Every agent reads it before working (see `AGENTS.md` §1), and updates it in the same PR when its change makes something here out of date.
 
-_Last updated: 2026-10-30 by Claude_
+_Last updated: 2026-12-01 by Claude_
 
 ## The shop
 
@@ -319,6 +319,8 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 | Date | Decision | By |
 | --- | --- | --- |
+| 2026-12-01 | Add/Edit Product: a single-item product (no options) has its price and stock on Basic Details, with "Same as retail" for the wholesale price (ticked only while the two prices match); the Pricing & Stock tab shows only for products with options. Goal: a non-expert adds a product from one screen | Nicholas |
+| 2026-12-01 | AI product captions are planned but **not built yet**, and no AI service is connected. When added: a "Write with AI" button (not automatic) on Basic Details that reads the name, brand and first photo, looks the product up, and drafts the description, benefits, how to use and key ingredients, plus a category suggestion only when none is chosen. Every field stays editable and is marked as an AI draft; nothing saves until Save Product. Planned with the Claude API on the server (`ANTHROPIC_API_KEY`, server-only); needs Nicholas's go-ahead and key first. No placeholder UI meanwhile | Nicholas |
 | 2026-10-29 | `nicsdeep/sparklebeauty` is the single GitHub repo. All work goes through branches and PRs | Nicholas |
 | 2026-10-29 | `sparkle-beauty` is the single Supabase project. Schema changes only through migrations | Nicholas |
 | 2026-10-29 | The written design system overrides the mockups | Nicholas |
@@ -334,6 +336,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
+- **Adding a product saves in two steps:** `createProduct` (`app/admin/actions.ts`) calls `admin_create_product()`, then sets `products.tax_type` with a separate update. If the second step fails, the product exists with the default VAT type and the admin sees an error. Fix by passing the tax type into the database function in a migration.
 - **The catalogue is Sparkle's real product list, with DEMO STOCK** (imported 2026-11-11 from the UltimatePOS export, `scripts/migration/`):
   - 1,686 products and 3,595 variants;
   - every variant has **10 units of demo stock at Main Store**: not real quantities, so replace them with a stock count before go-live;
