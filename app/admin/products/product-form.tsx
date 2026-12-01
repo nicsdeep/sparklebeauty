@@ -18,6 +18,8 @@ import { createProduct, updateProduct, type ProductInput } from "../actions";
 // keep every value; the tab is mirrored in the URL (replaced, so Back leaves the page rather than walking tabs).
 // Validation shows by the field and opens the tab that needs attention. Leaving with unsaved changes
 // asks first. admin_create_product() / admin_update_product() validate everything again.
+// A single-item product (no options) has its price and stock on Basic Details, so one screen is
+// enough to add it; the Pricing & Stock tab appears only for products with options (Nicholas, 2026-12-01).
 
 type Category = { slug: string; name: string; parent: string | null };
 export type ProductRow = ProductInput["variants"][number] & { onHand?: number };
@@ -104,6 +106,9 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   const [baseline, setBaseline] = useState(() => JSON.stringify([initial, initialRows ?? [emptyRow()]]));
   const [variantQuery, setVariantQuery] = useState("");
   const [previewRow, setPreviewRow] = useState(0);
+  // "Same as retail" for a single item's wholesale price: on when an existing product already has both equal.
+  const initialSame = initialRows?.length === 1 && initialRows[0].retail !== "" && initialRows[0].wholesale === initialRows[0].retail;
+  const [sameWholesale, setSameWholesale] = useState(initialSame);
   const leaving = useRef(false);
 
   const parents = categories.filter((c) => !c.parent);
@@ -117,9 +122,14 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   const existing = rows.filter((r) => r.id).length;
   const benefits = [0, 1, 2].map((i) => p.benefits[i] ?? "");
   const errors = useMemo(() => validate(p, rows), [p, rows]);
+  const single = p.option_type === "none" && rows.length === 1;
+  const tabs = TABS.filter((t) => !(single && t.id === "pricing"));
+  const shownTab: TabId = single && tab === "pricing" ? "basic" : tab;
+  /** The tab a validation message belongs to: a single item's price and stock live on Basic Details. */
+  const tabOf = (key: string) => (single && key.startsWith("pricing.") ? "basic" : key.split(".")[0]) as TabId;
   // Messages show after the first Save attempt; wholesale above retail shows as soon as it's typed.
   const err = (key: string) => (tried || /exceed/.test(errors[key] ?? "") ? errors[key] : undefined);
-  const tabErrors = (id: TabId) => Object.keys(errors).some((k) => k.startsWith(`${id}.`));
+  const tabErrors = (id: TabId) => Object.keys(errors).some((k) => tabOf(k) === id);
   const dirty = JSON.stringify([p, rows]) !== baseline;
 
   function goTab(id: TabId) {
@@ -149,14 +159,14 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   function discard() {
     if (dirty && !window.confirm("Discard your changes to this product?")) return;
     leaving.current = true;
-    if (edit) { setP(initial); setRows(initialRows ?? [emptyRow()]); setTried(false); leaving.current = false; }
+    if (edit) { setP(initial); setRows(initialRows ?? [emptyRow()]); setSameWholesale(initialSame); setTried(false); leaving.current = false; }
     else router.push("/admin/products");
   }
 
   function save() {
     setTried(true); setServerError(null);
     const first = Object.keys(errors)[0];
-    if (first) { goTab(first.split(".")[0] as TabId); return; }
+    if (first) { goTab(tabOf(first)); return; }
     const product = { ...p, benefits: p.benefits.map((b) => b.trim()).filter(Boolean), hair_texture: isHair ? p.hair_texture : "", hair_type: isHair ? p.hair_type : "" };
     const variants = (p.option_type === "none" ? rows.slice(0, Math.max(1, existing)) : rows)
       .map(({ onHand: _onHand, ...r }) => ({ ...r, option: p.option_type === "none" ? "" : r.option }));
@@ -235,20 +245,20 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
         {saved && !dirty && <p className="mt-2 rounded-lg bg-mint-bg px-3 py-2 text-sm text-mint-fg" role="status">Saved. The shop, POS and inventory show the changes now.</p>}
 
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product sections">
-          {TABS.map(({ id, label: l, Icon }) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => goTab(id)}
+          {tabs.map(({ id, label: l, Icon }) => (
+            <button key={id} type="button" role="tab" aria-selected={shownTab === id} onClick={() => goTab(id)}
               className={cx("flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition",
-                tab === id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-ink/30")}>
+                shownTab === id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink hover:border-ink/30")}>
               <Icon className="size-4" />{l}
-              {tried && tabErrors(id) && <span className={cx("size-2 rounded-full", tab === id ? "bg-white" : "bg-rose-fg")} aria-label="needs attention" />}
+              {tried && tabErrors(id) && <span className={cx("size-2 rounded-full", shownTab === id ? "bg-white" : "bg-rose-fg")} aria-label="needs attention" />}
             </button>
           ))}
         </div>
       </div>
 
-      <div className={cx("grid gap-5", (tab === "basic" || tab === "page") && "lg:grid-cols-[minmax(0,1fr)_340px]")}>
+      <div className={cx("grid gap-5", (shownTab === "basic" || shownTab === "page") && "lg:grid-cols-[minmax(0,1fr)_340px]")}>
         <div className="min-w-0 space-y-5">
-          {tab === "basic" && (
+          {shownTab === "basic" && (
             <Card className="p-5">
               <p className="mb-4 flex items-center gap-2 font-semibold"><Info className="size-4 text-brand-600" /> Product Information</p>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -287,7 +297,46 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
             </Card>
           )}
 
-          {tab === "variants" && (
+          {shownTab === "basic" && single && (() => {
+            const r = rows[0];
+            const same = sameWholesale && r.wholesale === r.retail;
+            const money = (key: string, label: string, value: string, onChange: (v: string) => void, opts: { step?: string; disabled?: boolean } = {}) => (
+              <div>
+                <Field label={label}>
+                  <input type="number" min={0} step={opts.step ?? "any"} inputMode={opts.step ? "numeric" : "decimal"} value={value} onChange={(e) => onChange(e.target.value)} disabled={opts.disabled}
+                    aria-invalid={!!err(key)} className={cx(inputClass, "tabular-nums disabled:bg-surface disabled:text-ink-muted", err(key) && "border-rose-fg")} />
+                </Field>
+                {err(key) && <p className="mt-1 text-xs text-rose-fg">{err(key)}</p>}
+              </div>
+            );
+            return (
+              <Card className="p-5">
+                <p className="flex items-center gap-2 font-semibold"><Tag className="size-4 text-brand-600" /> Price & Stock</p>
+                <p className="mt-1 text-sm text-ink-muted">Prices in KES, including VAT, as on the shelf. Wholesale price applies automatically at 10+ units of the same product.</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {money("pricing.0.retail", "Retail price (KES) *", r.retail, (v) => setRow(0, { retail: v, ...(same ? { wholesale: v } : {}) }))}
+                  <div className="space-y-2">
+                    {money("pricing.0.wholesale", "Wholesale price (KES) *", r.wholesale, (v) => setRow(0, { wholesale: v }), { disabled: same })}
+                    <label className="flex items-center gap-2.5 text-sm font-semibold">
+                      <input type="checkbox" checked={same} onChange={(e) => { setSameWholesale(e.target.checked); if (e.target.checked) setRow(0, { wholesale: r.retail }); }} className="size-5 accent-brand-600" /> Same as retail
+                    </label>
+                  </div>
+                  {r.id ? (
+                    <div>
+                      <p className="mb-1.5 text-sm font-semibold">In stock</p>
+                      <p className="flex h-11 items-center gap-3 tabular-nums"><strong>{r.onHand ?? 0}</strong>
+                        <Link href={`/admin/inventory?q=${encodeURIComponent(r.sku)}`} className="text-sm font-semibold text-brand-700">Adjust in Inventory</Link></p>
+                    </div>
+                  ) : money("pricing.0.stock", "Opening stock", r.stock, (v) => setRow(0, { stock: v }), { step: "1" })}
+                  {money("pricing.0.reorder", "Reorder at", r.reorder_level, (v) => setRow(0, { reorder_level: v }), { step: "1" })}
+                </div>
+                <p className="mt-3 text-sm text-ink-muted">Comes in colours, lengths or sizes?{" "}
+                  <button type="button" onClick={() => goTab("variants")} className="font-semibold text-brand-700">Add options</button></p>
+              </Card>
+            );
+          })()}
+
+          {shownTab === "variants" && (
             <Card className="p-5">
               <p className="flex items-center gap-2 font-semibold"><Layers className="size-4 text-brand-600" /> Options & Variants</p>
               <p className="mt-1 text-sm text-ink-muted">Each option is one exact sellable item (SKU), with its own price and stock.</p>
@@ -361,7 +410,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
             </Card>
           )}
 
-          {tab === "pricing" && (
+          {shownTab === "pricing" && (
             <Card className="p-5">
               <p className="flex items-center gap-2 font-semibold"><Tag className="size-4 text-brand-600" /> Pricing & Stock</p>
               <p className="mt-1 text-sm text-ink-muted">Prices in KES, including VAT. Wholesale price applies automatically at 10+ units of the same product.</p>
@@ -403,7 +452,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
             </Card>
           )}
 
-          {tab === "page" && (
+          {shownTab === "page" && (
             <Card className="p-5">
               <p className="flex items-center gap-2 font-semibold"><LayoutTemplate className="size-4 text-brand-600" /> Product Page <span className="text-sm font-normal text-ink-muted">(optional)</span></p>
               <p className="mt-1 text-sm text-ink-muted">Shown in the benefit cards and the How to Use / Ingredients tabs in the shop. Leave empty to hide.</p>
@@ -427,8 +476,8 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
           )}
         </div>
 
-        <div className={cx("space-y-5", (tab === "variants" || tab === "pricing") && "hidden")}>
-          {tab === "basic" && (
+        <div className={cx("space-y-5", (shownTab === "variants" || shownTab === "pricing") && "hidden")}>
+          {shownTab === "basic" && (
             <Card className="p-4">
               <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><ImageIcon className="size-4 text-ink-muted" /> Product Media</p>
               <PhotoManager photos={p.images} onChange={(images) => set({ images })} folder={edit ? `products/${edit.slug}` : "products/new"} />
