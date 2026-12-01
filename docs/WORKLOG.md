@@ -15,6 +15,26 @@ Entry format:
 
 ---
 
+## 2026-12-01: Claude: Error pages, so a crash never shows a blank screen
+- PR: (this PR, branch `claude/error-pages`)
+- Changed:
+  - New `components/error-screen.tsx`: "Something went wrong · This page couldn't load. Please try again.", a **Try again** button, a way home, and the error code when Next.js gives one. It logs the error to the browser console.
+  - New error pages that use it:
+    - `app/admin/error.tsx`: an admin page crashed; shown inside the admin frame, with "Go to the dashboard";
+    - `app/(shop)/error.tsx`: a shop page crashed; shown with the shop header and footer, with "Back to the shop";
+    - `app/error.tsx`: any other page, or the shop/admin frame itself; full page with the logo;
+    - `app/global-error.tsx`: the root layout crashed; full page with its own `<html>`, font and styles.
+  - **Try again reloads the page** instead of calling Next.js's `reset()`. Tested on Next.js 15.5: after a server-side failure, `router.refresh()` + `reset()` fetched a working page but the error screen stayed (the boundary redraws from the failed data and only clears on navigation). A reload fetches fresh data and also loads the newest site after a deploy. Long forms keep unsaved work in the browser (`AGENTS.md` §10), so nothing typed there is lost.
+  - PROJECT_STATE: the "no error pages" item is removed from Known issues; `error-screen.tsx` is listed under components.
+- Why: Nicholas asked for error pages so there is never a blank screen.
+- Tested (local dev server, temporary pages that crash on purpose, deleted afterwards; Playwright at 390px):
+  - a shop page failing on the server shows the message inside the shop frame (header and footer present) with Try again and "Back to the shop"; **Try again recovered it** when the second load worked;
+  - a shop page crashing in the browser after a button press (as in Nicholas's original crash) shows the message, not "Application error";
+  - a page outside the shop and admin shows the full page with the logo and "Go to the shop"; no sideways scroll;
+  - `tsc --noEmit` and eslint pass.
+  - Not tested in a browser: `app/admin/error.tsx` (admin pages need a signed-in staff account, which needs the database) and `app/global-error.tsx` (Next.js only uses it in production builds). Both use the same screen.
+- Follow-ups: none new; the remaining items are in Known issues (sign-in/out forms, a possible second order when checkout's reply is lost).
+
 ## 2026-12-01: Claude: Shared rules so every agent stays on the same page
 - PR: (this PR, branch `claude/agent-sync-rules`)
 - Changed: `AGENTS.md` (doctrine), `docs/PROJECT_STATE.md` (Decisions, Known issues).
