@@ -15,6 +15,13 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Removed the unused rose-and-plum logo
+- PR: (this PR, branch `claude/remove-unused-footer-logo`)
+- Changed: deleted `public/brand/sparkle-logo-footer.svg` and the `footer` tone of `<Logo>` (`components/logo.tsx`); design system and PROJECT_STATE now list two logos: original colours (header and everywhere else) and all white (`sparkle-logo-dark.svg`, navy footer).
+- Why: Nicholas confirmed it: the header keeps the original coloured logo, the footer the black-and-white (all white) one; the rose-and-plum file wasn't used anywhere.
+- Tested: no code referred to the file or the `footer` tone; `tsc --noEmit` and eslint pass.
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Simpler mobile-first home page
 - PR: (this PR, branch `claude/mobile-homepage`)
 - Changed:
