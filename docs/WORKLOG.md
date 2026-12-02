@@ -15,6 +15,15 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Slim phone menu
+- PR: (this PR, branch `claude/slim-menu`)
+- Changed:
+  - `components/shop/header.tsx`: the phone/tablet menu is now a narrow white panel (40% of the screen, 160–256 px) that slides in from the left, from Nicholas's design. It holds only: close, **Shop by Category** (folded by default; opens smoothly to Hair, Wigs, Braids, Extensions, Cosmetics, Skincare, Perfumes, Accessories), **Track Order** (`/account#orders`), and **Sign In** pinned at the bottom (no arrow). Signed in, the bottom shows the customer's first name (→ `/account`) and **Sign Out** (`ActionForm` + `signOut`). Removed from the menu: search, logo, Home, Shop, Offers, Contact and the staff "Admin dashboard" link. The desktop header is unchanged.
+  - `app/login/actions.ts` `signIn`: when no page was asked for (`next`), staff and admins land on `/admin` and customers on `/account`, so the public menu never names internal roles. A `next` given by the page is still followed.
+- Why: Nicholas asked for a minimal menu that doesn't repeat the header or bottom bar.
+- Tested: local page at 360, 390, 414 and 768 px: the panel is 40–44% wide, nothing cut off, categories fold and unfold without changing the page height, the close button and the backdrop close it, no page errors; no search, logo, contact, offers, policies or admin text in it. `tsc --noEmit` and eslint pass. Signed-in state checked on the live site with the demo customer. Not tested: a staff email-and-password sign-in landing on `/admin` (no staff password in this session).
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Shop menu button back on the left
 - PR: (this PR, branch `claude/menu-left`)
 - Changed: `components/shop/header.tsx`: reverts #93. On phones and tablets the menu button is left of the logo again and the drawer opens from the left; the cart is back at the right edge.

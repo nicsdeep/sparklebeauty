@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Heart, Home, LayoutDashboard, Menu, Package, Search, ShoppingBag, User, X } from "lucide-react";
+import { ChevronDown, Heart, Home, LayoutDashboard, LogOut, Menu, Package, Search, ShoppingBag, Truck, User, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
 import { cx } from "@/components/ui";
 import { useCart } from "@/lib/cart";
 import { AnnouncementBar, type BarMessage } from "@/components/shop/announcement-bar";
+import { ActionForm } from "@/components/action-form";
+import { SubmitButton } from "@/components/submit-button";
+import { signOut } from "@/app/login/actions";
 
 export const NAV = [
   { label: "Home", href: "/" },
@@ -25,6 +28,9 @@ export const NAV = [
   { label: "Contact", href: "/contact" },
 ];
 
+/** The phone menu's categories (Nicholas, 2026-12-02): the departments, without Home, Shop, Offers and Contact. */
+const MENU_CATEGORIES = NAV.filter((n) => n.href.includes("category="));
+
 export function ShopHeader({ userName, isStaff, announcements }: { userName: string | null; isStaff: boolean; announcements: BarMessage[] }) {
   const cart = useCart();
   // The cart lives in localStorage; only show its count after this component mounts so the
@@ -36,6 +42,8 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const closeMenu = () => { setOpen(false); setCategoriesOpen(false); };
   const router = useRouter();
   // Phones: the search icon goes to the Shop page search (focusing it if already there).
   const openSearch = () => {
@@ -103,32 +111,62 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
         </nav>
       </header>
 
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85%] flex-col overflow-y-auto bg-white p-5">
-            <div className="mb-5 flex items-center justify-between">
-              <Logo size="sm" />
-              <button onClick={() => setOpen(false)} className="rounded-full p-2" aria-label="Close menu">
-                <X className="size-6" />
-              </button>
+      {/* Phone and tablet menu (Nicholas's design, 2026-12-02): a narrow panel with only what the header
+          and bottom bar don't already offer. Categories start folded; signed-in users get Account and Sign Out.
+          Staff land on the dashboard after signing in (app/login/actions.ts), so nothing here names internal roles. */}
+      <div className={cx("fixed inset-0 z-50 lg:hidden", !open && "pointer-events-none")} aria-hidden={!open} inert={!open}>
+        <div className={cx("absolute inset-0 bg-ink/40 transition-opacity duration-200", open ? "opacity-100" : "opacity-0")} onClick={closeMenu} />
+        <div role="dialog" aria-modal="true" aria-label="Menu"
+          className={cx("absolute inset-y-0 left-0 flex w-[40%] min-w-[10rem] max-w-[16rem] flex-col rounded-r-3xl bg-white px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-xl transition-transform duration-200 ease-out",
+            open ? "translate-x-0" : "-translate-x-full")}>
+          <button onClick={closeMenu} className="ml-auto rounded-full p-2 text-ink-muted hover:text-ink" aria-label="Close menu">
+            <X className="size-6" />
+          </button>
+
+          <nav aria-label="Menu" className="mt-2 flex-1 overflow-y-auto">
+            <button type="button" onClick={() => setCategoriesOpen((v) => !v)} aria-expanded={categoriesOpen} aria-controls="menu-categories"
+              className={cx("flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-left text-sm font-semibold transition-colors", categoriesOpen ? "bg-brand-50" : "hover:bg-brand-50/60")}>
+              <ShoppingBag className="size-5 shrink-0 text-brand-600" aria-hidden />
+              <span className="flex-1 leading-tight">Shop by Category</span>
+              <ChevronDown className={cx("size-4 shrink-0 text-brand-600 transition-transform duration-200", categoriesOpen && "rotate-180")} aria-hidden />
+            </button>
+            <div id="menu-categories" className={cx("grid transition-[grid-template-rows] duration-200 ease-out", categoriesOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+              <ul className="overflow-hidden">
+                {MENU_CATEGORIES.map((n) => (
+                  <li key={n.href}>
+                    <Link href={n.href} onClick={closeMenu} tabIndex={categoriesOpen ? undefined : -1}
+                      className={cx("block rounded-lg py-2 pl-9 pr-2 text-sm", isActive(n.href) ? "font-semibold text-brand-700" : "text-ink hover:text-brand-700")}>
+                      {n.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <SearchSuggest scope="shop" placeholder="Search products" defaultValue={params.get("q") ?? ""} className="mb-4" onNavigate={() => setOpen(false)}
-              inputClassName="h-11 rounded-full border border-line bg-surface focus:border-brand-500" />
-            {NAV.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)}
-                className={cx("rounded-xl px-3 py-3 text-base font-medium", isActive(n.href) ? "bg-brand-50 text-brand-700" : "")}>
-                {n.label}
+            <div className="mx-2 my-1 border-t border-line" />
+            <Link href="/account#orders" onClick={closeMenu} className="flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-sm font-semibold hover:bg-brand-50/60">
+              <Truck className="size-5 shrink-0 text-brand-600" aria-hidden /> Track Order
+            </Link>
+            <div className="mx-2 my-1 border-t border-line" />
+          </nav>
+
+          {userName ? (
+            <div className="space-y-1 border-t border-line pt-3">
+              <Link href="/account" onClick={closeMenu} className="flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-sm font-semibold hover:bg-brand-50/60">
+                <User className="size-5 shrink-0 text-brand-600" aria-hidden /> <span className="truncate">{userName.split(" ")[0]}</span>
               </Link>
-            ))}
-            {isStaff && (
-              <Link href="/admin" onClick={() => setOpen(false)} className="mt-3 rounded-xl px-3 py-3 text-base font-semibold text-brand-700">
-                Admin dashboard
-              </Link>
-            )}
-          </div>
+              <ActionForm action={signOut}>
+                <SubmitButton unstyled className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-left text-sm font-semibold text-ink-muted hover:bg-brand-50/60">
+                  <LogOut className="size-5 shrink-0" aria-hidden /> Sign Out
+                </SubmitButton>
+              </ActionForm>
+            </div>
+          ) : (
+            <Link href="/login" onClick={closeMenu} className="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-sm font-semibold text-white hover:bg-brand-700">
+              <User className="size-5 shrink-0" aria-hidden /> Sign In
+            </Link>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Mobile bottom navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Quick links">

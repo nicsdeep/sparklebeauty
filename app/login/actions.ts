@@ -27,9 +27,13 @@ export async function signIn(formData: FormData) {
     email: String(formData.get("email") ?? "").trim(),
     password: String(formData.get("password") ?? ""),
   });
-  const next = safeNext(formData.get("next"), "/account");
-  if (error) redirect(`/login?error=credentials&next=${encodeURIComponent(next)}`);
-  redirect(next);
+  const asked = safeNext(formData.get("next"), "");
+  if (error) redirect(`/login?error=credentials&next=${encodeURIComponent(asked || "/account")}`);
+  if (asked) redirect(asked);
+  // No page asked for (e.g. the shop menu's Sign In): staff and admins land on the dashboard, customers on their account.
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: profile } = user ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle() : { data: null };
+  redirect(profile && profile.role !== "customer" ? "/admin" : "/account");
 }
 
 export async function signOut() {
