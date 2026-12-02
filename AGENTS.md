@@ -85,7 +85,7 @@ Nothing else counts as truth. That includes chat history, an agent's memory, oth
 - **Every schema change is a new SQL file in `supabase/migrations/`.** Name it `YYYYMMDDHHMMSS_short_description.sql`.
   - Never edit a migration that is already on `main`. Write a new one.
   - Never change the schema through the dashboard, Lovable's database editor or ad-hoc SQL.
-- Apply migrations to the live database **only after the PR is merged**, with `supabase db push --linked`. Say so in the PR.
+- Apply migrations to the live database **only after the PR is merged**, with `supabase db push --linked`. Say so in the PR. Where the CLI can't connect (Claude cloud sessions), use the Supabase management API as `docs/PROJECT_STATE.md` (Database) describes, which records the migration in the same history.
 - Test risky changes on the live database inside a single block that ends by raising an exception, so everything rolls back. Then confirm nothing was left behind.
 - **Row Level Security is on for every table, with no exceptions.** Every new table ships with policies in the same migration.
 - Access rules that exist today. Don't weaken them:

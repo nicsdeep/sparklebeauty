@@ -187,6 +187,8 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
 ## Database (as of migration `20261201190000`)
 
+**How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
+
 Migrations, in order:
 1. `20261029000000_baseline_schema.sql`: the schema that existed before migrations were tracked.
 2. `20261029120000_protect_profile_role.sql`: stops users granting themselves a role or loyalty points.
