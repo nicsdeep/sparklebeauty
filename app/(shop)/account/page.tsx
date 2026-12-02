@@ -10,6 +10,7 @@ import { formatDate, formatDateTime, kes } from "@/lib/format";
 import { markNotificationsRead, updatePreferences } from "../actions";
 import { signOut } from "@/app/login/actions";
 import { ChangePassword } from "./change-password";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -37,7 +38,7 @@ export default async function AccountPage() {
           <p className="text-ink-muted">My account</p>
           <h1 className="text-3xl font-bold tracking-tight">Hello, {profile.full_name?.split(" ")[0] ?? "there"}</h1>
         </div>
-        <form action={signOut}><SubmitButton variant="ghost" className="border border-line">Sign Out</SubmitButton></form>
+        <ActionForm action={signOut}><SubmitButton variant="ghost" className="border border-line">Sign Out</SubmitButton></ActionForm>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -78,7 +79,7 @@ export default async function AccountPage() {
 
         <div className="space-y-6">
           <Card>
-            <div id="notifications" className="scroll-mt-40"><CardHeader title="Notifications" action={unread > 0 ? <form action={markNotificationsRead}><SubmitButton unstyled className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">Mark all read</SubmitButton></form> : undefined} /></div>
+            <div id="notifications" className="scroll-mt-40"><CardHeader title="Notifications" action={unread > 0 ? <ActionForm action={markNotificationsRead}><SubmitButton unstyled className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">Mark all read</SubmitButton></ActionForm> : undefined} /></div>
             <ul className="divide-y divide-line">
               {(notifications.data ?? []).map((n) => (
                 <li key={n.id} className="px-5 py-3">
@@ -133,7 +134,7 @@ export default async function AccountPage() {
         </Card>
         <Card>
           <div id="settings" className="scroll-mt-40"><CardHeader title="Profile & communication" /></div>
-          <form action={updatePreferences} className="space-y-4 p-5">
+          <ActionForm action={updatePreferences} className="space-y-4 p-5">
             <Field label="Full name"><input name="full_name" defaultValue={profile.full_name ?? ""} className={inputClass} /></Field>
             <Field label="Phone"><input name="phone" defaultValue={profile.phone ?? ""} className={inputClass} /></Field>
             <fieldset className="space-y-2 text-[15px]">
@@ -144,7 +145,7 @@ export default async function AccountPage() {
               <label className="flex items-center gap-2 pt-2"><input type="checkbox" name="marketing_consent" defaultChecked={profile.marketing_consent} className="size-4 accent-brand-600" /> Send me offers and new arrivals</label>
             </fieldset>
             <SubmitButton className="w-full">Save Preferences</SubmitButton>
-          </form>
+          </ActionForm>
         </Card>
         <ChangePassword />
       </div>
