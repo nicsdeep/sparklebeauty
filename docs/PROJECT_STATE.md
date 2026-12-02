@@ -54,7 +54,7 @@ The current build is a **CEO demo of the full Order-to-Cash flow**:
 | `app/(shop)/` | Customer website:<br>• home, shop, product and cart pages<br>• `checkout/` (5-step wizard)<br>• `order/[number]` (tracking)<br>• `account/`<br>• `contact/`<br>• `actions.ts` (server actions) |
 | `app/admin/` | Admin, framed by `components/admin/shell.tsx`: a collapsible sidebar with badges and a support link, plus a top bar with search, View Store, an alerts bell and the user menu:<br>• dashboard (matches Nicholas's approved mockup)<br>• orders, POS (`pos/terminal.tsx`)<br>• products (+ `products/new`, `products/[id]/edit`, shared `product-form.tsx`), categories, inventory<br>• customers (CRM, + `customers/new`; each customer page has an "Online access" card)<br>• retail, wholesale, promotions (+ `promotions/new`), loyalty<br>• reports, insights, settings (demo reset)<br>• `search/` (orders, products, customers)<br>• `actions.ts` |
 | `app/login/` | Sign-in page with one-click demo accounts; `actions.ts` (sign in/out) |
-| `components/` | Shared UI:<br>• `ui.tsx`: buttons, badges, cards, `AiCard`<br>• `shop/`, `admin/`<br>• `order-timeline.tsx`<br>• `error-screen.tsx`: what a crashed page shows ("Something went wrong", Try again, a way home), used by `app/error.tsx`, `app/global-error.tsx`, `app/(shop)/error.tsx` and `app/admin/error.tsx` |
+| `components/` | Shared UI:<br>• `ui.tsx`: buttons, badges, cards, `AiCard`<br>• `shop/`, `admin/`<br>• `order-timeline.tsx`<br>• `action-form.tsx`: `ActionForm`, a form that posts straight to a server action through `safeAction()`/`keepValues()` (sign-in, sign-out, preferences)<br>• `error-screen.tsx`: what a crashed page shows ("Something went wrong", Try again, a way home), used by `app/error.tsx`, `app/global-error.tsx`, `app/(shop)/error.tsx` and `app/admin/error.tsx` |
 | `lib/` | `supabase/server.ts` (server client), plus:<br>• `store.ts`: `getStoreSettings()` reads `store_settings`<br>• `store-types.ts`: settings type, `telHref`, `whatsappHref`, `deliverySummary` (client-safe)<br>• `images.ts`: hero, category and fallback photos, plus `sized()` for Unsplash URLs<br>• `catalog.ts`: products, prices, stock<br>• `sales-data.ts`: orders and stock for reports<br>• `insights.ts`: rule-based AI<br>• `format.ts`: KES, dates, status labels, delivery fee<br>• `cart.tsx`, `checkout-state.ts`: client state<br>• `safe-action.ts`: `safeAction()` and `keepValues()` for calling server actions from the browser<br>• `auth.ts`, `customers.ts` |
 | `middleware.ts` | Refreshes the Supabase session cookie |
 | `supabase/migrations/` | Database schema history: the only way to change the schema |
@@ -185,7 +185,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261102120000`)
+## Database (as of migration `20261201190000`)
 
 Migrations, in order:
 1. `20261029000000_baseline_schema.sql`: the schema that existed before migrations were tracked.
@@ -237,6 +237,7 @@ Migrations, in order:
   - New column `orders.prices_include_vat` and `invoices.prices_include_vat`: true for new orders; existing orders and invoices are set false and keep their amounts.
   - `issue_tax_documents()` and `public_receipt()` read the flag.
   - `lib/tax.ts` matches this rule to the cent.
+34. `20261201190000_place_order_client_ref.sql`: `place_order()` takes `p_client_ref`, a reference the checkout makes once and sends with every attempt. If this customer already has an order with that reference (`orders.client_ref`, unique since migration 20), it returns that order instead of placing a second one; another customer's reference is refused. The old five-argument call still works (the reference defaults to null).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -271,7 +272,7 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 
 | Function | Who | What it does |
 | --- | --- | --- |
-| `place_order(items, contact, delivery, payment_method, promo_code)` | signed-in customer | Prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
+| `place_order(items, contact, delivery, payment_method, promo_code, client_ref)` | signed-in customer | Returns the existing order when `client_ref` was already used by this customer (a resent checkout). Otherwise prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
 | `pay_order(order_id, phone)` | order's customer | Simulated M-Pesa/card success: marks the payment paid with a reference |
 | `advance_order(order_id, note)` | staff | Moves the order one lifecycle step. Handles payment confirmation, stock deduction on dispatch and loyalty on completion |
 | `cancel_order(order_id, reason)` | staff | Cancels before dispatch and releases stock |
@@ -340,7 +341,6 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 ## Known issues
 
 - **Saving when the server can't be reached:** every browser call to a server action goes through `safeAction()` (`lib/safe-action.ts`; now a shared rule, `AGENTS.md` §10), so a request that never completes (connection dropped, or a page from before a deploy) shows "Couldn't reach the server…" instead of a blank "Application error" page. Forms submit with `keepValues()` instead of `<form action>`, because React's form actions clear typed fields after every submit, even a failed one. Still open:
-  - the sign-out and demo sign-in buttons are plain `<form action>` server actions without this handling;
   - checkout: if the connection drops after the server has placed the order but before the reply arrives, pressing Pay again places a second order (the first stays pending and holds its stock until staff cancel it);
   - turning on Vercel Skew Protection, if the plan allows it, would also stop the after-deploy case.
 - **Adding a product saves in two steps:** `createProduct` (`app/admin/actions.ts`) calls `admin_create_product()`, then sets `products.tax_type` with a separate update. If the second step fails, the product exists with the default VAT type and the admin sees an error. Fix by passing the tax type into the database function in a migration.

@@ -30,6 +30,38 @@ Entry format:
   - Not tested: links to other websites (outside sites aren't reachable from this test), and a real upload to storage.
 - Follow-ups: none.
 
+## 2026-12-01: Claude: Sign-in, sign-out and preferences can't crash or lose typing
+- PR: (this PR, branch `claude/safe-sign-in-forms`)
+- Changed:
+  - New `components/action-form.tsx`: `ActionForm`, a `<form>` that posts to a server action through `safeAction()` and `keepValues()`, shows an error under the form, and gives `SubmitButton` its spinner (`SubmitButton` reads `useActionFormPending()` as well as `useFormStatus()`).
+  - The last nine `<form action={serverAction}>` forms use it: the login page (three demo buttons and email sign-in), checkout's "Continue as Grace Achieng (demo)", Sign Out on My Account and on the order page, Sign out in the admin menu, and My Account's "Mark all read" and Profile & communication.
+  - `lib/safe-action.ts`: `safeAction()` calls Next.js's `unstable_rethrow()` first. An action that calls `redirect()` rejects with Next.js's own `NEXT_REDIRECT` signal when called this way; without this, sign-in navigated **and** showed "Couldn't reach the server". Now it just navigates.
+  - **Shared rule updated (`AGENTS.md` §10, rule 2):** a form that only posts to a server action uses `<ActionForm action={...}>`.
+  - PROJECT_STATE: the sign-in/out item is removed from Known issues; `action-form.tsx` is listed under components.
+- Why: Nicholas asked to fix the remaining Known issues after #78.
+- Tested (local dev server; Playwright at 390px):
+  - demo "Sparkle Admin" with no `DEMO_PASSWORD`: the action redirects to `/login?error=demo` and the page shows "Demo sign-in isn't configured", with no "Couldn't reach" message (this is how the redirect bug was found and checked fixed);
+  - email sign-in with the request aborted: "Couldn't reach the server" under the form, the email still filled in, the button usable again;
+  - email sign-in that fails normally: redirects to `/login?error=credentials&next=/account`;
+  - no page errors; `tsc --noEmit` and `eslint .` pass.
+  - Not tested in a browser: sign-out and the My Account forms (they need a signed-in account, which needs the database). They use the same `ActionForm`.
+- Follow-ups: none.
+
+## 2026-12-01: Claude: One order per checkout (database)
+- PR: (this PR, branch `claude/place-order-client-ref`)
+- Changed:
+  - Migration `20261201190000_place_order_client_ref.sql`: `place_order()` gets `p_client_ref text default null`. If this customer already has an order with that reference, it returns it (same `order_id`, `order_number`, `total_amount`) and changes nothing; a reference used by another customer is refused with "Invalid checkout reference."; over 64 characters is refused. New orders store it in `orders.client_ref` (column and unique index from `20261031180000`, used by the till's offline sales). The rest of the body is the `20261101120000` version unchanged, apart from dropping a stale "adds VAT on top" comment. The old five-argument function is dropped and the new one keeps its grants (signed-in users; not anon).
+  - PROJECT_STATE: Database heading, migration 34, the `place_order` row in the function table.
+- Why: Nicholas asked to fix the remaining Known issue: if the connection drops after the order is placed but before the reply arrives, pressing Pay again placed a second order. The app change that sends the reference is a separate PR, to merge **only after this migration is applied**, because the live database must have the new parameter first. This migration is safe to apply before that: the app's current call (no reference) still works.
+- Tested on a local PostgreSQL 16 (the live database isn't reachable from this session): all 34 migrations applied in order on stand-ins for Supabase's `auth`, `storage` and `realtime` schemas, plus the retail/wholesale tiers and Main Store that predate tracked migrations. Signed in as Grace Achieng (`set role authenticated` + `request.jwt.claim.sub`):
+  - first call with a reference placed SPK-1031 (KES 37,000) and reserved 2;
+  - the same call again returned SPK-1031; still one order with that reference and reserved still 2;
+  - the five-argument call without a reference placed SPK-1032;
+  - another customer using Grace's reference: "Invalid checkout reference."; anon: permission denied;
+  - only one `place_order` remains.
+  - Not tested on the live database: apply with `supabase db push --linked` after merge, then check that checkout still places an order.
+- Follow-ups: apply the migration after merge; then merge the checkout PR that sends the reference.
+
 ## 2026-12-01: Claude: Error pages, so a crash never shows a blank screen
 - PR: (this PR, branch `claude/error-pages`)
 - Changed:

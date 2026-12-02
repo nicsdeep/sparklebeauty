@@ -23,6 +23,7 @@ import { useStore } from "@/components/store-provider";
 import { MpesaModal } from "@/components/shop/mpesa-modal";
 import { OrderConfirmedModal } from "@/components/shop/order-confirmed-modal";
 import { safeAction } from "@/lib/safe-action";
+import { ActionForm } from "@/components/action-form";
 
 export type SavedAddress = { id: string; label: string; address_line1: string; address_line2: string | null; city: string; county: string | null; is_default: boolean };
 
@@ -241,11 +242,11 @@ function SignInStep({ onBack }: { onBack: () => void }) {
   return (
     <StepCard Icon={User} title="Sign in to continue" subtitle="So you can track your order and earn points." footer={<><BackButton onClick={onBack} /><span /></>}>
       <p className="text-ink-muted">Sign in so you can track your order and earn loyalty points. Your cart is saved.</p>
-      <form action={demoSignIn}>
+      <ActionForm action={demoSignIn}>
         <input type="hidden" name="account" value="customer" />
         <input type="hidden" name="next" value="/checkout?step=details" />
         <SubmitButton size="lg" className="w-full">Continue as Grace Achieng (demo)</SubmitButton>
-      </form>
+      </ActionForm>
       <p className="text-center text-sm">or <Link href="/login?next=/checkout?step=details" className="font-semibold text-brand-700">sign in with email</Link></p>
     </StepCard>
   );

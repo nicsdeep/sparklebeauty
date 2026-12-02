@@ -14,6 +14,7 @@ import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
 import { cx } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
+import { ActionForm } from "@/components/action-form";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
@@ -182,7 +183,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
                 <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-lg">
                   <Link href="/" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><ExternalLink className="size-4" /> View Store</Link>
                   <Link href="/admin/settings" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><Settings className="size-4" /> Settings</Link>
-                  <form action={signOut}><SubmitButton unstyled className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[15px] text-rose-fg hover:bg-surface"><LogOut className="size-4" /> Sign out</SubmitButton></form>
+                  <ActionForm action={signOut}><SubmitButton unstyled className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[15px] text-rose-fg hover:bg-surface"><LogOut className="size-4" /> Sign out</SubmitButton></ActionForm>
                 </div>
               )}
             </div>

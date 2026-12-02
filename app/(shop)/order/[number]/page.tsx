@@ -15,6 +15,7 @@ import { vatHeading, vatIncludedLabel } from "@/lib/invoices";
 import { formatDateTimeFull, kes, PAYMENT_LABEL, PAYMENT_STATUS_META, type OrderStatus } from "@/lib/format";
 import { signOut } from "@/app/login/actions";
 import { customerStages, InfoRow, loadCustomerOrder, NAVY, Panel, PINK, stageTimes, statusLabel, statusTone, variantTags } from "./order-data";
+import { ActionForm } from "@/components/action-form";
 
 // Customer order details (Nicholas's design, 2026-11-03).
 
@@ -84,9 +85,9 @@ export default async function OrderPage({ params }: Params) {
             </Link>
           ))}
         </nav>
-        <form action={signOut} className="mt-3 border-t border-[#F1E8EE] pt-3">
+        <ActionForm action={signOut} className="mt-3 border-t border-[#F1E8EE] pt-3">
           <SubmitButton unstyled className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-[#111827] hover:bg-[#F9FAFB]"><LogOut className="size-5" strokeWidth={1.75} />Log Out</SubmitButton>
-        </form>
+        </ActionForm>
       </aside>
 
       <div className="min-w-0">

@@ -5,6 +5,7 @@ import { LayoutDashboard, ShoppingBag, Store } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Card, Field, inputClass } from "@/components/ui";
 import { demoSignIn, signIn } from "./actions";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -30,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           )}
           <div className="mt-5 space-y-3">
             {DEMOS.map(({ account, Icon, title, text }) => (
-              <form key={account} action={demoSignIn}>
+              <ActionForm key={account} action={demoSignIn}>
                 <input type="hidden" name="account" value={account} />
                 {next && account === "customer" && <input type="hidden" name="next" value={next} />}
                 {next?.startsWith("/admin") && account !== "customer" && <input type="hidden" name="next" value={next} />}
@@ -41,17 +42,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                     <span className="block text-sm text-ink-muted">{text}</span>
                   </span>
                 </SubmitButton>
-              </form>
+              </ActionForm>
             ))}
           </div>
           <details className="mt-6">
             <summary className="cursor-pointer text-sm font-semibold text-ink-muted">Sign in with email instead</summary>
-            <form action={signIn} className="mt-4 space-y-4">
+            <ActionForm action={signIn} className="mt-4 space-y-4">
               {next && <input type="hidden" name="next" value={next} />}
               <Field label="Email"><input name="email" type="email" required className={inputClass} autoComplete="email" /></Field>
               <Field label="Password"><input name="password" type="password" required className={inputClass} autoComplete="current-password" /></Field>
               <SubmitButton className="w-full">Sign In</SubmitButton>
-            </form>
+            </ActionForm>
           </details>
         </Card>
         <p className="mt-6 text-center"><Link href="/" className="font-semibold text-brand-700">← Back to the shop</Link></p>
