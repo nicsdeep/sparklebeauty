@@ -185,7 +185,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261102120000`)
+## Database (as of migration `20261201190000`)
 
 Migrations, in order:
 1. `20261029000000_baseline_schema.sql`: the schema that existed before migrations were tracked.
@@ -237,6 +237,7 @@ Migrations, in order:
   - New column `orders.prices_include_vat` and `invoices.prices_include_vat`: true for new orders; existing orders and invoices are set false and keep their amounts.
   - `issue_tax_documents()` and `public_receipt()` read the flag.
   - `lib/tax.ts` matches this rule to the cent.
+34. `20261201190000_place_order_client_ref.sql`: `place_order()` takes `p_client_ref`, a reference the checkout makes once and sends with every attempt. If this customer already has an order with that reference (`orders.client_ref`, unique since migration 20), it returns that order instead of placing a second one; another customer's reference is refused. The old five-argument call still works (the reference defaults to null).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -271,7 +272,7 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 
 | Function | Who | What it does |
 | --- | --- | --- |
-| `place_order(items, contact, delivery, payment_method, promo_code)` | signed-in customer | Prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
+| `place_order(items, contact, delivery, payment_method, promo_code, client_ref)` | signed-in customer | Returns the existing order when `client_ref` was already used by this customer (a resent checkout). Otherwise prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
 | `pay_order(order_id, phone)` | order's customer | Simulated M-Pesa/card success: marks the payment paid with a reference |
 | `advance_order(order_id, note)` | staff | Moves the order one lifecycle step. Handles payment confirmation, stock deduction on dispatch and loyalty on completion |
 | `cancel_order(order_id, reason)` | staff | Cancels before dispatch and releases stock |
@@ -393,7 +394,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 - **Product photos are demo stock photography** from Unsplash (free licence), matched to each product's type, not Sparkle's own product shots. Brand-name products (e.g. CeraVe, Fenty) show generic bottles. Replace them with real photos in `products.image_urls` (and the `demo_images()` list). Nicholas OK'd using the shop's Facebook photos; so far only the Kids Collection uses them.
 - **Kids Collection gaps:** Marvel Junior has no photo (it shows the category image), because no Sparkle post shows it. Sasha and Barbie use crops of the Angels brand poster that Sparkle posted, not pack shots. Kids products have a single variant (no colour options). No photo of the Angels Marvel Junior pack could be found online either.
-- **Product photos:** staff upload them in Add/Edit Product. They're resized in the browser to 1600px JPEG and stored in the `product-images` bucket. Photos removed from a product are deleted from storage when it's saved. Photos uploaded and then abandoned without saving stay in the bucket. Ingredients are filled only where known (15 products): the key ingredients from the description or the product's known formula, or a perfume's notes. They are not full ingredient lists.
+- **Product photos:** staff upload them in Add/Edit Product (up to 10), paste a copied picture, or paste one or more photo links, which are added as soon as they load as a picture. A pasted link stays a link to the other website, so if that site removes or blocks the photo it disappears from the shop; uploading is safer. They're resized in the browser to 1600px JPEG and stored in the `product-images` bucket. Photos removed from a product are deleted from storage when it's saved. Photos uploaded and then abandoned without saving stay in the bucket. Ingredients are filled only where known (15 products): the key ingredients from the description or the product's known formula, or a perfume's notes. They are not full ingredient lists.
 - **No email password reset:** the project has no email (SMTP) service, so "forgot password" emails can't be sent. Staff use **Online access** on the customer page to set a temporary password, and the customer changes it in My Account → Change password. Adding SMTP in Supabase would allow a self-service reset.
 - **Admin colours:** the dashboard mockup uses purple for the Customers card and the "New Customer" action. These use teal instead, because purple is reserved for AI (`app/globals.css`).
 - **Products without reviews** (e.g. newly added by staff) show "New arrival" on product cards instead of empty stars, and "No reviews yet" on their page. Ratings are never invented for real products.
