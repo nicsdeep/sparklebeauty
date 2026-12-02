@@ -32,6 +32,21 @@ Entry format:
   - Not tested in a browser: sign-out and the My Account forms (they need a signed-in account, which needs the database). They use the same `ActionForm`.
 - Follow-ups: none.
 
+## 2026-12-01: Claude: One order per checkout (database)
+- PR: (this PR, branch `claude/place-order-client-ref`)
+- Changed:
+  - Migration `20261201190000_place_order_client_ref.sql`: `place_order()` gets `p_client_ref text default null`. If this customer already has an order with that reference, it returns it (same `order_id`, `order_number`, `total_amount`) and changes nothing; a reference used by another customer is refused with "Invalid checkout reference."; over 64 characters is refused. New orders store it in `orders.client_ref` (column and unique index from `20261031180000`, used by the till's offline sales). The rest of the body is the `20261101120000` version unchanged, apart from dropping a stale "adds VAT on top" comment. The old five-argument function is dropped and the new one keeps its grants (signed-in users; not anon).
+  - PROJECT_STATE: Database heading, migration 34, the `place_order` row in the function table.
+- Why: Nicholas asked to fix the remaining Known issue: if the connection drops after the order is placed but before the reply arrives, pressing Pay again placed a second order. The app change that sends the reference is a separate PR, to merge **only after this migration is applied**, because the live database must have the new parameter first. This migration is safe to apply before that: the app's current call (no reference) still works.
+- Tested on a local PostgreSQL 16 (the live database isn't reachable from this session): all 34 migrations applied in order on stand-ins for Supabase's `auth`, `storage` and `realtime` schemas, plus the retail/wholesale tiers and Main Store that predate tracked migrations. Signed in as Grace Achieng (`set role authenticated` + `request.jwt.claim.sub`):
+  - first call with a reference placed SPK-1031 (KES 37,000) and reserved 2;
+  - the same call again returned SPK-1031; still one order with that reference and reserved still 2;
+  - the five-argument call without a reference placed SPK-1032;
+  - another customer using Grace's reference: "Invalid checkout reference."; anon: permission denied;
+  - only one `place_order` remains.
+  - Not tested on the live database: apply with `supabase db push --linked` after merge, then check that checkout still places an order.
+- Follow-ups: apply the migration after merge; then merge the checkout PR that sends the reference.
+
 ## 2026-12-01: Claude: Error pages, so a crash never shows a blank screen
 - PR: (this PR, branch `claude/error-pages`)
 - Changed:
