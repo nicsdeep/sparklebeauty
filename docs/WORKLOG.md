@@ -15,6 +15,15 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Home page no longer repeats payment and trust lines
+- PR: (this PR, branch `claude/no-repeated-trust-copy`)
+- Changed:
+  - Live data (content, not schema), through the management API: the active `hero_banners.body` lost "Order online, pay with M-Pesa, card or cash on delivery." (payments are in the footer); the `announcements` "Original beauty products from *trusted brands*" and "Fast delivery across *Kenya*" set `is_active = false` (the home trust strip says both). Both can be changed back in Admin → Settings.
+  - `lib/hero.ts` `DEFAULT_HERO` and `lib/announcements.ts` `FALLBACK` match, so the fallbacks don't bring them back.
+- Why: Nicholas found M-Pesa and other lines still repeated on the live home page after the redesign (#90); those came from saved settings, which the redesign hadn't touched.
+- Tested: live rows read back after the update; live page text checked after deploy. `tsc --noEmit` and eslint pass.
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Removed the unused rose-and-plum logo
 - PR: (this PR, branch `claude/remove-unused-footer-logo`)
 - Changed: deleted `public/brand/sparkle-logo-footer.svg` and the `footer` tone of `<Logo>` (`components/logo.tsx`); design system and PROJECT_STATE now list two logos: original colours (header and everywhere else) and all white (`sparkle-logo-dark.svg`, navy footer).
