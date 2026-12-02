@@ -15,6 +15,13 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Shop menu button back on the left
+- PR: (this PR, branch `claude/menu-left`)
+- Changed: `components/shop/header.tsx`: reverts #93. On phones and tablets the menu button is left of the logo again and the drawer opens from the left; the cart is back at the right edge.
+- Why: Nicholas asked for advice after #93. Beauty and large-catalogue shops (Jumia, Sephora, Ulta, Amazon, Zara, ASOS) put the menu on the left; Kenyan shoppers know Jumia's layout; the right corner is where people look for the cart; the bottom bar already covers the main actions. He approved putting it back.
+- Tested: local page at 390 and 768 px: the button is left of the logo, the cart is right-most, the menu opens from the left, no sideways scroll. `tsc --noEmit` and eslint pass.
+- Follow-ups: idea for later: drop the hamburger and let the bottom bar's Shop open the category list.
+
 ## 2026-12-02: Claude: Shop menu button on the right
 - PR: (this PR, branch `claude/menu-right`)
 - Changed: `components/shop/header.tsx`: on phones and tablets the menu (hamburger) button moved from left of the logo to the far right, after the cart; the menu drawer now opens from the right. The logo sits at the left edge. Desktop is unchanged (no menu button there).
