@@ -7,6 +7,8 @@ import type { PaymentMethod } from "@/lib/format";
 import { KRA_PIN, type TaxType } from "@/lib/tax";
 import { toQuoteLine, type PriceBreak, type PriceRule, type QuoteLine } from "@/lib/pricing";
 import { ANNOUNCEMENT_ICONS } from "@/lib/announcement-types";
+import { getProfile } from "@/lib/auth";
+import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 const fail = (e: unknown) => ({ ok: false as const, error: (e as { message?: string })?.message ?? "Something went wrong." });
@@ -420,6 +422,24 @@ const PHOTO_PREFIX = "/storage/v1/object/public/product-images/";
  * Adds uploaded photos to a product (Admin → Products → Add Photos). Only files in our bucket are
  * accepted; existing photos stay first, duplicates are skipped, and a product keeps at most 10.
  */
+const PAGE_PHOTO_PROBLEM = {
+  invalid: "That link can't be used. Paste a web address that starts with https://.",
+  blocked: "That website blocks other sites from reading it, so its photo can't be fetched. Save the photo to your phone or computer, then tap Add product photos and pick it.",
+  none: "No photo was found on that page. Open the page, save the photo, then tap Add product photos and pick it.",
+  unreachable: "That page didn't open. Check the link, or save the photo and upload it instead.",
+};
+
+/**
+ * The main photo behind a pasted link that isn't itself a picture: a shop's product page, or a
+ * Google ad or Google Images link (lib/page-photo.ts). Staff only, as it makes the server fetch a page.
+ */
+export async function findPagePhoto(link: string): Promise<ActionResult<{ photo: string }>> {
+  const profile = await getProfile();
+  if (!profile || profile.role === "customer") return { ok: false, error: "Only staff can add product photos." };
+  const res = await lookUpPagePhoto(link);
+  return res.ok ? { ok: true, data: { photo: res.photo } } : { ok: false, error: PAGE_PHOTO_PROBLEM[res.reason] };
+}
+
 export async function addProductPhotos(productId: string, urls: string[]): Promise<ActionResult<{ count: number }>> {
   const prefix = process.env.NEXT_PUBLIC_SUPABASE_URL + PHOTO_PREFIX;
   if (!urls.length || urls.some((u) => !u.startsWith(prefix))) return { ok: false, error: "Only photos uploaded here can be added." };
