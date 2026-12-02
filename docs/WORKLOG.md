@@ -28,6 +28,22 @@ Entry format:
 - Why: Nicholas: a pasted photo link must show the image before continuing, up to 10 images, and be flexible.
 - Tested (local dev server, temporary page with the photo box, deleted afterwards; Playwright at 390px; site photos from `public/products/kids/` as links): one pasted link added with no Add press; three pasted at once added; `/login` (a web page) refused and kept in the box with the tip; an `http://` link refused; typed + Enter added (no form submit); typed + leaving the box added; a duplicate refused; six more links with four free slots: 10 photos, "2 links weren't added", the add area hidden; after removing one, a pasted picture started an upload (it failed only because this test has no real storage). No page errors; `tsc --noEmit` and eslint pass.
   - Not tested: links to other websites (outside sites aren't reachable from this test), and a real upload to storage.
+
+## 2026-12-01: Claude: Checkout sends its reference, so a resent checkout returns the same order
+- PR: (this PR, branch `claude/checkout-client-ref`)
+- Changed:
+  - `app/(shop)/checkout/wizard.tsx`: before placing the order, checkout makes a reference (`newClientRef()`) and keeps it in the checkout state with what it was made for (items, contact, delivery, payment method, promo code). A retry with the same details reuses it, so `place_order()` returns the order it already placed; changing any detail makes a new reference (a new checkout). Finishing checkout clears it with the rest of the checkout state.
+  - `lib/checkout-state.ts`: `orderRef` and `orderRefFor`.
+  - `app/(shop)/actions.ts`: `placeOrder()` sends `p_client_ref`.
+  - New `lib/client-ref.ts`: `newClientRef()`, moved from `app/admin/pos/offline-queue.ts` so the till and the shop share it (the till's import is updated).
+  - PROJECT_STATE: the duplicate-order item is removed from Known issues; `client-ref.ts` is listed under `lib/`.
+  - PROJECT_STATE (Database) and `AGENTS.md` §6: how agents reach the live database from cloud sessions (access token on the environment + management API), and how to apply a migration that way so the history matches `supabase db push`.
+- Why: Nicholas asked to fix the remaining Known issues. Needs migration `20261201190000_place_order_client_ref.sql` (its own PR) **applied to the live database first**: without it, `place_order` has no `p_client_ref` and checkout would fail. **Applied on 2026-12-02** (see below), before this PR was merged.
+- Migration applied to the live database (2026-12-02), through the Supabase management API with Nicholas's access token (`supabase db push` needs a direct database connection, which this cloud environment can't make):
+  - checked first: the live history had all 33 earlier migrations and only `20261201190000` missing;
+  - tested inside a block ending in an exception (all rolled back): Grace's first call placed SPK-1105 (KES 120); the same call again returned SPK-1105 (same order, one order with that reference); the old five-argument call placed SPK-1106; reserved went 0 → 3 (2 once + 1); another customer using the reference got "Invalid checkout reference."; afterwards `place_order` still had five arguments, no test orders existed, still 33 migrations. Order numbers SPK-1105 and SPK-1106 were used by the test and are skipped (sequences don't roll back);
+  - then applied in one transaction together with its row in `supabase_migrations.schema_migrations` (version `20261201190000`, name `place_order_client_ref`), so the history matches the repository; `place_order` now takes `p_client_ref`, and only authenticated (plus postgres and service_role) can execute it.
+- Tested: `tsc --noEmit` and `eslint .` pass. The database side was tested on a local PostgreSQL (see the migration's entry). Not tested end to end: placing an order through the website needs the live database, so check one checkout after both are live.
 - Follow-ups: none.
 
 ## 2026-12-01: Claude: Sign-in, sign-out and preferences can't crash or lose typing

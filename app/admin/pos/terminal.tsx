@@ -23,7 +23,8 @@ import {
   completeSale, listSuspensions, posPriceSheet, posQuote, releaseSuspension, suspendSale,
   type PosPaymentMethod, type PosReceiptLine, type PosRecordedPayment, type PosSaleResult, type PosSuspension,
 } from "../actions";
-import { loadQueue, newClientRef, saveQueue, type QueuedSale } from "./offline-queue";
+import { newClientRef } from "@/lib/client-ref";
+import { loadQueue, saveQueue, type QueuedSale } from "./offline-queue";
 import { ProductFinder } from "./product-finder";
 
 export type PosItem = {

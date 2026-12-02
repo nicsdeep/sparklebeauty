@@ -22,6 +22,7 @@ import { demoSignIn } from "@/app/login/actions";
 import { useStore } from "@/components/store-provider";
 import { MpesaModal } from "@/components/shop/mpesa-modal";
 import { OrderConfirmedModal } from "@/components/shop/order-confirmed-modal";
+import { newClientRef } from "@/lib/client-ref";
 import { safeAction } from "@/lib/safe-action";
 import { ActionForm } from "@/components/action-form";
 
@@ -372,12 +373,16 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
     startTransition(async () => {
       let order = placed;
       if (!order) {
+        const sent = JSON.stringify([items, state.contact, state.delivery, lockedMethod, state.promoCode ?? null]);
+        const clientRef = state.orderRef && state.orderRefFor === sent ? state.orderRef : newClientRef();
+        if (clientRef !== state.orderRef) update({ orderRef: clientRef, orderRefFor: sent });
         const res = await safeAction(() => placeOrder({
           items,
           contact: state.contact!,
           delivery: state.delivery!,
           paymentMethod: lockedMethod,
           promoCode: state.promoCode,
+          clientRef,
         }));
         if (!res.ok) { setError(res.error); return; }
         order = { orderId: res.data.orderId, orderNumber: res.data.orderNumber, total: res.data.total, paid: false };

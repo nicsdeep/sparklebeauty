@@ -35,7 +35,3 @@ export function saveQueue(queue: QueuedSale[]) {
     // Storage full or blocked: the queue still lives in memory for this session.
   }
 }
-
-/** A random, collision-safe reference for one sale. */
-export const newClientRef = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
