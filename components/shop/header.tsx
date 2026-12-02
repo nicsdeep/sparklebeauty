@@ -54,6 +54,10 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
       <AnnouncementBar messages={announcements} />
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 lg:gap-8">
+          {/* Phones and tablets: the menu button sits left of the logo, as on Jumia, Sephora and Amazon (Nicholas, 2026-12-02). */}
+          <button className="-ml-2 rounded-full p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+            <Menu className="size-6" />
+          </button>
           <Logo />
           <SearchSuggest scope="shop" placeholder="Search wigs, braids, serums, perfumes…" defaultValue={params.get("q") ?? ""} className="hidden max-w-xl flex-1 md:block"
             inputClassName="h-11 rounded-full border border-line bg-surface focus:border-brand-500 focus:bg-white" />
@@ -81,10 +85,6 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
                 </span>
               )}
             </Link>
-            {/* Phones and tablets: the menu button sits on the right (Nicholas, 2026-12-02); the menu opens from the right. */}
-            <button className="-mr-2 rounded-full p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
-              <Menu className="size-6" />
-            </button>
           </nav>
         </div>
         <nav className="mx-auto hidden max-w-7xl gap-1 overflow-x-auto px-4 pb-2 lg:flex" aria-label="Departments">
@@ -106,7 +106,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 right-0 flex w-80 max-w-[85%] flex-col overflow-y-auto bg-white p-5">
+          <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85%] flex-col overflow-y-auto bg-white p-5">
             <div className="mb-5 flex items-center justify-between">
               <Logo size="sm" />
               <button onClick={() => setOpen(false)} className="rounded-full p-2" aria-label="Close menu">
