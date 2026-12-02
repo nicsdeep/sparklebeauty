@@ -15,6 +15,13 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Footer logo all white
+- PR: (this PR, branch `claude/footer-logo-white`)
+- Changed: `public/brand/sparkle-logo-dark.svg` now fills all three logo paths white (it kept the icon's pink and blue with a white wordmark). Same paths, layout and proportions. The comment in `components/logo.tsx`, the logo rule in `design/Sparkle_Beauty_Cosmetics_Design_System.md` and the footer-logo note in PROJECT_STATE say so.
+- Why: Nicholas asked for a black-and-white logo in the footer; black wouldn't show on the navy, so he chose all white from three options (all white, white and grey, black on a white tile).
+- Tested: the file has three paths, all `#FFFFFF`; checked in the browser (see PR). `tsc --noEmit` and eslint pass.
+- Follow-ups: `public/brand/sparkle-logo-footer.svg` is still unused (Nicholas to say whether to keep it).
+
 ## 2026-12-02: Claude: Simple navy footer
 - PR: (this PR, branch `claude/footer-redesign`)
 - Changed:
