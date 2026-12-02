@@ -70,6 +70,7 @@ Nothing else counts as truth. That includes chat history, an agent's memory, oth
   - any migration that must be applied after merge
   - the **UX Doctrine review**, if it changes user interaction (the questions are in `.github/pull_request_template.md`; any "No" is explained)
 - Before opening a PR, merge or rebase the latest `main`.
+- **Merge your own PR without asking** once its checks pass and it has no conflicts (Nicholas's standing instruction, 2026-12-02: asking each time wastes his time and tokens). Then check the live deploy. Still ask first when a PR needs his decision (a business rule, a design choice, deleting something), and apply migrations as section 6 says.
 - Don't edit files that another agent's open PR is changing, unless Nicholas asks. If you do, keep that part of the change small, and name the other PR and the shared files in your PR description and WORKLOG entry, so the other agent sees it when it merges `main`.
 - Commit messages explain why, not just what. End them with the agent's attribution line if it uses one.
 - **Lovable** syncs straight to the default branch. Before prompting Lovable, Nicholas or the agent must make sure no other agent has unmerged work on the same files. After a Lovable session, the next agent reviews its commits on `main` and logs them in `docs/WORKLOG.md` if Lovable didn't.
