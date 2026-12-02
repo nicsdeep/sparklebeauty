@@ -1,144 +1,131 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Gift, MessageCircle, Phone, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, BadgeCheck, ShieldCheck, Truck } from "lucide-react";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Hero } from "@/components/shop/hero";
-import { getStock, getWishlistIds, listProducts } from "@/lib/catalog";
+import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/catalog";
 import { CATEGORY_IMAGES, sized } from "@/lib/images";
 import { getHeroBanner } from "@/lib/hero";
 import { createClient } from "@/lib/supabase/server";
-import { getStoreSettings } from "@/lib/store";
-import { mainWhatsapp } from "@/lib/store-types";
-import { kes } from "@/lib/format";
 
-const DEPARTMENTS = [
+// Home page (Nicholas's mobile designs, 2026-12-02): Hero → Shop by Category → New Arrivals →
+// Current Offer → Popular Now → a small trust strip; the footer follows from the layout.
+// Product sections show only products with their own photo (no stand-in pictures), 4 each, and hide
+// when there are none. Contact, payment and delivery details live in the footer only.
+
+const CATEGORIES = [
   { slug: "wigs", name: "Wigs" },
   { slug: "braids", name: "Braids" },
-  { slug: "kids-braids", name: "Kids Braids" },
-  { slug: "extensions", name: "Extensions" },
   { slug: "cosmetics", name: "Cosmetics" },
   { slug: "skincare", name: "Skincare" },
   { slug: "perfumes", name: "Perfumes" },
   { slug: "accessories", name: "Accessories" },
 ];
+const PER_SECTION = 4;
+const TRUST = [
+  { Icon: BadgeCheck, text: "Original Products" },
+  { Icon: Truck, text: "Fast Kenya Delivery" },
+  { Icon: ShieldCheck, text: "Secure Checkout" },
+];
 
+function SectionHeader({ id, title, href }: { id: string; title: string; href: string }) {
+  return (
+    <div className="mb-4 flex items-end justify-between gap-3">
+      <div>
+        <h2 id={id} className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
+        <span className="mt-2 block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
+      </div>
+      <Link href={href} className="flex shrink-0 items-center gap-1 font-semibold text-brand-700">View All <ArrowRight className="size-4" /></Link>
+    </div>
+  );
+}
+
+/** A real product photo for each category (the first product in it with one), else the category picture. */
+async function categoryPhotos(): Promise<Record<string, string>> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("products").select("image_urls, category:categories(slug, parent:parent_id(slug))")
+    .eq("is_active", true).not("image_urls", "eq", "{}").order("is_featured", { ascending: false }).limit(200);
+  const photos: Record<string, string> = {};
+  for (const row of (data ?? []) as unknown as { image_urls: string[]; category: { slug: string; parent: { slug: string } | null } | null }[]) {
+    for (const slug of [row.category?.slug, row.category?.parent?.slug]) if (slug && !photos[slug]) photos[slug] = row.image_urls[0];
+  }
+  return photos;
+}
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const [store, hero] = await Promise.all([getStoreSettings(), getHeroBanner()]);
-  const benefits = [
-    { Icon: Truck, title: "Free Delivery", text: `On orders over ${kes(store.free_delivery_threshold)}` },
-    { Icon: ShieldCheck, title: "Secure Payments", text: "M-Pesa, card or cash" },
-    mainWhatsapp(store)
-      ? { Icon: MessageCircle, title: "WhatsApp Support", text: mainWhatsapp(store)! }
-      : { Icon: Phone, title: "Customer Support", text: `Call ${store.phones[0]?.number ?? "us"}` },
-    { Icon: BadgeCheck, title: "Authentic Products", text: "Trusted global brands" },
-    { Icon: Gift, title: "Loyalty Points", text: "Earn on every order" },
-  ];
-  const [featured, newest, offers, wishlist, { data: promos }] = await Promise.all([
-    listProducts({ featured: true, limit: 6 }),
-    listProducts({ sort: "newest", limit: 4 }),
-    listProducts({ offers: true, limit: 4 }),
+  const now = new Date().toISOString();
+  const [hero, photos, newest, wishlist, { data: offer }, { data: popularIds }] = await Promise.all([
+    getHeroBanner(),
+    categoryPhotos(),
+    listProducts({ sort: "newest", withPhoto: true, limit: PER_SECTION }),
     getWishlistIds(),
-    supabase.from("promotions").select("code, name, description, minimum_order_amount").order("minimum_order_amount").limit(2),
+    // The current offer: active, started, not ended (an expired promotion drops off by itself).
+    supabase.from("promotions").select("code, name, description, ends_at").eq("is_active", true).lte("starts_at", now)
+      .or(`ends_at.is.null,ends_at.gt.${now}`).order("ends_at", { ascending: true, nullsFirst: false }).limit(1).maybeSingle(),
+    supabase.rpc("popular_product_ids", { p_limit: 24 }),
   ]);
-  const stock = await getStock([...featured, ...newest, ...offers].flatMap((p) => p.variants.map((v) => v.id)));
+  // Best sellers with their own photo, in sales order, not repeating New Arrivals.
+  const ids = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id));
+  const ranked = ids.length ? await listProducts({ ids, withPhoto: true }) : [];
+  const popular = ids.map((id) => ranked.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, PER_SECTION);
+  const stock = await getStock([...newest, ...popular].flatMap((p) => p.variants.map((v) => v.id)));
 
   return (
-    <div className="space-y-12 sm:space-y-16">
-      <Hero banner={hero} locationNote={`Visit us in ${store.address} · ${store.hours.toLowerCase()}`} />
+    <div className="space-y-10 sm:space-y-14">
+      <Hero banner={hero} />
 
-      {/* Categories */}
       <section aria-labelledby="cat-title">
-        <h2 id="cat-title" className="sr-only">Shop by category</h2>
-        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-8">
-          {DEPARTMENTS.map((d) => (
-            <Link key={d.slug} href={`/shop?category=${d.slug}`}
-              className="group w-36 shrink-0 snap-start overflow-hidden rounded-2xl border border-line bg-white transition hover:border-brand-200 hover:shadow-sm sm:w-auto">
-              <div className="aspect-[4/3] overflow-hidden bg-brand-50">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sized(CATEGORY_IMAGES[d.slug], 360, 270)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              </div>
-              <div className="flex items-center justify-between px-3.5 py-3">
-                <span className="font-semibold">{d.name}</span>
-                <ArrowRight className="size-4 text-brand-600 transition-transform group-hover:translate-x-0.5" />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Benefits */}
-      <section className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl bg-brand-50/70 px-5 py-6 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-brand-100" aria-label="Why shop with Sparkle">
-        {benefits.map(({ Icon, title, text }) => (
-          <div key={title} className="flex items-center gap-3 lg:justify-center lg:px-3">
-            <Icon className="size-7 shrink-0 text-brand-600" strokeWidth={1.6} />
-            <div>
-              <p className="font-semibold leading-tight">{title}</p>
-              <p className="text-sm text-ink-muted">{text}</p>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      {/* Featured: only when staff have featured products (Admin → Products) */}
-      {featured.length > 0 && (
-      <section aria-labelledby="featured-title">
-        <div className="mb-5 flex items-end justify-between">
-          <div>
-            <h2 id="featured-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Featured Products</h2>
-            <span className="mt-2 block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
-          </div>
-          <Link href="/shop" className="flex items-center gap-1 font-semibold text-brand-700">View All <ArrowRight className="size-4" /></Link>
-        </div>
-        <ProductGrid products={featured} stock={stock} wishlist={wishlist} columns={6} />
-      </section>
-      )}
-
-      {/* Promotions from the database */}
-      {promos && promos.length > 0 && (
-        <section className="grid gap-4 md:grid-cols-2" aria-label="Current offers">
-          {promos.map((p, i) => {
-            const img = CATEGORY_IMAGES[i === 0 ? "skincare" : "wigs"];
+        <SectionHeader id="cat-title" title="Shop by Category" href="/shop" />
+        <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+          {CATEGORIES.map((c) => {
+            const photo = photos[c.slug] ?? CATEGORY_IMAGES[c.slug];
             return (
-              <Link key={p.code} href={i === 0 ? "/shop?offers=1" : "/shop?category=wigs"}
-                className={`group relative flex min-h-48 overflow-hidden rounded-2xl ${i === 0 ? "bg-brand-50" : "bg-brand-600 text-white"}`}>
-                <div className="relative z-10 flex max-w-[60%] flex-col justify-center p-6 sm:p-8">
-                  <p className={`text-sm font-bold uppercase tracking-[0.16em] ${i === 0 ? "text-brand-700" : "text-brand-100"}`}>{p.name}</p>
-                  <p className="mt-2 text-2xl font-extrabold leading-tight">{p.description}</p>
-                  <p className={`mt-3 text-sm ${i === 0 ? "text-ink-muted" : "text-brand-50"}`}>
-                    Use code <strong className={`rounded-md border border-dashed px-1.5 py-0.5 font-mono ${i === 0 ? "border-brand-500 text-brand-700" : "border-white"}`}>{p.code}</strong> at checkout
-                  </p>
-                  <span className={`mt-4 inline-flex w-fit items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold ${i === 0 ? "bg-brand-600 text-white" : "bg-white text-brand-700"}`}>
-                    Shop the offer <ArrowRight className="size-4" />
-                  </span>
+              <Link key={c.slug} href={`/shop?category=${c.slug}`}
+                className="group overflow-hidden rounded-2xl border border-line/80 bg-white shadow-[0_2px_10px_-4px_rgba(31,26,29,0.08)] transition hover:border-brand-200">
+                <div className="aspect-square overflow-hidden bg-brand-50">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={sized(photo, 320, 320)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sized(img, 600, 500)} alt="" loading="lazy" className="absolute inset-y-0 right-0 h-full w-[45%] object-cover transition-transform duration-500 group-hover:scale-105" />
+                <div className="flex items-center justify-between gap-0.5 bg-brand-50/60 px-1.5 py-2.5 min-[380px]:px-2 sm:px-3">
+                  <span className="truncate text-xs font-semibold tracking-tight min-[380px]:text-[13px] sm:text-base">{c.name}</span>
+                  <ArrowRight className="size-3.5 shrink-0 text-brand-600 sm:size-4" aria-hidden />
+                </div>
               </Link>
             );
           })}
-        </section>
-      )}
-
-      {offers.length > 0 && (
-        <section aria-labelledby="offers-title">
-          <div className="mb-5 flex items-end justify-between">
-            <div>
-              <h2 id="offers-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Special Offers</h2>
-              <span className="mt-2 block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
-            </div>
-            <Link href="/shop?offers=1" className="flex items-center gap-1 font-semibold text-brand-700">All Offers <ArrowRight className="size-4" /></Link>
-          </div>
-          <ProductGrid products={offers} stock={stock} wishlist={wishlist} />
-        </section>
-      )}
-
-      <section aria-labelledby="new-title">
-        <div className="mb-5">
-          <h2 id="new-title" className="text-2xl font-bold tracking-tight sm:text-3xl">New Arrivals</h2>
-          <span className="mt-2 block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
         </div>
-        <ProductGrid products={newest} stock={stock} wishlist={wishlist} />
+      </section>
+
+      {newest.length > 0 && (
+        <section aria-labelledby="new-title">
+          <SectionHeader id="new-title" title="New Arrivals" href="/shop?sort=newest" />
+          <ProductGrid products={newest} stock={stock} wishlist={wishlist} />
+        </section>
+      )}
+
+      {offer && (
+        <Link href="/shop?offers=1" className="block rounded-3xl bg-gradient-to-br from-brand-50 to-brand-100 p-6 sm:p-8" aria-label={`Current offer: ${offer.name}`}>
+          <span className="block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
+          <p className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{offer.name}</p>
+          {offer.description && <p className="mt-2 max-w-md text-ink-muted">{offer.description}</p>}
+          {offer.code && <p className="mt-3 text-sm text-ink-muted">Use code <strong className="rounded-md border border-dashed border-brand-500 px-1.5 py-0.5 font-mono text-brand-700">{offer.code}</strong> at checkout</p>}
+          <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 font-semibold text-white">Shop the offer <ArrowRight className="size-4" /></span>
+        </Link>
+      )}
+
+      {popular.length > 0 && (
+        <section aria-labelledby="popular-title">
+          <SectionHeader id="popular-title" title="Popular Now" href="/shop" />
+          <ProductGrid products={popular} stock={stock} wishlist={wishlist} />
+        </section>
+      )}
+
+      <section aria-label="Why shop with Sparkle" className="grid grid-cols-3 divide-x divide-brand-200 rounded-2xl bg-brand-50/70 py-4">
+        {TRUST.map(({ Icon, text }) => (
+          <p key={text} className="flex flex-col items-center gap-1.5 px-2 text-center text-xs font-semibold leading-tight sm:flex-row sm:justify-center sm:text-sm">
+            <Icon className="size-6 shrink-0 text-ink" strokeWidth={1.6} aria-hidden />{text}
+          </p>
+        ))}
       </section>
     </div>
   );

@@ -15,6 +15,24 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Simpler mobile-first home page
+- PR: (this PR, branch `claude/mobile-homepage`)
+- Changed:
+  - `app/(shop)/page.tsx` rewritten to Nicholas's flow: Hero → Shop by Category → New Arrivals → Current Offer → Popular Now → a small trust strip (Original Products · Fast Kenya Delivery · Secure Checkout) → footer. Removed: the benefits strip (delivery, payments, WhatsApp, loyalty), Featured, the two promo-code cards and Special Offers. Contact, payment and address details are now only in the footer.
+  - Shop by Category: 6 cards (Wigs, Braids, Cosmetics, Skincare, Perfumes, Accessories), 3 across on phones, 6 on desktop. Each uses a real product photo from that category (or a child category) when one exists, else the category picture.
+  - New Arrivals and Popular Now: 4 products each, with View All; only products with their own photo; hidden when there are none. Popular Now skips products already in New Arrivals. Cards are the existing `ProductCard` (one card per product, "From" price for variants, wishlist, quick add).
+  - Current Offer: one promotion that is active, has started and hasn't ended (`ends_at` null or later); the one ending soonest. An expired offer drops off by itself.
+  - `components/shop/hero.tsx`: removed the `locationNote` line (the footer has the address).
+  - `lib/catalog.ts`: `listProducts` filters `withPhoto` and `ids`.
+  - Migration 35 `20261202120000_popular_products.sql`: `popular_product_ids()`, best sellers by units sold (ids only; visitors can't read orders).
+  - PROJECT_STATE: migration list, function table, the product-photos known issue.
+- Why: Nicholas asked for a cleaner, less repetitive mobile home page with real photos, no stale offers and 4–6 products per section.
+- Tested:
+  - `popular_product_ids` on the live database in a rolled-back block: returns ranked ids, anon can call it, limits are capped; nothing left behind.
+  - Local page (no database) at 360, 390 and 1440 px: no sideways scroll, no page errors, category names not cut off, WhatsApp button clear of the bottom bar. `tsc --noEmit` and eslint pass.
+  - Product sections with live data: checked on the live site after merge.
+- Follow-ups: only 1 of ~1,690 products has its own photo, so New Arrivals and Popular Now stay hidden until staff add photos (Admin → Products → Add Photos).
+
 ## 2026-12-02: Claude: Paste a page link and the product photo is found
 - PR: (this PR, branch `claude/photo-from-page`)
 - Changed:
