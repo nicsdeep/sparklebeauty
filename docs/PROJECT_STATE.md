@@ -185,7 +185,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261201190000`)
+## Database (as of migration `20261202120000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -240,6 +240,7 @@ Migrations, in order:
   - `issue_tax_documents()` and `public_receipt()` read the flag.
   - `lib/tax.ts` matches this rule to the cent.
 34. `20261201190000_place_order_client_ref.sql`: `place_order()` takes `p_client_ref`, a reference the checkout makes once and sends with every attempt. If this customer already has an order with that reference (`orders.client_ref`, unique since migration 20), it returns that order instead of placing a second one; another customer's reference is refused. The old five-argument call still works (the reference defaults to null).
+35. `20261202120000_popular_products.sql`: `popular_product_ids(p_limit, p_days)`, the shop's best sellers for the home page "Popular Now" section (below).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -295,6 +296,7 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 | `admin_update_product(id, product jsonb, variants jsonb)` | staff | Edits details, photos (up to 10; the first is the main one), visibility and options. Options: price, SKU, reorder level, hide or show, and new options with opening stock. The slug never changes. Every existing option must be sent (hide, don't delete), and at least one must stay visible. Stock is changed only through `adjust_stock()` |
 | `admin_set_customer_login(customer, email, password)` | staff | Gives a customer online access, or resets a forgotten password: sets their email and a temporary password (8+ characters) and creates the email sign-in identity. Customers only; the password is never logged |
 | `submit_review(product, rating, body)` | customer | Posts a review for a product from a delivered or completed order (one each) and updates the product's rating |
+| `popular_product_ids(p_limit, p_days)` | anyone | Best-selling product ids: units sold in the last `p_days` days (default 90, capped 1–365), cancelled orders and hidden products left out, up to `p_limit` (default 24, capped 1–48). SECURITY DEFINER because visitors can't read orders; it returns ids only, nothing about orders or customers |
 | `get_variant_stock(uuid[])` | anyone | Storefront availability (`quantity_available`, `in_stock`, `low_stock`) |
 | `is_admin()` / `is_role_admin()` | signed-in | Staff-or-admin / admin-only checks used by policies |
 
@@ -351,7 +353,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
   - every variant has **10 units of demo stock at Main Store**: not real quantities, so replace them with a stock count before go-live;
   - the 74 demo products are hidden, not deleted, because old orders refer to them;
   - **every Excel product is shown** (Nicholas, 2026-11-12): all 1,686 products are in the shop and the till. 40 have a hand-chosen category (`MANUAL_CATEGORIES`) to confirm. 6 likely prescription-only or injectable items (Diproson ×2, Epiderm, Lemonvate, Movate, Glutathione injection) are shown at Nicholas's request; their compliance warnings stay in the review workbook;
-  - there are no product photos yet: the shop shows each category's picture (licensed Unsplash photos, now including Nails, Makeup, Personal Care and Health & Wellness). Staff add real photos in bulk at Admin → Products → Add Photos, by naming each file with the shelf-label code (barcode), SKU or product code. Photos are **not** scraped from other websites: that would copy others' copyrighted images and often show the wrong item;
+  - almost no product photos yet (2026-12-02: 1 product has one): the shop shows each category's picture. The home page's New Arrivals and Popular Now sections show only products with their own photo and stay hidden until there are some; Shop by Category uses a real product photo from the category when one exists (licensed Unsplash photos, now including Nails, Makeup, Personal Care and Health & Wellness). Staff add real photos in bulk at Admin → Products → Add Photos, by naming each file with the shelf-label code (barcode), SKU or product code. Photos are **not** scraped from other websites: that would copy others' copyrighted images and often show the wrong item;
   - there are no descriptions and no wholesale prices;
   - the old POS SKU is each variant's barcode;
   - new categories: Nails, Makeup, Personal Care, Health & Wellness.

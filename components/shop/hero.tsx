@@ -1,4 +1,4 @@
-import { ArrowRight, MapPin, Star } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ButtonLink } from "@/components/ui";
 import type { HeroBanner } from "@/lib/hero";
@@ -15,7 +15,7 @@ function sources(url: string) {
  *  2. the logo, copy, buttons and trust row rendered on top as normal UI.
  * Swapping the banner image never needs a layout change.
  */
-export function Hero({ banner, locationNote }: { banner: HeroBanner; locationNote?: string }) {
+export function Hero({ banner }: { banner: HeroBanner }) {
   return (
     <section className="relative -mx-4 -mt-6 overflow-hidden bg-brand-50 sm:mx-0 sm:mt-0 sm:rounded-3xl" aria-label="Featured">
       {/* Layer 1: background artwork */}
@@ -55,9 +55,6 @@ export function Hero({ banner, locationNote }: { banner: HeroBanner; locationNot
             </span>
             {banner.trust_text}
           </p>
-        )}
-        {locationNote && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted"><MapPin className="size-4 text-brand-600" /> {locationNote}</p>
         )}
       </div>
     </section>

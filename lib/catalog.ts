@@ -111,7 +111,13 @@ export async function getFeaturedBrands(limit = 4): Promise<FeaturedBrand[]> {
   return error ? [] : (data ?? []);
 }
 
-export type ProductFilters = { category?: string; q?: string; offers?: boolean; brand?: string; sort?: string; featured?: boolean; limit?: number; includeHidden?: boolean };
+export type ProductFilters = {
+  category?: string; q?: string; offers?: boolean; brand?: string; sort?: string; featured?: boolean; limit?: number; includeHidden?: boolean;
+  /** Only products with at least one photo of their own (home page sections). */
+  withPhoto?: boolean;
+  /** Only these products (e.g. the best sellers). */
+  ids?: string[];
+};
 
 export async function listProducts(filters: ProductFilters = {}): Promise<Product[]> {
   const supabase = await createClient();
@@ -127,6 +133,8 @@ export async function listProducts(filters: ProductFilters = {}): Promise<Produc
     if (!filters.includeHidden) query = query.eq("is_active", true);
     if (categoryIds) query = query.in("category_id", categoryIds);
     if (filters.featured) query = query.eq("is_featured", true);
+    if (filters.withPhoto) query = query.not("image_urls", "eq", "{}");
+    if (filters.ids) query = query.in("id", filters.ids);
     return query;
   };
 
