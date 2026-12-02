@@ -15,6 +15,13 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Phone-friendly photo tips
+- PR: (this PR, branch `claude/phone-photo-tips`)
+- Changed: `components/admin/photo-manager.tsx` texts only. When a pasted link isn't a photo, the message now gives the phone way first (long-press the photo, "Download image" / "Save to Photos", then Add product photos and pick it) and the computer way second (right-click → "Copy image address"). The upload area says "Tap to choose from your gallery or camera, or drag photos here".
+- Why: Nicholas: on a phone, long-press doesn't offer "Copy image address" and there is no right-click. Saving the photo and uploading it works on every phone and keeps Sparkle's own copy.
+- Tested: `tsc --noEmit` and eslint pass; text-only change.
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Standing rule: merge your own PR when it's green
 - PR: (this PR, branch `claude/standing-merge-rule`)
 - Changed: `AGENTS.md` §5 and the Decisions table in PROJECT_STATE: an agent merges its own PR without asking once its checks pass and it has no conflicts, then checks the live deploy. Decisions that are Nicholas's (business rules, design choices, deleting things) are still asked first; migrations still follow §6.
