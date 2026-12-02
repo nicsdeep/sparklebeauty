@@ -64,7 +64,7 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
     setLink([...invalid, ...failed].join(" "));
     const problems = [
       invalid.length && "Photo links start with https:// (or / for a photo already on this site).",
-      failed.length && `${failed.length === 1 ? "That link didn't" : `${failed.length} links didn't`} open as a photo. On the website, long-press or right-click the photo, choose "Copy image address", and paste that here.`,
+      failed.length && `${failed.length === 1 ? "That link didn't" : `${failed.length} links didn't`} open as a photo. On a phone, the easy way: long-press the photo, choose "Download image" or "Save to Photos", then tap Add product photos and pick it. On a computer: right-click the photo, choose "Copy image address", and paste that here.`,
       fresh.length > room && `A product can have up to ${MAX_PHOTOS} photos, so ${fresh.length - room} ${fresh.length - room === 1 ? "link wasn't" : "links weren't"} added.`,
       !fresh.length && !invalid.length && "That photo is already added.",
     ].filter(Boolean);
@@ -118,7 +118,7 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
             over ? "border-brand-600 bg-brand-50" : "border-brand-200 hover:bg-brand-50/60")}>
           <ImagePlus className="size-8 text-brand-600" strokeWidth={1.5} />
           <span className="text-sm font-semibold text-brand-700">{busy > 0 ? `Uploading ${busy}…` : "Add product photos"}</span>
-          <span className="text-xs text-ink-muted">Drag and drop, or click to upload · JPG, PNG or WebP</span>
+          <span className="text-xs text-ink-muted">Tap to choose from your gallery or camera, or drag photos here · JPG, PNG or WebP</span>
         </button>
       )}
       {photos.length > 0 && (
