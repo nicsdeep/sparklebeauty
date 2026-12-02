@@ -15,6 +15,16 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Phone footer from Nicholas's mobile design; Policies page
+- PR: (this PR, branch `claude/mobile-footer`)
+- Changed:
+  - `components/shop/footer.tsx`: phones (below `md`) get Nicholas's mobile design: a navy wave at the top; the all-white logo, a divider and "Beauty for a / **brighter you.**"; the WhatsApp number with a pink WhatsApp icon, the address (without the landmark), hours and plain white social icons; **Quick Links** with chevrons (Shop, Track Order → `/account#orders`, Delivery, Returns, Policies); **We Accept** as plain marks (M-PESA, VISA, Mastercard, Cash) divided by thin lines; a pink-to-violet curved line and ©. Tablets and desktops keep the compact layout from #83/#84 unchanged.
+  - New `app/(shop)/policies/page.tsx` ("Policies & Help"): there was no single policies page for the "Policies" link, so it lists every help and policy page (Delivery, Shipping, Returns, FAQs, Terms, Privacy, Cookies) plus Contact Us. It reuses the list from `components/shop/policy-page.tsx`, now exported as `POLICY_PAGES`; `PolicyPage` takes `menu={false}` there so the side menu doesn't repeat the same list. No new policy text.
+- Why: Nicholas sent a mobile footer design to use on phones.
+- Tested (local dev server, fallback shop settings; Playwright at 390px and 1440px): the phone footer matches the design (logo row, contact, quick links, payment marks, curved line), no sideways scroll, nothing behind the floating WhatsApp button; `/policies` lists 8 pages without the side menu, and `/terms` still has its menu; desktop footer unchanged (321px, no Quick Links). No page errors; `tsc --noEmit` and eslint pass.
+  - Not tested on the live site yet.
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Footer logo all white
 - PR: (this PR, branch `claude/footer-logo-white`)
 - Changed: `public/brand/sparkle-logo-dark.svg` now fills all three logo paths white (it kept the icon's pink and blue with a white wordmark). Same paths, layout and proportions. The comment in `components/logo.tsx`, the logo rule in `design/Sparkle_Beauty_Cosmetics_Design_System.md` and the footer-logo note in PROJECT_STATE say so.
