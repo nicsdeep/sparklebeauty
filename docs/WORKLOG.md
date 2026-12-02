@@ -15,6 +15,13 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Shop menu button on the right
+- PR: (this PR, branch `claude/menu-right`)
+- Changed: `components/shop/header.tsx`: on phones and tablets the menu (hamburger) button moved from left of the logo to the far right, after the cart; the menu drawer now opens from the right. The logo sits at the left edge. Desktop is unchanged (no menu button there).
+- Why: Nicholas asked for the hamburger on the right.
+- Tested: local page at 360, 390 and 768 px: the button is the right-most item, no sideways scroll; tapping it opens the menu from the right and the close button works. `tsc --noEmit` and eslint pass.
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Home page no longer repeats payment and trust lines
 - PR: (this PR, branch `claude/no-repeated-trust-copy`)
 - Changed:
