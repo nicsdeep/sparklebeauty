@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowRight, Check, ChevronDown, Ellipsis, Loader2, Search, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronDown, Ellipsis, Loader2, SlidersHorizontal } from "lucide-react";
 import { Combobox, FilterChips } from "@/components/combobox";
 import { Sheet } from "@/components/sheet";
 import { Button, cx } from "@/components/ui";
@@ -193,45 +193,14 @@ export function ActiveFilters({ categoryNames }: { categoryNames: Record<string,
   return <FilterChips chips={chips} onClearAll={() => set(Object.fromEntries([...FILTER_KEYS, "q"].map((k) => [k, null])))} />;
 }
 
-/** "See All" brands: a searchable list in a sheet. */
-export function BrandSheet({ brands }: { brands: { value: string; count: number }[] }) {
-  const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const { params, set } = useShopParams();
-  const shown = brands.filter((b) => b.value.toLowerCase().includes(q.trim().toLowerCase()));
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1 text-[15px] font-semibold text-brand-700">See All <ArrowRight className="size-4" aria-hidden /></button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="All brands">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search brands" aria-label="Search brands" autoComplete="off"
-            className="h-11 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-[15px] outline-none focus:border-brand-500 focus:bg-white" />
-        </div>
-        <ul className="-mx-2 mt-3">
-          {shown.map((b) => (
-            <li key={b.value}>
-              <button type="button" onClick={() => { set({ brand: params.get("brand") === b.value ? null : b.value }); setOpen(false); }}
-                className={cx("flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-[15px]", params.get("brand") === b.value ? "bg-brand-50 font-semibold text-brand-700" : "hover:bg-surface")}>
-                {b.value}<span className="text-sm text-ink-muted">{b.count}</span>
-              </button>
-            </li>
-          ))}
-          {!shown.length && <li className="px-3 py-6 text-center text-ink-muted">No brand matches “{q.trim()}”.</li>}
-        </ul>
-      </Sheet>
-    </>
-  );
-}
-
 /** "More" categories tile and its sheet. */
 export function MoreCategories({ categories }: { categories: ShopCategory[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center sm:w-[88px]">
-        <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-100 sm:size-16"><Ellipsis className="size-6" aria-hidden /></span>
-        <span className="text-[13px] font-medium leading-tight sm:text-sm">More</span>
+      <button type="button" onClick={() => setOpen(true)} className="group flex w-[68px] shrink-0 flex-col items-center gap-1 text-center sm:w-[84px]">
+        <span className="grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-100 sm:size-14"><Ellipsis className="size-[22px]" aria-hidden /></span>
+        <span className="text-xs font-medium leading-tight sm:text-sm">More</span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="All categories">
         <ul className="space-y-4">

@@ -101,16 +101,6 @@ export const getCategories = cache(async (): Promise<Category[]> => {
   return (data ?? []) as Category[];
 });
 
-export type FeaturedBrand = { name: string; logo_url: string | null };
-
-/** Brands for the Shop page's "Shop by Brands" row, in brands.featured_rank order. */
-export async function getFeaturedBrands(limit = 4): Promise<FeaturedBrand[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("brands").select("name, logo_url").eq("is_active", true)
-    .not("featured_rank", "is", null).order("featured_rank").limit(limit);
-  return error ? [] : (data ?? []);
-}
-
 export type ProductFilters = {
   category?: string; q?: string; offers?: boolean; brand?: string; sort?: string; featured?: boolean; limit?: number; includeHidden?: boolean;
   /** Only products with at least one photo of their own (home page sections). */

@@ -22,17 +22,19 @@ const WIDTH = { sm: 240, md: 480, lg: 900 };
 
 /**
  * Product photo (products.image_urls), falling back to a category photo, and finally to a
- * branded icon tile if neither exists.
+ * branded icon tile if neither exists. `ownPhotoOnly` (product cards) skips the category photo, so
+ * a grid never shows the same stock picture on every product that has no photo yet.
  */
-export function ProductImage({ category, name, image, size = "md", priority = false, className }: {
+export function ProductImage({ category, name, image, size = "md", priority = false, ownPhotoOnly = false, className }: {
   category: string;
   name: string;
   image?: string | null;
   size?: "sm" | "md" | "lg";
   priority?: boolean;
+  ownPhotoOnly?: boolean;
   className?: string;
 }) {
-  const url = productImageUrl(image, category);
+  const url = ownPhotoOnly ? image ?? null : productImageUrl(image, category);
   if (url) {
     const w = WIDTH[size];
     return (
