@@ -2,12 +2,13 @@ import Link from "next/link";
 import { cx } from "@/components/ui";
 
 const HEIGHT = { sm: "h-12", md: "h-[64px] lg:h-[84px]", lg: "h-24" };
-const FILE = { brand: "/brand/sparkle-logo.svg", footer: "/brand/sparkle-logo-footer.svg" };
+const FILE = { brand: "/brand/sparkle-logo.svg", footer: "/brand/sparkle-logo-footer.svg", dark: "/brand/sparkle-logo-dark.svg" };
 
 /**
  * The Sparkle Beauty and Cosmetics logo, redrawn as clean vector curves from Nicholas's original
  * (td2/Sparkle_Beauty_Logo_Original_Clear.png). `brand` is the original pink and blue; `footer` is
- * the same design in rose and plum. Never redraw, crop or recolour it beyond these two files.
+ * the same design in rose and plum; `dark` keeps the icon's pink and blue with a white wordmark, for
+ * the navy shop footer. Never redraw, crop or recolour it beyond these three files.
  */
 export function Logo({ href = "/", subtitle, size = "md", tone = "brand" }: {
   href?: string;

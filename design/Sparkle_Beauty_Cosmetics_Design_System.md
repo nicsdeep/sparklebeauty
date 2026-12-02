@@ -80,7 +80,9 @@ Used for:
 - Disabled controls
 - Less important text
 
-The Sparkle logo must remain unchanged and should always retain its original colors and proportions. The one approved exception is the footer version (`public/brand/sparkle-logo-footer.svg`): the same design in rose `#E23D8F` and plum `#5B2150`.
+The Sparkle logo must remain unchanged and should always retain its original colors and proportions. Two approved exceptions, each the same design and proportions:
+- `public/brand/sparkle-logo-footer.svg`: rose `#E23D8F` and plum `#5B2150`, for light backgrounds;
+- `public/brand/sparkle-logo-dark.svg`: the icon in its original pink and blue with a **white wordmark**, for dark backgrounds such as the navy shop footer (Nicholas's footer design, 2026-12-02).
 
 ---
 

@@ -15,6 +15,22 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Simple navy footer
+- PR: (this PR, branch `claude/footer-redesign`)
+- Changed:
+  - `components/shop/footer.tsx` rewritten. Nicholas first sent a navy footer design, then asked to cut it to what is a must ("Elon Musk's algorithm", first principles). A footer has three jobs: who we are and how to reach us, the help and legal pages, and how to pay. What's left, on navy `#0F1738` (the receipts'/checkout's navy) with a pink top border:
+    - the logo (dark version) and "Beauty for a **brighter you.**";
+    - the WhatsApp number as a button, the address with landmark, opening hours, and the social icons (from `store_settings`);
+    - one wrapped line of links: Delivery, Returns & Refunds, FAQs, Contact Us, Shipping Policy, Terms, Privacy, Cookies (all existing pages);
+    - © and the M-Pesa, Visa, Mastercard and Cash badges.
+  - Deleted: the Shop column (the header menu and shop page have the categories), "Track Your Order" (the bottom bar's Orders), the duplicate "Return & Refund Policy" link (same page as Returns & Refunds), column headings and mobile accordions, the decorative waves and line drawings, and a Back to top button (tried while building this, not kept: scrolling up is easy on a phone, and it clashed with the floating WhatsApp button).
+  - New `public/brand/sparkle-logo-dark.svg` and `<Logo tone="dark" />`: the original logo paths with only the wordmark filled white; the icon keeps its pink and blue, and the stacked layout and proportions are unchanged. **The design system allowed only the rose/plum footer version;** Nicholas's design (his instruction outranks it) needs a white wordmark on navy, so `design/Sparkle_Beauty_Cosmetics_Design_System.md` now lists this as a second approved exception. His mockup puts the wordmark beside the icon; that would change the logo's proportions, so the original stacked layout is kept.
+  - PROJECT_STATE: the footer logo note.
+- Why: Nicholas sent the navy footer design, then asked for it as simple as possible, especially on phones.
+- Tested (local dev server with fallback shop settings; Playwright): 1440px and 390px with no sideways scroll and no page errors; footer height 321px on desktop and 573px on a phone (including the 80px kept clear for the bottom bar), down from about 1,700px on a phone with the old sections open; the payment badges and social icons are clear of the floating WhatsApp button on both. `tsc --noEmit` and eslint pass.
+  - Not tested on the live site yet (it shows the real `store_settings`: e.g. TikTok and YouTube icons appear only when set).
+- Follow-ups: `public/brand/sparkle-logo-footer.svg` is no longer used anywhere; Nicholas to say whether to keep it.
+
 ## 2026-12-02: Claude: Pasted photo links show at once; paste photos; 10-photo count
 - PR: (this PR, branch `claude/photo-link-preview`)
 - Changed: `components/admin/photo-manager.tsx` (Add/Edit Product photos):
