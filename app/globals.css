@@ -79,12 +79,18 @@ body {
   .announce-in { animation: none; }
 }
 
-/* Receipts (components/receipt-document.tsx): when one is on screen, print only the receipt, on
-   a till roll: 80 mm wide (browsers need a page length; roll printers cut after the content). */
-@page receipt { size: 80mm 297mm; margin: 3mm; }
+/* Receipts (components/receipt-document.tsx): when one is on screen, print only the receipt, as a
+   till-roll slip: 80 mm wide, no margins, and exactly as long as the receipt. ReceiptPrintSize
+   measures the slip just before printing and sets the page length; 297 mm is the fallback.
+   Everything else is taken out of the layout (not just hidden), so no blank pages follow, and the
+   receipt's containers lose their padding and positioning, so it starts at the top-left corner. */
+@page receipt { size: 80mm 297mm; margin: 0; }
 @media print {
-  body:has(.receipt-print) * { visibility: hidden; }
-  body:has(.receipt-print) .receipt-print,
-  body:has(.receipt-print) .receipt-print * { visibility: visible; }
-  body:has(.receipt-print) .receipt-print { position: absolute; left: 0; top: 0; width: 74mm; max-width: none; page: receipt; }
+  body:has(.receipt-print) *:not(.receipt-print):not(.receipt-print *):not(:has(.receipt-print)) { display: none !important; }
+  html:has(.receipt-print), body:has(.receipt-print), body:has(.receipt-print) *:has(.receipt-print) {
+    position: static !important; inset: auto !important; transform: none !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; box-shadow: none !important; background: none !important; overflow: visible !important;
+    width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important; display: block !important;
+  }
+  body:has(.receipt-print) .receipt-print { width: 80mm !important; max-width: none !important; margin: 0 !important; page: receipt; }
 }

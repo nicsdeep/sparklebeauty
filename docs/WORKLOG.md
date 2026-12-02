@@ -15,6 +15,17 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Receipts print as a till-roll slip
+- PR: (this PR, branch `claude/receipt-print-size`)
+- Changed:
+  - New `components/receipt-print-size.tsx` (`ReceiptPrintSize`, inside `ReceiptDocument`): just before printing, from the Print button or the browser's own menu, it measures the slip at 80 mm wide and sets `@page receipt` to 80 mm × that length, margin 0.
+  - `app/globals.css`: when a receipt is on the page, printing takes everything else out of the layout (not just hidden, so no blank pages follow) and strips the receipt's containers of padding and positioning, so the slip starts at the top-left; the fallback page is 80 × 297 mm, margin 0 (was 3 mm).
+  - `components/receipt-actions.tsx`: Print prints the receipt on the page (`window.print()`) instead of the receipt PDF; Chrome scaled that PDF to fill a Letter/A4 page. PDF and Share PDF are unchanged (they were already receipt-sized).
+- Why: Nicholas printed a receipt and it came out as a small receipt on a Letter page (phone "Save as PDF") or stretched across it (computer); he wants it the size of a real receipt.
+- Tested: a temporary page (deleted afterwards) with a sample receipt inside the shop layout and padded containers, printed by Chrome to PDF after `beforeprint` with the page's own CSS size: **1 page, 80 × 245 mm**, only the receipt on it, at its real size. `tsc --noEmit` and eslint pass.
+  - Not changeable from a website: Android's "Save as PDF" only offers sheet sizes (Letter, A4…), so on a phone the PDF / Share PDF buttons give the receipt-sized file; a receipt printer's own app or driver gets the receipt size.
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Phone-friendly photo tips
 - PR: (this PR, branch `claude/phone-photo-tips`)
 - Changed: `components/admin/photo-manager.tsx` texts only. When a pasted link isn't a photo, the message now gives the phone way first (long-press the photo, "Download image" / "Save to Photos", then Add product photos and pick it) and the computer way second (right-click → "Copy image address"). The upload area says "Tap to choose from your gallery or camera, or drag photos here".

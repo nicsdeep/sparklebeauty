@@ -8,14 +8,15 @@ import { whatsappHref, type StoreSettings } from "@/lib/store-types";
 
 /**
  * What can be done with a receipt, everywhere it is shown:
- *  - Print: prints the receipt PDF, 80 mm wide and exactly as long as the receipt.
+ *  - Print: prints the receipt on screen as a till-roll slip, 80 mm wide and exactly as long as the
+ *    receipt (ReceiptPrintSize). Printing the PDF let Chrome stretch it to fill a Letter or A4 page.
  *  - Download PDF: saves it.
  *  - Share PDF: hands the PDF file itself to the phone/computer share menu (e.g. into a WhatsApp chat).
  *  - Send on WhatsApp: opens the customer's number with a private link to view and download the PDF
  *    (a WhatsApp link can carry text only, not a file).
  */
 export function ReceiptActions({ receipt, store, phone = "", className }: { receipt: ReceiptData; store: StoreSettings; phone?: string; className?: string }) {
-  const [busy, setBusy] = useState<null | "print" | "download" | "share">(null);
+  const [busy, setBusy] = useState<null | "download" | "share">(null);
   const [error, setError] = useState<string | null>(null);
   const [to, setTo] = useState(phone);
   const [canShare, setCanShare] = useState(false);
@@ -32,7 +33,7 @@ export function ReceiptActions({ receipt, store, phone = "", className }: { rece
     return receiptPdf(receipt, store);
   }
 
-  async function run(kind: "print" | "download" | "share") {
+  async function run(kind: "download" | "share") {
     setBusy(kind); setError(null);
     try {
       const { blob, fileName } = await makePdf();
@@ -40,15 +41,8 @@ export function ReceiptActions({ receipt, store, phone = "", className }: { rece
       if (kind === "download") {
         const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
         document.body.appendChild(a); a.click(); a.remove();
-      } else if (kind === "share") {
-        await navigator.share({ files: [new File([blob], fileName, { type: "application/pdf" })], title: `Receipt ${receipt.number}`, text: `${store.name} receipt ${receipt.number}` });
       } else {
-        // Print the PDF itself (exact receipt size) from a hidden frame; the printer takes its paper size from the PDF.
-        const frame = Object.assign(document.createElement("iframe"), { src: url });
-        frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-        frame.onload = () => { try { frame.contentWindow?.focus(); frame.contentWindow?.print(); } catch { window.open(url, "_blank"); } };
-        document.body.appendChild(frame);
-        setTimeout(() => frame.remove(), 120_000);
+        await navigator.share({ files: [new File([blob], fileName, { type: "application/pdf" })], title: `Receipt ${receipt.number}`, text: `${store.name} receipt ${receipt.number}` });
       }
       setTimeout(() => URL.revokeObjectURL(url), 120_000);
     } catch (e) {
@@ -63,7 +57,7 @@ export function ReceiptActions({ receipt, store, phone = "", className }: { rece
   return (
     <div className={cx("no-print space-y-2", className)}>
       <div className={cx("grid gap-2", canShare ? "grid-cols-3" : "grid-cols-2")}>
-        <Button variant="secondary" disabled={!!busy} onClick={() => run("print")}>{icon("print", Printer)} Print</Button>
+        <Button variant="secondary" disabled={!!busy} onClick={() => window.print()}><Printer className="size-4" /> Print</Button>
         <Button variant="ghost" className="border border-line" disabled={!!busy} onClick={() => run("download")}>{icon("download", Download)} PDF</Button>
         {canShare && <Button variant="ghost" className="border border-line" disabled={!!busy} onClick={() => run("share")}>{icon("share", Share2)} Share PDF</Button>}
       </div>
