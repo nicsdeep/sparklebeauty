@@ -15,6 +15,17 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Cleaner Shop page and product cards
+- PR: (this PR, branch `claude/clean-shop-page`)
+- Changed:
+  - `app/(shop)/shop/page.tsx`: title and count, search, one compact row of 4 category tiles + More (the open category is swapped in if it's further down), Filter + Sort, active filters, then products, with tighter spacing. Removed the "Shop by Brands" row (brands stay in the Filter panel).
+  - Deleted the now-unused `BrandSheet` (`components/shop/shop-controls.tsx`) and `getFeaturedBrands`/`FeaturedBrand` (`lib/catalog.ts`). PROJECT_STATE: `brands.featured_rank` is now unused (known issue).
+  - `components/shop/product-card.tsx`: cards show only the photo, heart, name, brand, price and cart button. Removed the Bestseller / New / discount badge (and its `badge()` helper) and the floating "From" label: with options at different prices the card shows the lowest price (screen readers still hear "From"); the struck-out old price still shows on offers.
+  - `components/shop/product-image.tsx`: `ownPhotoOnly`, used by product cards: a product without its own photo shows the plain Sparkle icon tile instead of the category's stock photo, so a grid no longer repeats the same model photo on every product. Product pages, cart and the home page's category cards are unchanged.
+- Why: Nicholas asked to cut the noise before the products and keep cards to the essentials; he found "From KES" odd.
+- Tested: local Shop page at 390 px (no sideways scroll, no page errors); test cards in the shop layout (own photo, icon tile, long name); live Shop page after merge. `tsc --noEmit` and eslint pass.
+- Follow-ups: the cards fill with real photos as staff add them (1 product has one today).
+
 ## 2026-12-02: Claude: Slim phone menu
 - PR: (this PR, branch `claude/slim-menu`)
 - Changed:
