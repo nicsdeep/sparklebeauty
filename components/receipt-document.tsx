@@ -5,10 +5,12 @@ import { cx } from "@/components/ui";
 import { formatDateTimeFull, kes, PAYMENT_LABEL } from "@/lib/format";
 import type { ReceiptData } from "@/lib/receipt";
 import type { StoreSettings } from "@/lib/store-types";
+import { ReceiptPrintSize } from "@/components/receipt-print-size";
 
 // The one receipt used everywhere (Nicholas's design and spec, 2026-11-02): an 80 mm till-roll
 // slip, about 85% white and navy text, 10% light gray, 5% Sparkle pink/blue accents.
-// `receipt-print` makes it the only thing printed, on an 80 mm page (globals.css).
+// `receipt-print` makes it the only thing printed, on an 80 mm page as long as the receipt (globals.css,
+// ReceiptPrintSize).
 //   Inter (400/500/600/700) for everything; Dancing Script only for the thank-you line.
 //   Money: tabular figures, right-aligned, navy; Sparkle pink only for the final total.
 // Bundled with the site (public/fonts, also used by the receipt PDF; SIL OFL, from Fontsource) so builds never depend on downloading them.
@@ -65,6 +67,7 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
   return (
     <div className={cx(inter.className, "receipt-print mx-auto w-full max-w-[320px] drop-shadow-[0_10px_24px_rgba(15,23,56,0.14)] print:drop-shadow-none", className)}
       style={{ color: C.body }} title={formatDateTimeFull(r.issuedAt)}>
+      <ReceiptPrintSize />
       <Edge />
       <article className="bg-white px-6 pb-5 pt-4 leading-snug">
         {/* Shop */}
