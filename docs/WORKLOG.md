@@ -15,6 +15,14 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Standing rule: merge your own PR when it's green
+- PR: (this PR, branch `claude/standing-merge-rule`)
+- Changed: `AGENTS.md` §5 and the Decisions table in PROJECT_STATE: an agent merges its own PR without asking once its checks pass and it has no conflicts, then checks the live deploy. Decisions that are Nicholas's (business rules, design choices, deleting things) are still asked first; migrations still follow §6.
+- **New shared rule** (in §5, the git workflow section, where merging is described).
+- Why: Nicholas: "please always merge, so that you don't keep asking. We burn tokens."
+- Tested: docs only.
+- Follow-ups: none.
+
 ## 2026-12-02: Claude: Phone footer from Nicholas's mobile design; Policies page
 - PR: (this PR, branch `claude/mobile-footer`)
 - Changed:
