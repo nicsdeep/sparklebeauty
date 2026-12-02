@@ -7,8 +7,8 @@ const FILE = { brand: "/brand/sparkle-logo.svg", footer: "/brand/sparkle-logo-fo
 /**
  * The Sparkle Beauty and Cosmetics logo, redrawn as clean vector curves from Nicholas's original
  * (td2/Sparkle_Beauty_Logo_Original_Clear.png). `brand` is the original pink and blue; `footer` is
- * the same design in rose and plum; `dark` keeps the icon's pink and blue with a white wordmark, for
- * the navy shop footer. Never redraw, crop or recolour it beyond these three files.
+ * the same design in rose and plum; `dark` is the same design all in white, for the navy shop footer.
+ * Never redraw, crop or recolour it beyond these three files.
  */
 export function Logo({ href = "/", subtitle, size = "md", tone = "brand" }: {
   href?: string;
