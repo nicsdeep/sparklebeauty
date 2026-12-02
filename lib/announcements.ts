@@ -5,8 +5,6 @@ import { ANNOUNCEMENT_ICONS, type Announcement, type AnnouncementIcon } from "@/
 // Used if the announcements table can't be read (e.g. before its migration is applied).
 const FALLBACK: Omit<Announcement, "id">[] = [
   { text: "Free delivery on orders over *KES {free_threshold}*", mobile_text: "Free delivery over *KES {free_threshold}*", icon: "truck", href: "/delivery", is_active: true, sort_order: 1 },
-  { text: "Original beauty products from *trusted brands*", mobile_text: "Original products, *trusted brands*", icon: "badge-check", href: null, is_active: true, sort_order: 2 },
-  { text: "Fast delivery across *Kenya*", mobile_text: "Fast delivery across *Kenya*", icon: "map-pin", href: "/delivery", is_active: true, sort_order: 3 },
   { text: "*Track your order* from purchase to delivery", mobile_text: "*Track your order* to your door", icon: "package", href: "/account#orders", is_active: true, sort_order: 4 },
 ];
 
