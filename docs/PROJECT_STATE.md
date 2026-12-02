@@ -185,7 +185,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261102120000`)
+## Database (as of migration `20261201190000`)
 
 Migrations, in order:
 1. `20261029000000_baseline_schema.sql`: the schema that existed before migrations were tracked.
@@ -237,6 +237,7 @@ Migrations, in order:
   - New column `orders.prices_include_vat` and `invoices.prices_include_vat`: true for new orders; existing orders and invoices are set false and keep their amounts.
   - `issue_tax_documents()` and `public_receipt()` read the flag.
   - `lib/tax.ts` matches this rule to the cent.
+34. `20261201190000_place_order_client_ref.sql`: `place_order()` takes `p_client_ref`, a reference the checkout makes once and sends with every attempt. If this customer already has an order with that reference (`orders.client_ref`, unique since migration 20), it returns that order instead of placing a second one; another customer's reference is refused. The old five-argument call still works (the reference defaults to null).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -271,7 +272,7 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 
 | Function | Who | What it does |
 | --- | --- | --- |
-| `place_order(items, contact, delivery, payment_method, promo_code)` | signed-in customer | Prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
+| `place_order(items, contact, delivery, payment_method, promo_code, client_ref)` | signed-in customer | Returns the existing order when `client_ref` was already used by this customer (a resent checkout). Otherwise prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
 | `pay_order(order_id, phone)` | order's customer | Simulated M-Pesa/card success: marks the payment paid with a reference |
 | `advance_order(order_id, note)` | staff | Moves the order one lifecycle step. Handles payment confirmation, stock deduction on dispatch and loyalty on completion |
 | `cancel_order(order_id, reason)` | staff | Cancels before dispatch and releases stock |
