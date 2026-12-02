@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, ImagePlus, Link2, Loader2, Star, X } from "lucid
 import { Button, cx, inputClass } from "@/components/ui";
 import { sized } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
+import { safeAction } from "@/lib/safe-action";
+import { findPagePhoto } from "@/app/admin/actions";
 
 export const PHOTO_BUCKET = "product-images";
 const MAX_PHOTOS = 10;
@@ -36,7 +38,9 @@ function loadsAsPhoto(url: string) {
 /**
  * Product photos, up to 10: upload from the device (straight to the product-images bucket; staff
  * only by RLS), paste a copied picture or screenshot (uploaded the same way), or paste one or more
- * links (https:// or a site path). A pasted link is added as soon as it loads as a picture, with no
+ * links (https:// or a site path). A link to a page rather than a picture (a shop's product page, a
+ * Google ad or Images link) is looked up for the page's main photo (findPagePhoto, lib/page-photo.ts).
+ * A pasted link is added as soon as it loads as a picture, with no
  * Add button needed; Enter, leaving the box, or Add also add what was typed. The first photo is the
  * main one. Files removed here are deleted from storage only after the product is saved (see updateProduct).
  */
@@ -56,15 +60,28 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
     const room = MAX_PHOTOS - photos.length;
     const tries = fresh.slice(0, room);
     setChecking(tries.length);
-    const shown = await Promise.all(tries.map(async (v) => { const ok = await loadsAsPhoto(v); setChecking((c) => c - 1); return ok; }));
-    const added = tries.filter((_, i) => shown[i]);
-    const failed = tries.filter((_, i) => !shown[i]);
+    // A link that isn't a picture itself (a shop page, a Google link) is looked up for the page's main photo.
+    const found = await Promise.all(tries.map(async (v): Promise<{ photo: string } | { problem: string }> => {
+      try {
+        if (await loadsAsPhoto(v)) return { photo: v };
+        if (!v.startsWith("https://")) return { problem: "" };
+        const res = await safeAction(() => findPagePhoto(v));
+        if (!res.ok) return { problem: res.error };
+        return (await loadsAsPhoto(res.data.photo)) ? { photo: res.data.photo } : { problem: "" };
+      } finally {
+        setChecking((c) => c - 1);
+      }
+    }));
+    const added = [...new Set(found.flatMap((f) => ("photo" in f && !photos.includes(f.photo) ? [f.photo] : [])))];
+    const failed = tries.filter((_, i) => "problem" in found[i]);
+    const pageProblems = [...new Set(found.flatMap((f) => ("problem" in f && f.problem ? [f.problem] : [])))];
     if (added.length) onChange([...photos, ...added]);
     // Links that didn't work stay in the box so they can be fixed; the rest are cleared.
     setLink([...invalid, ...failed].join(" "));
     const problems = [
       invalid.length && "Photo links start with https:// (or / for a photo already on this site).",
-      failed.length && `${failed.length === 1 ? "That link didn't" : `${failed.length} links didn't`} open as a photo. On a phone, the easy way: long-press the photo, choose "Download image" or "Save to Photos", then tap Add product photos and pick it. On a computer: right-click the photo, choose "Copy image address", and paste that here.`,
+      ...pageProblems,
+      failed.length > pageProblems.length && `${failed.length === 1 ? "That link didn't" : "Some links didn't"} open as a photo. On a phone, the easy way: long-press the photo, choose "Download image" or "Save to Photos", then tap Add product photos and pick it. On a computer: right-click the photo, choose "Copy image address", and paste that here.`,
       fresh.length > room && `A product can have up to ${MAX_PHOTOS} photos, so ${fresh.length - room} ${fresh.length - room === 1 ? "link wasn't" : "links weren't"} added.`,
       !fresh.length && !invalid.length && "That photo is already added.",
     ].filter(Boolean);
@@ -149,7 +166,7 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
               ? <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-brand-600" />
               : <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />}
             <input value={link} onChange={(e) => setLink(e.target.value)} disabled={checking > 0}
-              placeholder={checking > 0 ? `Checking ${checking === 1 ? "photo" : `${checking} photos`}…` : "Or paste a photo link (or a copied photo)"} aria-label="Photo link"
+              placeholder={checking > 0 ? `Finding ${checking === 1 ? "the photo" : `${checking} photos`}…` : "Or paste a photo or page link (or a copied photo)"} aria-label="Photo link"
               onPaste={(e) => {
                 // A copied picture or screenshot uploads like a file; pasted links are added at once.
                 const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));

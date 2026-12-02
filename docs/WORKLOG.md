@@ -15,6 +15,20 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Paste a page link and the product photo is found
+- PR: (this PR, branch `claude/photo-from-page`)
+- Changed:
+  - New `lib/page-photo.ts` (`findPagePhoto`, `unwrapLink`, `photoFromHtml`): unwraps links that carry another address (Google ads' `adurl`, Google Images' `imgurl`, and `url`/`u`/`dest`-style parameters); a wrapped direct picture is used as is; otherwise fetches the page and takes its main photo from `og:image` / `twitter:image` / `image_src` / JSON-LD `image`. Safety: https only (http is upgraded), every redirect hop must resolve to a public address (loopback, private, link-local and cloud-metadata addresses refused), 8 s timeout, 2 MB read limit. Bot-check answers (403/429/503, "verifying…") are reported as blocked.
+  - `app/admin/actions.ts`: `findPagePhoto(link)` server action, staff only (`getProfile()`), with plain messages for blocked / no photo / unreachable / invalid.
+  - `components/admin/photo-manager.tsx`: a pasted link that doesn't load as a picture is looked up through `findPagePhoto` (via `safeAction`); the found photo is checked to load, then added. Placeholder: "Or paste a photo or page link (or a copied photo)".
+  - PROJECT_STATE: the Product photos known issue.
+- Why: Nicholas asked that a link "carrying" an image be understood even when it isn't a photo address, e.g. a Google ad link to a WowAngel wig page.
+- Tested:
+  - `findPagePhoto` run directly against real links: Nicholas's Google ad link → the WowAngel wig photo (`wowangel.com/cdn/shop/files/…body-wave-9088984.jpg`, 900×900 JPEG, 200 image/jpeg); a Wikipedia and a GitHub page → their preview photos; a Google Images link → its picture without fetching; a direct photo → itself; `localhost`, `127.0.0.1`, `169.254.169.254`, `10.0.0.1` and "hello" → refused.
+  - Photo box on a local page: pasting a page link calls the server and shows its answer (locally "Only staff can add product photos.", as there is no staff session); no page errors. `tsc --noEmit` and eslint pass.
+  - Earlier today the same WowAngel page refused a request sent as a generic browser; this one, sent as "SparkleBeautyPhotoFinder", was allowed. Sites can change that.
+- Follow-ups: check on the live site as staff after merge.
+
 ## 2026-12-02: Claude: Receipts print as a till-roll slip
 - PR: (this PR, branch `claude/receipt-print-size`)
 - Changed:
