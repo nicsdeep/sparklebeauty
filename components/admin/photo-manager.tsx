@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, Link2, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ImagePlus, Link2, Loader2, Star, X } from "lucide-react";
 import { Button, cx, inputClass } from "@/components/ui";
 import { sized } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
@@ -22,18 +22,56 @@ export async function shrink(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read that photo."))), "image/jpeg", 0.85));
 }
 
+/** Resolves true once the link has loaded as a picture (so a web page or a broken link is never added). */
+function loadsAsPhoto(url: string) {
+  return new Promise<boolean>((resolve) => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(false), 15000);
+    img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth > 0); };
+    img.onerror = () => { clearTimeout(timer); resolve(false); };
+    img.src = url;
+  });
+}
+
 /**
- * Product photos: upload from the device (straight to the product-images bucket; staff only by
- * RLS), or paste a site path / https link. The first photo is the main one. Files removed here
- * are deleted from storage only after the product is saved (see updateProduct).
+ * Product photos, up to 10: upload from the device (straight to the product-images bucket; staff
+ * only by RLS), paste a copied picture or screenshot (uploaded the same way), or paste one or more
+ * links (https:// or a site path). A pasted link is added as soon as it loads as a picture, with no
+ * Add button needed; Enter, leaving the box, or Add also add what was typed. The first photo is the
+ * main one. Files removed here are deleted from storage only after the product is saved (see updateProduct).
  */
 export function PhotoManager({ photos, onChange, folder }: { photos: string[]; onChange: (photos: string[]) => void; folder: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState("");
+  const [checking, setChecking] = useState(0);
 
-  async function upload(files: FileList | null) {
+  async function addLinks(text: string) {
+    const links = [...new Set(text.split(/\s+/).filter(Boolean))];
+    if (!links.length || checking) return;
+    setError(null);
+    const invalid = links.filter((v) => !/^(\/|https:\/\/)/.test(v));
+    const fresh = links.filter((v) => !invalid.includes(v) && !photos.includes(v));
+    const room = MAX_PHOTOS - photos.length;
+    const tries = fresh.slice(0, room);
+    setChecking(tries.length);
+    const shown = await Promise.all(tries.map(async (v) => { const ok = await loadsAsPhoto(v); setChecking((c) => c - 1); return ok; }));
+    const added = tries.filter((_, i) => shown[i]);
+    const failed = tries.filter((_, i) => !shown[i]);
+    if (added.length) onChange([...photos, ...added]);
+    // Links that didn't work stay in the box so they can be fixed; the rest are cleared.
+    setLink([...invalid, ...failed].join(" "));
+    const problems = [
+      invalid.length && "Photo links start with https:// (or / for a photo already on this site).",
+      failed.length && `${failed.length === 1 ? "That link didn't" : `${failed.length} links didn't`} open as a photo. On the website, long-press or right-click the photo, choose "Copy image address", and paste that here.`,
+      fresh.length > room && `A product can have up to ${MAX_PHOTOS} photos, so ${fresh.length - room} ${fresh.length - room === 1 ? "link wasn't" : "links weren't"} added.`,
+      !fresh.length && !invalid.length && "That photo is already added.",
+    ].filter(Boolean);
+    if (problems.length) setError(problems.join(" "));
+  }
+
+  async function upload(files: FileList | File[] | null) {
     if (!files?.length) return;
     setError(null);
     const room = MAX_PHOTOS - photos.length;
@@ -51,7 +89,9 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
         if (e) throw e;
         added.push(supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl);
       } catch (e) {
-        setError((e as Error).message || "Upload failed. Try again.");
+        const message = (e as Error).message;
+        // A dropped connection surfaces as the browser's "Failed to fetch"; say what to do instead.
+        setError(/failed to fetch|network/i.test(message) ? "Couldn't upload: check your internet connection and try again." : message || "Upload failed. Try again.");
       }
       setBusy((b) => b - 1);
     }
@@ -102,20 +142,33 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
         </div>
       )}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
-          <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Or paste a photo link" aria-label="Photo link" className={cx(inputClass, "h-10 pl-9 text-sm")} />
+      {photos.length < MAX_PHOTOS && (
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            {checking > 0
+              ? <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-brand-600" />
+              : <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />}
+            <input value={link} onChange={(e) => setLink(e.target.value)} disabled={checking > 0}
+              placeholder={checking > 0 ? `Checking ${checking === 1 ? "photo" : `${checking} photos`}…` : "Or paste a photo link (or a copied photo)"} aria-label="Photo link"
+              onPaste={(e) => {
+                // A copied picture or screenshot uploads like a file; pasted links are added at once.
+                const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
+                const text = e.clipboardData.getData("text").trim();
+                if (files.length) { e.preventDefault(); upload(files); }
+                else if (text && !link.trim()) { e.preventDefault(); setLink(text); addLinks(text); }
+              }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addLinks(link); } }}
+              onBlur={() => { if (link.trim()) addLinks(link); }}
+              className={cx(inputClass, "h-10 pl-9 text-sm disabled:bg-surface")} />
+          </div>
+          <Button type="button" variant="secondary" size="sm" className="h-10" disabled={!link.trim() || checking > 0} onClick={() => addLinks(link)}>Add</Button>
         </div>
-        <Button type="button" variant="secondary" size="sm" className="h-10" disabled={!link.trim() || photos.length >= MAX_PHOTOS}
-          onClick={() => {
-            const v = link.trim();
-            if (!/^(\/|https:\/\/)/.test(v)) return setError("Links must start with https:// or /.");
-            if (!photos.includes(v)) onChange([...photos, v]);
-            setLink(""); setError(null);
-          }}>Add</Button>
-      </div>
-      <p className="text-xs text-ink-muted">Up to {MAX_PHOTOS} photos, resized to 1600px. The first is the main photo; use the star to change it and the arrows to reorder.</p>
+      )}
+      <p className="text-xs text-ink-muted">
+        {photos.length >= MAX_PHOTOS
+          ? `That's the most: ${MAX_PHOTOS} photos. Remove one to add another.`
+          : `${photos.length} of ${MAX_PHOTOS} photos. The first is the main photo; use the star to change it and the arrows to reorder.`}
+      </p>
       {error && <p className="text-sm text-rose-fg" role="alert">{error}</p>}
     </div>
   );

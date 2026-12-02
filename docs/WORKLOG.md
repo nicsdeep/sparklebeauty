@@ -15,6 +15,21 @@ Entry format:
 
 ---
 
+## 2026-12-02: Claude: Pasted photo links show at once; paste photos; 10-photo count
+- PR: (this PR, branch `claude/photo-link-preview`)
+- Changed: `components/admin/photo-manager.tsx` (Add/Edit Product photos):
+  - **pasting a link adds it straight away** once it loads as a picture (it was added only after pressing Add, without checking it). While it loads the box shows "Checking photo…". Enter, leaving the box, or Add also add a typed link;
+  - **several links pasted at once** (one per line or space-separated) fill the free slots;
+  - **pasting a copied picture or screenshot** into the box uploads it like a chosen file;
+  - a link that doesn't open as a picture (e.g. a web page) is not added; it stays in the box with "On the website, long-press or right-click the photo, choose Copy image address…". Non-https links, duplicates and links over the limit get their own message;
+  - the count shows "3 of 10 photos"; at 10 the add area hides and says "That's the most: 10 photos. Remove one to add another.";
+  - an upload that fails for lack of connection says "Couldn't upload: check your internet connection and try again." instead of "Failed to fetch".
+  - PROJECT_STATE: the Product photos known issue mentions pasting, and that a pasted link depends on the other website keeping the photo.
+- Why: Nicholas: a pasted photo link must show the image before continuing, up to 10 images, and be flexible.
+- Tested (local dev server, temporary page with the photo box, deleted afterwards; Playwright at 390px; site photos from `public/products/kids/` as links): one pasted link added with no Add press; three pasted at once added; `/login` (a web page) refused and kept in the box with the tip; an `http://` link refused; typed + Enter added (no form submit); typed + leaving the box added; a duplicate refused; six more links with four free slots: 10 photos, "2 links weren't added", the add area hidden; after removing one, a pasted picture started an upload (it failed only because this test has no real storage). No page errors; `tsc --noEmit` and eslint pass.
+  - Not tested: links to other websites (outside sites aren't reachable from this test), and a real upload to storage.
+- Follow-ups: none.
+
 ## 2026-12-01: Claude: Error pages, so a crash never shows a blank screen
 - PR: (this PR, branch `claude/error-pages`)
 - Changed:
