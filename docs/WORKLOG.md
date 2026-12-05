@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-04: Codex: Shop category product previews
+
+- PR: this PR, branch `codex/category-menu-preview`. Draft PR #71 also edits this worklog; Nicholas previously authorized small handoff entries.
+- Changed: removed the mega-menu promotional image. Hovering or focusing a category loads up to six real active product names from that category (including child categories), with product links and View all to the existing complete category listing.
+- Why: Nicholas requested a more engaging second level of browsing.
+- Tested: preview build and desktop/mobile navigation checks pending.
+- Follow-ups: verify live deployment after merge.
+
+
 ## 2026-12-04: Codex: Center storefront navigation and hide offers
 
 - PR: this PR, branch `codex/center-store-navigation`. Draft PR #71 also touches `docs/WORKLOG.md`; Nicholas previously approved small handoff entries.
