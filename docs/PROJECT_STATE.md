@@ -1,6 +1,6 @@
 # Sparkle project state
 
-**Storefront navigation (Nicholas, 2026-12-04):** Desktop navigation is centered on Home, Shop, Brands and Track Order. Contact is in the footer, and Wishlist is not in the header. Storefront Offers/Deals entry points, the homepage offer card and the offer filter are hidden until Sparkle needs them; promotion data and existing routes remain available.
+**Storefront navigation (Nicholas, 2026-12-04):** Desktop navigation is centered on Home, Shop, Brands and Track Order, with a large search field in its own row underneath. The Shop menu has no promotional image; category hover or keyboard focus previews up to six real products, with View all linking to the complete category. Contact is in the footer, and Wishlist is not in the header. Storefront Offers/Deals entry points, the homepage offer card and the offer filter are hidden until Sparkle needs them; promotion data and existing routes remain available.
 
 
 This is the current truth about the project. Every agent reads it before working (see `AGENTS.md` §1), and updates it in the same PR when its change makes something here out of date.
