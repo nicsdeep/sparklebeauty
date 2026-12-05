@@ -106,7 +106,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
             <Menu className="size-6" />
           </button>
           <Logo />
-          <SearchSuggest scope="shop" placeholder="Search wigs, braids, serums, perfumes…" defaultValue={params.get("q") ?? ""} className="hidden max-w-xl flex-1 md:block"
+          <SearchSuggest scope="shop" placeholder="Search wigs, braids, serums, perfumes…" defaultValue={params.get("q") ?? ""} className="hidden max-w-xl flex-1 md:block lg:hidden"
             inputClassName="h-11 rounded-full border border-line bg-surface focus:border-brand-500 focus:bg-white" />
           <nav className="ml-auto flex items-center gap-0.5 sm:gap-1" aria-label="Account">
             <button type="button" onClick={openSearch} className="rounded-full p-2.5 hover:bg-surface md:hidden" aria-label="Search products">
@@ -174,6 +174,10 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
           ].map((item) => <Link key={item.label} href={item.href} onClick={() => setShopOpen(false)}
             className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", isActive(item.href) && "bg-brand-50 text-brand-700")}>{item.label}</Link>)}
         </nav>
+        <div className="mx-auto hidden max-w-5xl px-4 pb-5 pt-2 lg:block">
+          <SearchSuggest scope="shop" placeholder="Search for wigs, braids, cosmetics, skincare…" defaultValue={params.get("q") ?? ""}
+            inputClassName="h-14 rounded-full border border-brand-200 bg-brand-50/30 focus:border-brand-500 focus:bg-white" />
+        </div>
       </header>
 
       {/* Phone and tablet menu (Nicholas's design, 2026-12-02): a narrow panel with only what the header
