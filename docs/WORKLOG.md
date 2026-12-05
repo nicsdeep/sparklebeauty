@@ -5,8 +5,8 @@
 - PR: this PR, branch `codex/home-category-grid`
 - Changed: `app/(shop)/page.tsx` keeps three category columns through laptop widths and uses four from the xl breakpoint; mobile remains three.
 - Why: Nicholas found six cards across too crowded and approved a more spacious layout.
-- Tested: GitHub diff inspected; responsive preview and build checks pending.
-- Follow-ups: verify desktop and mobile navigation and deployment before merge.
+- Tested: 
+- Follow-ups: GitHub diff reviewed; preview checked at 390, 1100 and 1440 px: three, three and four columns respectively, six category cards and no horizontal overflow. Mobile Wigs and desktop Braids opened their categories; browser Back returned home.
 
 
 Every agent adds an entry **at the top** when it finishes a task, as part of the same PR (see `AGENTS.md` §7). This is how Claude, Codex, Lovable and any other agent know what the others did. Never edit or delete past entries; if one was wrong, add a new entry correcting it.
