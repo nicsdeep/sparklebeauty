@@ -3,9 +3,9 @@
 ## 2026-12-04: Codex: Center storefront navigation and hide offers
 
 - PR: this PR, branch `codex/center-store-navigation`. Draft PR #71 also touches `docs/WORKLOG.md`; Nicholas previously approved small handoff entries.
-- Changed: centered the desktop navigation; removed its Offers and Contact links, the Shop menu Deals link and the header Wishlist shortcut. Hid the homepage offer card and shop offer filter. Added Contact Us to mobile footer links; desktop already had it. Promotion data and existing routes remain.
+- Changed: recorded the navigation and offer-visibility decision in `docs/PROJECT_STATE.md`; centered the desktop navigation; removed its Offers and Contact links, the Shop menu Deals link and the header Wishlist shortcut. Hid the homepage offer card and shop offer filter. Added Contact Us to mobile footer links; desktop already had it. Promotion data and existing routes remain.
 - Why: Nicholas requested a cleaner header and offers hidden until needed.
-- Tested: preview and mobile/desktop checks pending.
+- Tested: Vercel preview at 1280 px: four navigation tabs centered with Home clear of the logo, no horizontal overflow; Shop opens and Escape closes, Wigs and browser Back work, Brands opens the existing filter, and On offer is absent. At 390 px, hamburger → Wigs → Back works, Contact Us links to /contact in the footer, and no horizontal overflow.
 - Follow-ups: verify production deployment after merge.
 
 
