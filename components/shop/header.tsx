@@ -109,7 +109,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
             onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShopOpen(false); }}
             onKeyDown={(event) => { if (event.key === "Escape") { setShopOpen(false); shopButton.current?.focus(); } }}>
             <button ref={shopButton} type="button" aria-expanded={shopOpen} aria-controls="desktop-shop-menu"
-              onClick={() => { clearShopTimer(); setShopOpen((value) => !value); }}
+              onClick={() => { clearShopTimer(); setShopOpen(true); }}
               className={cx("flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors hover:text-brand-700", (shopOpen || pathname === "/shop") && "bg-brand-50 text-brand-700")}>
               Shop <ChevronDown className={cx("size-4 transition-transform", shopOpen && "rotate-180")} aria-hidden />
             </button>
