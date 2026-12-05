@@ -26,6 +26,7 @@ const QUICK_LINKS = [
   { label: "Track Order", href: "/account#orders" },
   { label: "Delivery", href: "/delivery" },
   { label: "Returns", href: "/returns" },
+  { label: "Contact Us", href: "/contact" },
   { label: "Policies", href: "/policies" },
 ];
 
