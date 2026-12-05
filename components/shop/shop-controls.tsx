@@ -41,6 +41,7 @@ const SORTS = [
   { value: "price-asc", label: "Price: low to high" },
   { value: "price-desc", label: "Price: high to low" },
   { value: "newest", label: "Newest" },
+  { value: "bestselling", label: "Best Sellers" },
   { value: "rating", label: "Top rated" },
 ];
 
