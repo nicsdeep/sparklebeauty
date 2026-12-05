@@ -176,7 +176,6 @@ export function FilterPanel({ categories, facets }: { categories: ShopCategory[]
       <Section title="Availability">
         <div className="flex flex-wrap gap-2">
           <Chip active={params.get("stock") === "in"} onClick={() => set({ stock: params.get("stock") === "in" ? null : "in" })}>In stock</Chip>
-          <Chip active={params.get("offers") === "1"} onClick={() => set({ offers: params.get("offers") === "1" ? null : "1" })}>On offer</Chip>
         </div>
       </Section>
     </div>
