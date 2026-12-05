@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Heart, Home, LayoutDashboard, LogOut, Menu, Package, Search, ShoppingBag, Truck, User, X } from "lucide-react";
+import { ChevronDown, Home, LayoutDashboard, LogOut, Menu, Package, Search, ShoppingBag, Truck, User, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
 import { cx } from "@/components/ui";
@@ -90,9 +90,6 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
               <User className="size-5" />
               <span className="hidden sm:inline">{userName ? userName.split(" ")[0] : "Sign in"}</span>
             </Link>
-            <Link href="/account#wishlist" className="hidden items-center gap-1.5 rounded-full p-2.5 hover:bg-surface sm:flex" aria-label="Wishlist">
-              <Heart className="size-5" /><span className="hidden text-sm font-semibold lg:inline">Wishlist</span>
-            </Link>
             <Link href="/cart" className="relative flex items-center gap-1.5 rounded-full p-2.5 hover:bg-surface" aria-label={`Cart, ${count} items`}>
               <ShoppingBag className="size-5" /><span className="hidden text-sm font-semibold lg:inline">Cart</span>
               {ready && count > 0 && (
@@ -103,7 +100,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
             </Link>
           </nav>
         </div>
-        <nav className="relative mx-auto hidden max-w-7xl items-center gap-2 px-4 pb-2 lg:flex" aria-label="Main navigation">
+        <nav className="relative mx-auto hidden max-w-7xl items-center justify-center gap-2 px-4 pb-2 lg:flex" aria-label="Main navigation">
           <Link href="/" className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", pathname === "/" && "bg-brand-50 text-brand-700")}>Home</Link>
           <div className="static" onMouseEnter={openShop} onMouseLeave={scheduleShopClose}
             onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShopOpen(false); }}
@@ -118,7 +115,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
                 {[
                   { title: "Hair", links: [{ label: "Wigs", href: "/shop?category=wigs" }, { label: "Braids", href: "/shop?category=braids" }, { label: "Extensions", href: "/shop?category=extensions" }, { label: "Hair Care", href: "/shop?category=hair-care" }] },
                   { title: "Beauty", links: [{ label: "Cosmetics", href: "/shop?category=cosmetics" }, { label: "Skincare", href: "/shop?category=skincare" }, { label: "Perfumes", href: "/shop?category=perfumes" }, { label: "Accessories", href: "/shop?category=accessories" }] },
-                  { title: "Featured", links: [{ label: "New Arrivals", href: "/shop?sort=newest" }, { label: "Best Sellers", href: "/shop?sort=bestselling" }, { label: "Deals", href: "/shop?offers=1" }] },
+                  { title: "Featured", links: [{ label: "New Arrivals", href: "/shop?sort=newest" }, { label: "Best Sellers", href: "/shop?sort=bestselling" }] },
                 ].map((group) => (
                   <div key={group.title} className="border-r border-line pr-4">
                     <h2 className="mb-3 font-bold text-ink">{group.title}</h2>
@@ -136,8 +133,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
             </div>
           </div>
           {[
-            { label: "Brands", href: "/shop#brands" }, { label: "Offers", href: "/shop?offers=1" },
-            { label: "Contact", href: "/contact" }, { label: "Track Order", href: "/account#orders" },
+            { label: "Brands", href: "/shop#brands" }, { label: "Track Order", href: "/account#orders" },
           ].map((item) => <Link key={item.label} href={item.href} onClick={() => setShopOpen(false)}
             className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", isActive(item.href) && "bg-brand-50 text-brand-700")}>{item.label}</Link>)}
         </nav>
