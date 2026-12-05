@@ -12,6 +12,7 @@ import { AnnouncementBar, type BarMessage } from "@/components/shop/announcement
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { signOut } from "@/app/login/actions";
+import { createClient } from "@/lib/supabase/client";
 
 export const NAV = [
   { label: "Home", href: "/" },
@@ -44,12 +45,42 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
   const [open, setOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [previewCategory, setPreviewCategory] = useState<{ slug: string; label: string } | null>(null);
+  const [previewProducts, setPreviewProducts] = useState<{ id: string; name: string; slug: string }[]>([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
+  const previewRequest = useRef(0);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPreviewTimer = () => { if (previewTimer.current) clearTimeout(previewTimer.current); previewTimer.current = null; };
+  const showCategory = async (slug: string, label: string) => {
+    const request = ++previewRequest.current;
+    setPreviewCategory({ slug, label });
+    setPreviewProducts([]);
+    setPreviewLoading(true);
+    setPreviewError(false);
+    try {
+      const db = createClient();
+      const { data: category, error: categoryError } = await db.from("categories").select("id").eq("slug", slug).maybeSingle();
+      if (categoryError || !category) throw new Error("Category unavailable");
+      const { data: children, error: childrenError } = await db.from("categories").select("id").eq("parent_id", category.id);
+      if (childrenError) throw childrenError;
+      const ids = [category.id, ...(children ?? []).map((child) => child.id)];
+      const { data, error } = await db.from("products").select("id, name, slug").eq("is_active", true).in("category_id", ids).order("name").order("id").limit(6);
+      if (error) throw error;
+      if (request === previewRequest.current) setPreviewProducts(data ?? []);
+    } catch {
+      if (request === previewRequest.current) setPreviewError(true);
+    } finally {
+      if (request === previewRequest.current) setPreviewLoading(false);
+    }
+  };
+  const scheduleCategory = (slug: string, label: string) => { clearPreviewTimer(); previewTimer.current = setTimeout(() => { void showCategory(slug, label); }, 140); };
   const shopButton = useRef<HTMLButtonElement>(null);
   const shopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearShopTimer = () => { if (shopTimer.current) clearTimeout(shopTimer.current); shopTimer.current = null; };
   const openShop = () => { clearShopTimer(); setShopOpen(true); };
   const scheduleShopClose = () => { clearShopTimer(); shopTimer.current = setTimeout(() => setShopOpen(false), 180); };
-  useEffect(() => () => { if (shopTimer.current) clearTimeout(shopTimer.current); }, []);
+  useEffect(() => () => { if (shopTimer.current) clearTimeout(shopTimer.current); if (previewTimer.current) clearTimeout(previewTimer.current); }, []);
   useEffect(() => { setShopOpen(false); }, [pathname, params]);
   const closeMenu = () => { setOpen(false); setCategoriesOpen(false); };
   const router = useRouter();
@@ -75,7 +106,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
             <Menu className="size-6" />
           </button>
           <Logo />
-          <SearchSuggest scope="shop" placeholder="Search wigs, braids, serums, perfumes…" defaultValue={params.get("q") ?? ""} className="hidden max-w-xl flex-1 md:block"
+          <SearchSuggest scope="shop" placeholder="Search wigs, braids, serums, perfumes…" defaultValue={params.get("q") ?? ""} className="hidden max-w-xl flex-1 md:block lg:hidden"
             inputClassName="h-11 rounded-full border border-line bg-surface focus:border-brand-500 focus:bg-white" />
           <nav className="ml-auto flex items-center gap-0.5 sm:gap-1" aria-label="Account">
             <button type="button" onClick={openSearch} className="rounded-full p-2.5 hover:bg-surface md:hidden" aria-label="Search products">
@@ -120,15 +151,21 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
                   <div key={group.title} className="border-r border-line pr-4">
                     <h2 className="mb-3 font-bold text-ink">{group.title}</h2>
                     <ul className="space-y-1">{group.links.map((item) => <li key={item.href}>
-                      <Link href={item.href} onClick={() => setShopOpen(false)} className="block rounded-lg px-2 py-2 text-sm text-ink hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">{item.label}</Link>
+                      <Link href={item.href} onMouseEnter={() => { if (item.href.includes("?category=")) scheduleCategory(item.href.split("=")[1], item.label); else clearPreviewTimer(); }} onFocus={() => { clearPreviewTimer(); if (item.href.includes("?category=")) void showCategory(item.href.split("=")[1], item.label); }} onClick={() => setShopOpen(false)} className={cx("block rounded-lg px-2 py-2 text-sm text-ink hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600", previewCategory && item.href === `/shop?category=${previewCategory.slug}` && "bg-brand-50 text-brand-700")}>{item.label}</Link>
                     </li>)}</ul>
                   </div>
                 ))}
-                <Link href="/shop" onClick={() => setShopOpen(false)} className="group relative flex min-h-48 items-end overflow-hidden rounded-xl bg-brand-50 p-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/brand/hero-banner.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-right opacity-60" />
-                  <span className="relative rounded-lg bg-white/95 px-3 py-2 text-sm font-semibold text-brand-700">Shop hair & beauty essentials →</span>
-                </Link>
+                <section className="min-w-0 rounded-xl bg-brand-50/50 p-4" aria-label="Category preview" onMouseEnter={clearPreviewTimer}>
+                  {previewCategory ? <>
+                    <h3 className="text-sm font-bold text-ink">Explore {previewCategory.label}</h3>
+                    <div aria-live="polite" className="mt-2">
+                      {previewLoading ? <p className="py-2 text-sm text-ink-muted">Finding products…</p> : previewError ? <p className="py-2 text-sm text-ink-muted">Products couldn’t be loaded. Browse the category instead.</p> : previewProducts.length ? (
+                        <ul className="space-y-0.5">{previewProducts.map((product) => <li key={product.id}><Link href={`/product/${product.slug}`} onClick={() => setShopOpen(false)} className="block truncate rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">{product.name}</Link></li>)}</ul>
+                      ) : <p className="py-2 text-sm text-ink-muted">No products found in this category yet.</p>}
+                    </div>
+                    <Link href={`/shop?category=${previewCategory.slug}`} onClick={() => setShopOpen(false)} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">View all {previewCategory.label} →</Link>
+                  </> : <><h3 className="text-sm font-bold text-ink">Find your favourites</h3><p className="mt-2 text-sm text-ink-muted">Hover over or focus a category to discover products.</p></>}
+                </section>
               </div>
             </div>
           </div>
@@ -137,6 +174,10 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
           ].map((item) => <Link key={item.label} href={item.href} onClick={() => setShopOpen(false)}
             className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", isActive(item.href) && "bg-brand-50 text-brand-700")}>{item.label}</Link>)}
         </nav>
+        <div className="mx-auto hidden max-w-5xl px-4 pb-5 pt-2 lg:block">
+          <SearchSuggest scope="shop" placeholder="Search for wigs, braids, cosmetics, skincare…" defaultValue={params.get("q") ?? ""}
+            inputClassName="h-14 rounded-full border border-brand-200 bg-brand-50/30 focus:border-brand-500 focus:bg-white" />
+        </div>
       </header>
 
       {/* Phone and tablet menu (Nicholas's design, 2026-12-02): a narrow panel with only what the header

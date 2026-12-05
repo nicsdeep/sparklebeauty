@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-04: Codex: Shop category product previews
+
+- PR: this PR, branch `codex/category-menu-preview`. Draft PR #71 also edits this worklog; Nicholas previously authorized small handoff entries.
+- Changed: moved desktop search to a larger row below the centered navigation and updated `docs/PROJECT_STATE.md`; removed the mega-menu promotional image. Hovering or focusing a category loads up to six real active product names from that category (including child categories), with product links and View all to the existing complete category listing.
+- Why: Nicholas requested a more engaging second level of browsing.
+- Tested: Vercel preview built; at desktop, hovered Wigs and Braids and saw real database products, opened a product and returned, used View all Braids and returned, verified keyboard focus and Escape, and searched for wig. At 390 px, hamburger → Wigs → Back worked with no horizontal overflow. Confirmed layout against Nicholas’s reference and kept Offers and the header wishlist hidden per his prior instruction.
+- Follow-ups: verify live deployment after merge.
+
+
 ## 2026-12-04: Codex: Center storefront navigation and hide offers
 
 - PR: this PR, branch `codex/center-store-navigation`. Draft PR #71 also touches `docs/WORKLOG.md`; Nicholas previously approved small handoff entries.
