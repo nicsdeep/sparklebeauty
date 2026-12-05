@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Heart, Home, LayoutDashboard, LogOut, Menu, Package, Search, ShoppingBag, Truck, User, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
@@ -43,6 +43,14 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
+  const shopButton = useRef<HTMLButtonElement>(null);
+  const shopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearShopTimer = () => { if (shopTimer.current) clearTimeout(shopTimer.current); shopTimer.current = null; };
+  const openShop = () => { clearShopTimer(); setShopOpen(true); };
+  const scheduleShopClose = () => { clearShopTimer(); shopTimer.current = setTimeout(() => setShopOpen(false), 180); };
+  useEffect(() => () => { if (shopTimer.current) clearTimeout(shopTimer.current); }, []);
+  useEffect(() => { setShopOpen(false); }, [pathname, params]);
   const closeMenu = () => { setOpen(false); setCategoriesOpen(false); };
   const router = useRouter();
   // Phones: the search icon goes to the Shop page search (focusing it if already there).
@@ -95,19 +103,43 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
             </Link>
           </nav>
         </div>
-        <nav className="mx-auto hidden max-w-7xl gap-1 overflow-x-auto px-4 pb-2 lg:flex" aria-label="Departments">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className={cx(
-                "whitespace-nowrap rounded-full px-3.5 py-1.5 text-[15px] font-medium transition-colors",
-                isActive(n.href) ? "bg-brand-50 text-brand-700" : "text-ink hover:text-brand-700",
-              )}
-            >
-              {n.label}
-            </Link>
-          ))}
+        <nav className="relative mx-auto hidden max-w-7xl items-center gap-2 px-4 pb-2 lg:flex" aria-label="Main navigation">
+          <Link href="/" className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", pathname === "/" && "bg-brand-50 text-brand-700")}>Home</Link>
+          <div className="static" onMouseEnter={openShop} onMouseLeave={scheduleShopClose}
+            onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShopOpen(false); }}
+            onKeyDown={(event) => { if (event.key === "Escape") { setShopOpen(false); shopButton.current?.focus(); } }}>
+            <button ref={shopButton} type="button" aria-expanded={shopOpen} aria-controls="desktop-shop-menu"
+              onClick={() => { clearShopTimer(); setShopOpen((value) => !value); }}
+              className={cx("flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors hover:text-brand-700", (shopOpen || pathname === "/shop") && "bg-brand-50 text-brand-700")}>
+              Shop <ChevronDown className={cx("size-4 transition-transform", shopOpen && "rotate-180")} aria-hidden />
+            </button>
+            <div id="desktop-shop-menu" hidden={!shopOpen} className="absolute inset-x-4 top-full z-50 pt-2">
+              <div className="grid grid-cols-[1fr_1fr_1fr_1.5fr] gap-6 rounded-2xl border border-line bg-white p-6 shadow-lg">
+                {[
+                  { title: "Hair", links: [{ label: "Wigs", href: "/shop?category=wigs" }, { label: "Braids", href: "/shop?category=braids" }, { label: "Extensions", href: "/shop?category=extensions" }, { label: "Hair Care", href: "/shop?category=hair-care" }] },
+                  { title: "Beauty", links: [{ label: "Cosmetics", href: "/shop?category=cosmetics" }, { label: "Skincare", href: "/shop?category=skincare" }, { label: "Perfumes", href: "/shop?category=perfumes" }, { label: "Accessories", href: "/shop?category=accessories" }] },
+                  { title: "Featured", links: [{ label: "New Arrivals", href: "/shop?sort=newest" }, { label: "Best Sellers", href: "/shop?sort=bestselling" }, { label: "Deals", href: "/shop?offers=1" }] },
+                ].map((group) => (
+                  <div key={group.title} className="border-r border-line pr-4">
+                    <h2 className="mb-3 font-bold text-ink">{group.title}</h2>
+                    <ul className="space-y-1">{group.links.map((item) => <li key={item.href}>
+                      <Link href={item.href} onClick={() => setShopOpen(false)} className="block rounded-lg px-2 py-2 text-sm text-ink hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">{item.label}</Link>
+                    </li>)}</ul>
+                  </div>
+                ))}
+                <Link href="/shop" onClick={() => setShopOpen(false)} className="group relative flex min-h-48 items-end overflow-hidden rounded-xl bg-brand-50 p-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/hero-banner.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-right opacity-60" />
+                  <span className="relative rounded-lg bg-white/95 px-3 py-2 text-sm font-semibold text-brand-700">Shop hair & beauty essentials →</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+          {[
+            { label: "Brands", href: "/shop#brands" }, { label: "Offers", href: "/shop?offers=1" },
+            { label: "Contact", href: "/contact" }, { label: "Track Order", href: "/account#orders" },
+          ].map((item) => <Link key={item.label} href={item.href} onClick={() => setShopOpen(false)}
+            className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", isActive(item.href) && "bg-brand-50 text-brand-700")}>{item.label}</Link>)}
         </nav>
       </header>
 
