@@ -9,6 +9,7 @@ import { EmptyState, cx } from "@/components/ui";
 import { getCategories, getStock, getWishlistIds, listProducts } from "@/lib/catalog";
 import { applyFilters, facets as facetsOf, type ShopQuery } from "@/lib/shop-filters";
 import { pageParams } from "@/lib/pagination";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Shop" };
 
@@ -40,11 +41,18 @@ const QUICK = 4;
  */
 export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopQuery> }) {
   const sp = await searchParams;
-  const [categories, base, wishlist] = await Promise.all([
+  const [categories, allProducts, wishlist] = await Promise.all([
     getCategories(),
     listProducts({ category: sp.category, q: sp.q, sort: sp.sort }),
     getWishlistIds(),
   ]);
+  let base = allProducts;
+  if (sp.sort === "bestselling") {
+    const supabase = await createClient();
+    const { data } = await supabase.rpc("popular_product_ids", { p_limit: 48 });
+    const rank = new Map(((data ?? []) as string[]).map((id, index) => [id, index]));
+    base = allProducts.filter((product) => rank.has(product.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+  }
   const stock = await getStock(base.flatMap((p) => p.variants.map((v) => v.id)));
   const products = applyFilters(base, sp, stock);
   const facets = facetsOf(base, sp, stock);
@@ -55,7 +63,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     .map((c) => ({ slug: c.slug, name: TILE[c.slug]?.label ?? c.name, children: categories.filter((ch) => ch.parent_id === c.id).map((ch) => ({ slug: ch.slug, name: ch.name })) }));
   const categoryNames = Object.fromEntries(categories.map((c) => [c.slug, TILE[c.slug]?.label ?? c.name]));
   const current = categories.find((c) => c.slug === sp.category);
-  const title = current ? categoryNames[current.slug] : sp.offers === "1" ? "Offers & Deals" : "All Products";
+  const title = current ? categoryNames[current.slug] : sp.offers === "1" ? "Offers & Deals" : sp.sort === "bestselling" ? "Best Sellers" : "All Products";
   // The first few top categories, plus the open one if it is further down the list; the rest are under "More".
   const activeTop = tree.find((c) => sp.category === c.slug || c.children.some((ch) => ch.slug === sp.category));
   const quick = tree.slice(0, QUICK);
