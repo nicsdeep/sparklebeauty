@@ -90,11 +90,11 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
               <User className="size-5" />
               <span className="hidden sm:inline">{userName ? userName.split(" ")[0] : "Sign in"}</span>
             </Link>
-            <Link href="/account#wishlist" className="hidden rounded-full p-2.5 hover:bg-surface sm:block" aria-label="Wishlist">
-              <Heart className="size-5" />
+            <Link href="/account#wishlist" className="hidden items-center gap-1.5 rounded-full p-2.5 hover:bg-surface sm:flex" aria-label="Wishlist">
+              <Heart className="size-5" /><span className="hidden text-sm font-semibold lg:inline">Wishlist</span>
             </Link>
-            <Link href="/cart" className="relative rounded-full p-2.5 hover:bg-surface" aria-label={`Cart, ${count} items`}>
-              <ShoppingBag className="size-5" />
+            <Link href="/cart" className="relative flex items-center gap-1.5 rounded-full p-2.5 hover:bg-surface" aria-label={`Cart, ${count} items`}>
+              <ShoppingBag className="size-5" /><span className="hidden text-sm font-semibold lg:inline">Cart</span>
               {ready && count > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
                   {count}
