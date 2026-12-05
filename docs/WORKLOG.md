@@ -3,9 +3,9 @@
 ## 2026-12-04: Codex: Shop category product previews
 
 - PR: this PR, branch `codex/category-menu-preview`. Draft PR #71 also edits this worklog; Nicholas previously authorized small handoff entries.
-- Changed: removed the mega-menu promotional image. Hovering or focusing a category loads up to six real active product names from that category (including child categories), with product links and View all to the existing complete category listing.
+- Changed: moved desktop search to a larger row below the centered navigation and updated `docs/PROJECT_STATE.md`; removed the mega-menu promotional image. Hovering or focusing a category loads up to six real active product names from that category (including child categories), with product links and View all to the existing complete category listing.
 - Why: Nicholas requested a more engaging second level of browsing.
-- Tested: preview build and desktop/mobile navigation checks pending.
+- Tested: Vercel preview built; at desktop, hovered Wigs and Braids and saw real database products, opened a product and returned, used View all Braids and returned, verified keyboard focus and Escape, and searched for wig. At 390 px, hamburger → Wigs → Back worked with no horizontal overflow. Confirmed layout against Nicholas’s reference and kept Offers and the header wishlist hidden per his prior instruction.
 - Follow-ups: verify live deployment after merge.
 
 
