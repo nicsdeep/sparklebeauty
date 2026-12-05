@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-04: Codex: Desktop shop mega menu
+
+- PR: this PR, branch `codex/desktop-shop-menu`. Draft PR #71 also changes this worklog; Nicholas authorized a small handoff entry.
+- Changed: `components/shop/header.tsx` adds the desktop Shop mega menu and reduces main navigation. `app/(shop)/shop/page.tsx` uses `popular_product_ids` for Best Sellers and links the existing brand filters; `components/shop/shop-controls.tsx` labels the new sort. Mobile menu stays in place.
+- Why: Nicholas requested a cleaner desktop navigation with accessible category discovery.
+- Tested: awaiting preview build and desktop/mobile checks.
+- Follow-ups: verify deployment and full navigation before merge.
+
+
+
 ## 2026-12-04: Codex: Spacious homepage categories
 
 - PR: this PR, branch `codex/home-category-grid`
