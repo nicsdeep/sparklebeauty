@@ -50,6 +50,8 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const previewRequest = useRef(0);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPreviewTimer = () => { if (previewTimer.current) clearTimeout(previewTimer.current); previewTimer.current = null; };
   const showCategory = async (slug: string, label: string) => {
     const request = ++previewRequest.current;
     setPreviewCategory({ slug, label });
@@ -72,12 +74,13 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
       if (request === previewRequest.current) setPreviewLoading(false);
     }
   };
+  const scheduleCategory = (slug: string, label: string) => { clearPreviewTimer(); previewTimer.current = setTimeout(() => { void showCategory(slug, label); }, 140); };
   const shopButton = useRef<HTMLButtonElement>(null);
   const shopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearShopTimer = () => { if (shopTimer.current) clearTimeout(shopTimer.current); shopTimer.current = null; };
   const openShop = () => { clearShopTimer(); setShopOpen(true); };
   const scheduleShopClose = () => { clearShopTimer(); shopTimer.current = setTimeout(() => setShopOpen(false), 180); };
-  useEffect(() => () => { if (shopTimer.current) clearTimeout(shopTimer.current); }, []);
+  useEffect(() => () => { if (shopTimer.current) clearTimeout(shopTimer.current); if (previewTimer.current) clearTimeout(previewTimer.current); }, []);
   useEffect(() => { setShopOpen(false); }, [pathname, params]);
   const closeMenu = () => { setOpen(false); setCategoriesOpen(false); };
   const router = useRouter();
@@ -148,11 +151,11 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
                   <div key={group.title} className="border-r border-line pr-4">
                     <h2 className="mb-3 font-bold text-ink">{group.title}</h2>
                     <ul className="space-y-1">{group.links.map((item) => <li key={item.href}>
-                      <Link href={item.href} onMouseEnter={() => { if (item.href.includes("?category=")) void showCategory(item.href.split("=")[1], item.label); }} onFocus={() => { if (item.href.includes("?category=")) void showCategory(item.href.split("=")[1], item.label); }} onClick={() => setShopOpen(false)} className={cx("block rounded-lg px-2 py-2 text-sm text-ink hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600", previewCategory && item.href === `/shop?category=${previewCategory.slug}` && "bg-brand-50 text-brand-700")}>{item.label}</Link>
+                      <Link href={item.href} onMouseEnter={() => { if (item.href.includes("?category=")) scheduleCategory(item.href.split("=")[1], item.label); else clearPreviewTimer(); }} onFocus={() => { clearPreviewTimer(); if (item.href.includes("?category=")) void showCategory(item.href.split("=")[1], item.label); }} onClick={() => setShopOpen(false)} className={cx("block rounded-lg px-2 py-2 text-sm text-ink hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600", previewCategory && item.href === `/shop?category=${previewCategory.slug}` && "bg-brand-50 text-brand-700")}>{item.label}</Link>
                     </li>)}</ul>
                   </div>
                 ))}
-                <section className="min-w-0 rounded-xl bg-brand-50/50 p-4" aria-label="Category preview">
+                <section className="min-w-0 rounded-xl bg-brand-50/50 p-4" aria-label="Category preview" onMouseEnter={clearPreviewTimer}>
                   {previewCategory ? <>
                     <h3 className="text-sm font-bold text-ink">Explore {previewCategory.label}</h3>
                     <div aria-live="polite" className="mt-2">
