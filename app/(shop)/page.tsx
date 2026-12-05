@@ -76,7 +76,7 @@ export default async function HomePage() {
 
       <section aria-labelledby="cat-title">
         <SectionHeader id="cat-title" title="Shop by Category" href="/shop" />
-        <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+        <div className="grid grid-cols-3 gap-3 xl:grid-cols-4">
           {CATEGORIES.map((c) => {
             const photo = photos[c.slug] ?? CATEGORY_IMAGES[c.slug];
             return (
