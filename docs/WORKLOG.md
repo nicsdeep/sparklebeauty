@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-04: Codex: Center storefront navigation and hide offers
+
+- PR: this PR, branch `codex/center-store-navigation`. Draft PR #71 also touches `docs/WORKLOG.md`; Nicholas previously approved small handoff entries.
+- Changed: centered the desktop navigation; removed its Offers and Contact links, the Shop menu Deals link and the header Wishlist shortcut. Hid the homepage offer card and shop offer filter. Added Contact Us to mobile footer links; desktop already had it. Promotion data and existing routes remain.
+- Why: Nicholas requested a cleaner header and offers hidden until needed.
+- Tested: preview and mobile/desktop checks pending.
+- Follow-ups: verify production deployment after merge.
+
+
 ## 2026-12-04: Codex: Desktop shop mega menu
 
 - PR: this PR, branch `codex/desktop-shop-menu`. Draft PR #71 also changes this worklog; Nicholas authorized a small handoff entry.
