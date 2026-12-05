@@ -5,8 +5,8 @@
 - PR: this PR, branch `codex/desktop-shop-menu`. Draft PR #71 also changes this worklog; Nicholas authorized a small handoff entry.
 - Changed: `components/shop/header.tsx` adds the desktop Shop mega menu and reduces main navigation. `app/(shop)/shop/page.tsx` uses `popular_product_ids` for Best Sellers and links the existing brand filters; `components/shop/shop-controls.tsx` labels the new sort. Mobile menu stays in place.
 - Why: Nicholas requested a cleaner desktop navigation with accessible category discovery.
-- Tested: awaiting preview build and desktop/mobile checks.
-- Follow-ups: verify deployment and full navigation before merge.
+- Tested: Vercel preview build passed. Desktop Shop click, Enter, Escape and Best Sellers → product → browser Back were checked; Hair Care and Brands reached the real shop category and filter. Mobile at 390 px: hamburger → Wigs → browser Back. Corrected a hover-then-click close issue.
+- Follow-ups: check live deployment after merge. The preceding homepage entry accidentally placed its test results under Follow-ups; those checks passed as described there.
 
 
 
