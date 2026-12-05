@@ -8,7 +8,7 @@ import { getHeroBanner } from "@/lib/hero";
 import { createClient } from "@/lib/supabase/server";
 
 // Home page (Nicholas's mobile designs, 2026-12-02): Hero → Shop by Category → New Arrivals →
-// Current Offer → Popular Now → a small trust strip; the footer follows from the layout.
+// Popular Now → a small trust strip; the footer follows from the layout.
 // Product sections show only products with their own photo (no stand-in pictures), 4 each, and hide
 // when there are none. Contact, payment and delivery details live in the footer only.
 
@@ -53,15 +53,11 @@ async function categoryPhotos(): Promise<Record<string, string>> {
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const now = new Date().toISOString();
-  const [hero, photos, newest, wishlist, { data: offer }, { data: popularIds }] = await Promise.all([
+  const [hero, photos, newest, wishlist, { data: popularIds }] = await Promise.all([
     getHeroBanner(),
     categoryPhotos(),
     listProducts({ sort: "newest", withPhoto: true, limit: PER_SECTION }),
     getWishlistIds(),
-    // The current offer: active, started, not ended (an expired promotion drops off by itself).
-    supabase.from("promotions").select("code, name, description, ends_at").eq("is_active", true).lte("starts_at", now)
-      .or(`ends_at.is.null,ends_at.gt.${now}`).order("ends_at", { ascending: true, nullsFirst: false }).limit(1).maybeSingle(),
     supabase.rpc("popular_product_ids", { p_limit: 24 }),
   ]);
   // Best sellers with their own photo, in sales order, not repeating New Arrivals.
@@ -101,16 +97,6 @@ export default async function HomePage() {
           <SectionHeader id="new-title" title="New Arrivals" href="/shop?sort=newest" />
           <ProductGrid products={newest} stock={stock} wishlist={wishlist} />
         </section>
-      )}
-
-      {offer && (
-        <Link href="/shop?offers=1" className="block rounded-3xl bg-gradient-to-br from-brand-50 to-brand-100 p-6 sm:p-8" aria-label={`Current offer: ${offer.name}`}>
-          <span className="block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
-          <p className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{offer.name}</p>
-          {offer.description && <p className="mt-2 max-w-md text-ink-muted">{offer.description}</p>}
-          {offer.code && <p className="mt-3 text-sm text-ink-muted">Use code <strong className="rounded-md border border-dashed border-brand-500 px-1.5 py-0.5 font-mono text-brand-700">{offer.code}</strong> at checkout</p>}
-          <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 font-semibold text-white">Shop the offer <ArrowRight className="size-4" /></span>
-        </Link>
       )}
 
       {popular.length > 0 && (
