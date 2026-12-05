@@ -99,7 +99,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       </nav>
 
       <div className="mt-3 grid gap-6 border-t border-line pt-3 lg:grid-cols-[240px_1fr] lg:gap-8">
-        <aside className="hidden lg:block" aria-label="Filters">
+        <aside id="brands" className="hidden scroll-mt-40 lg:block" aria-label="Filters">
           <div className="sticky top-36"><FilterPanel categories={tree} facets={facets} /></div>
         </aside>
         <div id="products" className="min-w-0 scroll-mt-36">
