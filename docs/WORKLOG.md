@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-09: Claude: Daynee brand for the supplements; Aifasi duplicate merged
+
+- PR: this PR, branch `claude/daynee-aifasi-log` (docs only; the changes are content data applied through the management API).
+- Changed (live data), on Nicholas's answers to the review list:
+  - "Keep the Daynee brand": the 13 supplements I had put under "Wins Town" (4 live: BBL Breast Curve, 28 Day Slim Fit, Slim Plus, Women's Probiotic; Gluta Glow and Collagen with Burn; the 7 hidden new ones) are now brand Daynee, and their names start with "Daynee" instead of "Wins Town". Live products kept their slugs, so old links still work.
+  - "Merge the Aifasi duplicates at 527": "Beauty Aifasi Hair Styling Mousse" (AIF100, KES 527) is the one product. From "Aifasi Mousse" (GEN-0711-01) it took the shelf code 3324, the size of 500 ml and the 10 units of stock, logged as two `adjustment` stock movements. The old option is inactive and its product hidden, not deleted; it had no orders.
+  - Each change has a row in `product_label_audit`.
+- Tested: checked the rows after applying (AIF100 has barcode 3324, 500 ml, stock 110; GEN-0711 has stock 0 and is hidden), then searched the live shop for "aifasi" and "breast curve".
+- Follow-ups: the rest of the review list from the photo catalogue entry is still open.
+
 ## 2026-12-09: Claude: Photo catalogue batch (label facts, photos, merges, staging)
 
 - PR: this PR, branch `claude/photo-catalogue-log` (docs only; the catalogue changes are content data applied through the management API).
