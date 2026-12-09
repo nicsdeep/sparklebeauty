@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-09: Claude: Hair Skin Nails duplicate merged
+
+- PR: this PR, branch `claude/hsn-merge-log` (docs only; content data applied through the management API).
+- Changed (live data), on Nicholas's instruction: "HAIR, Skin and Nails Gummies" (GEN-0964-01, KES 800, shelf code 3170) is merged into "Daynee Hair Skin Nails Gummies" (DAY-0982-01, KES 800, shelf code 3138), which has the photo and label facts. Its 10 units moved over, logged as two `adjustment` stock movements, so DAY-0982 now holds 20. The old option is inactive and its product hidden, not deleted; it had no orders, wishlists or reviews. The `duplicate` flag on DAY-0982 is cleared, and both changes are in `product_label_audit`.
+- Tested: checked the rows after applying, and searched the live shop for "hair skin" (one product, KES 800).
+- Follow-ups: shelf code 3170 no longer scans at the till (a variant holds one code); relabel those packs with 3138.
+
 ## 2026-12-09: Claude: Daynee brand for the supplements; Aifasi duplicate merged
 
 - PR: this PR, branch `claude/daynee-aifasi-log` (docs only; the changes are content data applied through the management API).
