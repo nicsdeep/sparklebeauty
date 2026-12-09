@@ -1,14 +1,28 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "@/components/ui";
 
 export type ProductTab = { id: string; label: string; content: ReactNode };
 
-/** Accessible tabs for the product page (Description, How to Use, Ingredients, Reviews). */
+/** Accessible tabs for the product page (How to Use, Ingredients, Reviews). */
 export function ProductTabs({ tabs }: { tabs: ProductTab[] }) {
   const [active, setActive] = useState(tabs[0]?.id);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // A link to /product/<slug>#reviews (e.g. "Rate this item" on an order) opens that tab and scrolls to it.
+  useEffect(() => {
+    const open = () => {
+      const id = window.location.hash.slice(1);
+      if (!tabs.some((t) => t.id === id)) return;
+      setActive(id);
+      const tab = refs.current[id];
+      (tab?.closest("section") ?? tab)?.scrollIntoView({ block: "start" });
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [tabs]);
 
   function onKey(e: KeyboardEvent, i: number) {
     const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;

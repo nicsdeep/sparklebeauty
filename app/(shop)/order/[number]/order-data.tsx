@@ -12,7 +12,7 @@ export const NAVY = "#0F1738";
 export type OrderItem = {
   id: string; product_name: string; sku: string | null; quantity: number; unit_price: number; line_total: number; tax_rate: number;
   variant: { color: string | null; shade: string | null; size: string | null; hair_length: string | null; image_url: string | null;
-    product: { image_urls: string[] | null; category: { slug: string } | null } | null } | null;
+    product: { slug: string; image_urls: string[] | null; category: { slug: string } | null } | null } | null;
 };
 
 /** The order with its items, payments, events and invoices. RLS limits it to the customer's own orders (or staff). */
@@ -20,7 +20,7 @@ export async function loadCustomerOrder(number: string) {
   const supabase = await createClient();
   const { data: order } = await supabase.from("orders")
     .select(`*, order_items(id, product_name, sku, quantity, unit_price, line_total, tax_rate,
-      variant:product_variants(color, shade, size, hair_length, image_url, product:products(image_urls, category:categories(slug)))),
+      variant:product_variants(color, shade, size, hair_length, image_url, product:products(slug, image_urls, category:categories(slug)))),
       payments(method, status, amount, provider_reference, paid_at, created_at), order_events(status, note, created_at), invoices(id, kind)`)
     .eq("order_number", number).maybeSingle();
   if (!order) notFound();

@@ -1,5 +1,19 @@
 # Sparkle work log
 
+## 2026-12-10: Claude: Real sales counts and review requests
+
+- PR: this PR, branch `claude/reviews-and-sales`.
+- Changed:
+  - Migration `20261210090000_sold_counts_and_review_requests.sql` (see PROJECT_STATE).
+  - `soldLabel()` in `lib/catalog.ts` and "Sold 10+ times" on the product page, next to the rating.
+  - On a delivered or completed order (`/order/<number>`), a "Rate your items" panel (`#rate`) with a "Write a review" link per product. The link goes to `/product/<slug>#reviews`, and `ProductTabs` opens that tab from the hash.
+- Why: Nicholas asked for at least 43 reviews per product growing every day. Claude declined to invent reviews (misleading, and unlawful under consumer-protection rules) and recommended asking real buyers to review and showing real sales. Nicholas: "do as you recommend".
+- Tested:
+  - The migration ran on the live database in rolled-back transactions. Delivered then completed gave exactly one notification. The sold count matched the order's 3 units once the start date was moved back. Orders from before the start date count 0. Nothing was left behind.
+  - Typecheck and lint are clean. Checked live after deploy.
+- Migration: apply after merge.
+- Follow-ups: there is no SMS, WhatsApp or email sending yet, so the request is an in-site notification. Staff can still message from the order page's WhatsApp button.
+
 ## 2026-12-09: Claude: "Original Product" claims removed
 
 - PR: this PR, branch `claude/no-original-badge`.
