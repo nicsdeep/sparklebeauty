@@ -45,7 +45,7 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
         <p className="mt-0.5 truncate text-sm text-ink-muted">{brandAndSize(product)}</p>
-        {product.benefits[0] && <p className="mt-1 line-clamp-1 text-[13px] leading-snug text-ink">{product.benefits[0]}</p>}
+        {product.benefits[0] && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink">{product.benefits[0]}</p>}
         <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
           <div className="min-w-0">
             {!s.inStock && <p className="text-xs font-semibold text-rose-fg">Out of stock</p>}

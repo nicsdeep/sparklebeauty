@@ -52,6 +52,15 @@ Entry format:
 
 ---
 
+## 2026-12-09: Claude: Label facts and photos for the first photographed products
+- PR: (this PR, branch `claude/card-clue-two-lines`)
+- Changed:
+  - Live data (content), from Nicholas's shelf photos (104 photos, two Drive zips): read label by label (only legible text, verbatim; no guessing), spot-checked against the photos. Pilot written: Miss Beauty Honey, Milk and Papaya Scrub (`MIS-1534/1536/1537`: description and 3 key benefits from the label, variant size 340 g) and Movit Styling Gel (`MOV-0863`, 4 sizes: description and benefits from the label). Photos uploaded through Admin → Products → Add Photos (files named by SKU), as staff would: 1 per scrub, 4 for the gel (one per size).
+  - `components/shop/product-card.tsx`: the card's clue may take two lines (one cut most label lines short).
+- Why: Nicholas asked for products to be filled from real photos with verified facts only.
+- Tested: live card and product page for the Honey Scrub at 390 px: photo, "Miss Beauty · 340 g", clue, size, benefits; no Description tab, no empty sections.
+- Follow-ups (need Nicholas): which label health claims to show on supplements; merging duplicate catalogue products; sizes that only show on the back of Nice & Lovely bottles; prices for photographed products not in the catalogue. The remaining ~60 products wait on those answers.
+
 ## 2026-12-09: Claude: Product cards and pages show label facts cleanly
 - PR: (this PR, branch `claude/product-details`)
 - Changed:
