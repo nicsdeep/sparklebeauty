@@ -188,7 +188,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261210090000`)
+## Database (as of migration `20261210120000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -246,6 +246,7 @@ Migrations, in order:
 35. `20261202120000_popular_products.sql`: `popular_product_ids(p_limit, p_days)`, the shop's best sellers for the home page "Popular Now" section (below).
 36. `20261209120000_product_label_audit.sql`: the `product_label_audit` table, staff only (staff read and write, admins delete). For catalogue work from Sparkle's own product photos: one row per product, or per option, with the exact label text read from the photo (`label_text`, kept as printed), the photo file names (`source_photos`), and what still needs a person (`review_flags`: `price` for a temporary "Needs Price Review" price, `size`, `details`, `claims` for medical, whitening, weight-loss or condition claims held back from the shop, `match`, `duplicate`, `photo`; `review_note` says what to check). A row is open while it has flags and `reviewed_at` is null. Nothing in it is shown to shoppers.
 37. `20261210090000_sold_counts_and_review_requests.sql`: `store_settings.sales_count_since` (date sales counts start from, 2026-12-10, so demo and test orders don't count), `product_sold_counts(uuid[])` (below), and the trigger `orders_request_review`: when an order with a customer account becomes delivered or completed, including a till sale to a known customer, the customer gets one notification, "How was your order?", linking to `/order/<number>#rate`.
+38. `20261210120000_email_outbox.sql`: the email skeleton. Table `email_outbox` (staff read and cancel; admins delete; only database functions write). `request_order_review()` now also queues a `review_request` email, one per order, when the customer's profile has an email. **Nothing sends yet.** When a provider is chosen, a sender (Supabase Edge Function or server job) takes `queued` rows, replaces `{link}` in `body_text` with the site address plus `link_path`, sends, and sets `status` to `sent` or `failed`, with `attempts`, `last_error` and `sent_at`. The provider's API key goes in the environment settings, never in the repo.
 
 Tables in `public`, all with RLS on:
 - **People:**
