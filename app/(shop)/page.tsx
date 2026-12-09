@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
 import { ProductGrid } from "@/components/shop/product-card";
 import { Hero } from "@/components/shop/hero";
 import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/catalog";
@@ -22,7 +22,6 @@ const CATEGORIES = [
 ];
 const PER_SECTION = 4;
 const TRUST = [
-  { Icon: BadgeCheck, text: "Original Products" },
   { Icon: Truck, text: "Fast Kenya Delivery" },
   { Icon: ShieldCheck, text: "Secure Checkout" },
 ];
@@ -106,7 +105,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section aria-label="Why shop with Sparkle" className="grid grid-cols-3 divide-x divide-brand-200 rounded-2xl bg-brand-50/70 py-4">
+      <section aria-label="Why shop with Sparkle" className="grid grid-cols-2 divide-x divide-brand-200 rounded-2xl bg-brand-50/70 py-4">
         {TRUST.map(({ Icon, text }) => (
           <p key={text} className="flex flex-col items-center gap-1.5 px-2 text-center text-xs font-semibold leading-tight sm:flex-row sm:justify-center sm:text-sm">
             <Icon className="size-6 shrink-0 text-ink" strokeWidth={1.6} aria-hidden />{text}

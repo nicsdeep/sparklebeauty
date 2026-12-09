@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { cx } from "@/components/ui";
 import { productImageUrl, sized } from "@/lib/images";
 import { useSelectedVariant } from "@/components/shop/selected-variant";
@@ -60,9 +60,6 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={sized(current, 900, 900)} srcSet={`${sized(current, 900, 900)} 1x, ${sized(current, 1600, 1600)} 2x`}
           alt={many ? `${name}, photo ${index + 1} of ${photos.length}` : name} className="h-full w-full object-cover" />
-        <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-sm font-semibold text-brand-700 shadow-sm">
-          <BadgeCheck className="size-4" aria-hidden /> Original Product
-        </span>
         {many && (
           <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous photo"
