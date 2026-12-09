@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {
   ArrowLeft, Bell, CalendarDays, Check, CreditCard, Download, Headphones, Heart, LayoutGrid, LogOut, MapPin, Printer,
-  Settings, ShoppingBag, Truck, X,
+  Settings, ShoppingBag, Star, Truck, X,
 } from "lucide-react";
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { CopyButton } from "@/components/copy-button";
@@ -179,6 +179,27 @@ export default async function OrderPage({ params }: Params) {
               </div>
               {Number(order.tax_amount) > 0 && order.prices_include_vat && <p className="mt-2 px-1 text-right text-sm text-[#6B7280] tabular-nums sm:px-4">{vatIncludedLabel(items.map((i) => Number(i.tax_rate)))}: {kes(order.tax_amount)}</p>}
             </Panel>
+
+            {/* After delivery: ask for a review of each product (the notification links here). */}
+            {(status === "delivered" || status === "completed") && (() => {
+              const rate = [...new Map(items.filter((i) => i.variant?.product?.slug).map((i) => [i.variant!.product!.slug, i])).values()];
+              return rate.length > 0 && (
+                <Panel className="scroll-mt-36 p-4 sm:p-5">
+                  <h2 id="rate" className="scroll-mt-36 px-1 text-[20px] font-bold" style={{ color: NAVY }}>Rate your items</h2>
+                  <p className="mt-1 px-1 text-[15px] text-[#4B5563]">How did they work for you? Your review helps other shoppers choose.</p>
+                  <ul className="mt-3 divide-y divide-[#EEF0F3]">
+                    {rate.map((i) => (
+                      <li key={i.id} className="flex items-center justify-between gap-3 px-1 py-3 sm:px-4">
+                        <span className="min-w-0 truncate text-[15px] font-medium text-[#111827]">{i.product_name}</span>
+                        <Link href={`/product/${i.variant!.product!.slug}#reviews`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#F1E8EE] px-4 py-2 text-sm font-semibold" style={{ color: PINK }}>
+                          <Star className="size-4" aria-hidden /> Write a review
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              );
+            })()}
 
             <Panel className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex items-center gap-4">

@@ -169,6 +169,18 @@ export async function getReviews(productId: string): Promise<Review[]> {
 }
 
 /**
+ * Real units sold of a product (not cancelled, since store_settings.sales_count_since), shown as a rounded
+ * "Sold 10+ times". Null below 10, so a product never shows a small or made-up number.
+ */
+export async function soldLabel(productId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("product_sold_counts", { p_ids: [productId] });
+  const units = (data as { units: number }[] | null)?.[0]?.units ?? 0;
+  const step = [1000, 500, 200, 100, 50, 20, 10].find((n) => units >= n);
+  return step ? `Sold ${step.toLocaleString("en-KE")}+ times` : null;
+}
+
+/**
  * Whether the signed-in customer may review the product: signed in, has a delivered or
  * completed order containing it, and hasn't reviewed it yet (submit_review() enforces the same).
  */

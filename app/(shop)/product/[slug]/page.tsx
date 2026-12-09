@@ -9,7 +9,7 @@ import { ProductMiniCard, commonSize } from "@/components/shop/product-card";
 import { ProductTabs, type ProductTab } from "@/components/shop/product-tabs";
 import { ReviewForm } from "@/components/shop/review-form";
 import { ShareButton } from "@/components/shop/share-button";
-import { getProduct, getReviews, getStock, getWishlistIds, listProducts, reviewEligibility, type Review } from "@/lib/catalog";
+import { getProduct, getReviews, getStock, getWishlistIds, listProducts, reviewEligibility, soldLabel, type Review } from "@/lib/catalog";
 import { getUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
@@ -38,12 +38,13 @@ export default async function ProductPage({ params }: Params) {
   const [product, user] = await Promise.all([getProduct(slug), getUser()]);
   if (!product) notFound();
 
-  const [store, wishlist, reviews, eligibility, sameCategory] = await Promise.all([
+  const [store, wishlist, reviews, eligibility, sameCategory, sold] = await Promise.all([
     getStoreSettings(),
     getWishlistIds(),
     getReviews(product.id),
     reviewEligibility(product.id, user?.id ?? null),
     listProducts({ category: product.category.slug }),
+    soldLabel(product.id),
   ]);
   // Same category first, topped up from the parent department (e.g. other hair) if needed.
   let related = sameCategory.filter((p) => p.id !== product.id);
@@ -106,6 +107,7 @@ export default async function ProductPage({ params }: Params) {
             ) : (
               <span className="text-ink-muted">No reviews yet</span>
             )}
+            {sold && <span className="font-semibold text-ink">{sold}</span>}
           </div>
           {product.description && <p className="mt-4 text-[16px] leading-relaxed text-ink-muted">{product.description}</p>}
 
