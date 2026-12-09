@@ -52,6 +52,15 @@ Entry format:
 
 ---
 
+## 2026-12-09: Claude: Product cards and pages show label facts cleanly
+- PR: (this PR, branch `claude/product-details`)
+- Changed:
+  - `components/shop/product-card.tsx`: the line under the name is now brand · size ("Aifasi · 500 ml"; the size shows when every option is the same size, via new `commonSize()`/`brandAndSize()`), plus one short clue: the product's first key benefit (`products.benefits[0]`), only when there is one. The mini cards use the same brand · size line.
+  - `app/(shop)/product/[slug]/page.tsx`: the top line is brand · category · size; up to 6 key benefits show at the top (was 3). The Description tab is gone: it repeated the description shown at the top and made up a sentence ("X from Brand") when there was none. Tabs are now only How to Use and Ingredients when the product has them (line breaks kept), and Reviews.
+- Why: Nicholas is adding products from real photos and asked that only verified label facts show, laid out cleanly, with no empty or made-up sections.
+- Tested: local product card and page with a sample product; live after merge. `tsc --noEmit` and eslint pass.
+- Follow-ups: entering the photographed products' facts and photos (see the next entry).
+
 ## 2026-12-02: Claude: Cleaner Shop page and product cards
 - PR: (this PR, branch `claude/clean-shop-page`)
 - Changed:
