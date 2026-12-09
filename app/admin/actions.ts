@@ -440,7 +440,11 @@ export async function findPagePhoto(link: string): Promise<ActionResult<{ photo:
   return res.ok ? { ok: true, data: { photo: res.photo } } : { ok: false, error: PAGE_PHOTO_PROBLEM[res.reason] };
 }
 
-export async function addProductPhotos(productId: string, urls: string[]): Promise<ActionResult<{ count: number }>> {
+/**
+ * Adds uploaded photos to a product. `optionPhotos` names photos that were matched to one option (by its SKU or
+ * shelf code, e.g. the 400 ml bottle): each also becomes that option's own photo, if it has none yet.
+ */
+export async function addProductPhotos(productId: string, urls: string[], optionPhotos: { sku: string; url: string }[] = []): Promise<ActionResult<{ count: number }>> {
   const prefix = process.env.NEXT_PUBLIC_SUPABASE_URL + PHOTO_PREFIX;
   if (!urls.length || urls.some((u) => !u.startsWith(prefix))) return { ok: false, error: "Only photos uploaded here can be added." };
   const supabase = await createClient();
@@ -451,6 +455,11 @@ export async function addProductPhotos(productId: string, urls: string[]): Promi
   const { data, error: saveError } = await supabase.from("products").update({ image_urls: photos, updated_at: new Date().toISOString() }).eq("id", productId).select("id");
   if (saveError) return fail(saveError);
   if (!data?.length) return { ok: false, error: "Only staff can add product photos." };
+  for (const { sku, url } of optionPhotos.filter((o) => photos.includes(o.url))) {
+    const { error: optionError } = await supabase.from("product_variants").update({ image_url: url })
+      .eq("product_id", productId).eq("sku", sku).is("image_url", null);
+    if (optionError) return fail(optionError);
+  }
   return { ok: true, data: { count: photos.length } };
 }
 

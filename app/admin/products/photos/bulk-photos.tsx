@@ -82,6 +82,8 @@ export function BulkPhotos({ targets }: { targets: PhotoTarget[] }) {
       for (let job = queue.shift(); job; job = queue.shift()) {
         const [productId, photos] = job;
         const urls: string[] = [];
+        // A photo named by an option's SKU or shelf code also becomes that option's photo (first one wins).
+        const optionPhotos: { sku: string; url: string }[] = [];
         for (const p of photos) {
           set(p.key, { status: "uploading", error: undefined });
           try {
@@ -89,13 +91,15 @@ export function BulkPhotos({ targets }: { targets: PhotoTarget[] }) {
             const path = `${productId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
             const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
             if (error) throw error;
-            urls.push(supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl);
+            const url = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+            urls.push(url);
+            if (p.matchedBy !== "product code" && !optionPhotos.some((o) => o.sku === p.target!.sku)) optionPhotos.push({ sku: p.target!.sku, url });
           } catch (e) {
             set(p.key, { status: "failed", error: (e as Error).message || "Upload failed" });
           }
         }
         if (!urls.length) continue;
-        const res = await safeAction(() => addProductPhotos(productId, urls));
+        const res = await safeAction(() => addProductPhotos(productId, urls, optionPhotos));
         for (const p of photos) {
           if (res.ok) setItems((cur) => cur.map((i) => (i.key === p.key && i.status === "uploading" ? { ...i, status: "done" } : i)));
           else set(p.key, { status: "failed", error: res.error });

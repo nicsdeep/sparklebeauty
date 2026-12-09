@@ -16,6 +16,8 @@ export type Variant = {
   hair_texture: string | null;
   hair_type: string | null;
   hair_style: string | null;
+  /** This option's own photo (e.g. the 400 ml bottle), or null to use the product photos. */
+  image: string | null;
   price: number;
   compare_at: number | null;
   wholesale_price: number | null;
@@ -52,7 +54,7 @@ const PRODUCT_SELECT = `id, name, slug, description, rating, review_count, is_fe
   benefits, how_to_use, ingredients,
   category:categories!inner(id, slug, name, parent:parent_id(slug)),
   brand:brands(name),
-  product_variants(id, sku, barcode, name, color, shade, size, hair_length, hair_texture, hair_type, hair_style, is_active,
+  product_variants(id, sku, barcode, name, color, shade, size, hair_length, hair_texture, hair_type, hair_style, image_url, is_active,
     product_prices(amount, compare_at_amount, tier:pricing_tiers(code)))`;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,6 +88,7 @@ function toProduct(row: any): Product {
         return {
           id: v.id, sku: v.sku, barcode: v.barcode ?? null, name: v.name, color: v.color, shade: v.shade, size: v.size,
           hair_length: v.hair_length, hair_texture: v.hair_texture, hair_type: v.hair_type, hair_style: v.hair_style,
+          image: v.image_url ?? null,
           price: Number(retail?.amount ?? 0),
           compare_at: retail?.compare_at_amount ? Number(retail.compare_at_amount) : null,
           wholesale_price: wholesale ? Number(wholesale.amount) : null,

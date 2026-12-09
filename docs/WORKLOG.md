@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-09: Claude: Each size shows its own photo; 8 staged products published
+
+- PR: this PR, branch `claude/size-photos`.
+- Changed:
+  - New `components/shop/selected-variant.tsx`: one shared choice of option for the product page.
+  - `ProductGallery` switches to the chosen option's photo (`product_variants.image_url`), now read by `lib/catalog.ts` as `Variant.image`. `AddToCart` uses the shared choice, and the cart line takes the option's photo.
+  - `addProductPhotos()` and `bulk-photos.tsx`: a photo matched by an option's SKU or shelf code also becomes that option's photo, if it has none. The Add Photos page explains this.
+- Data (live): 30 sizes got their own photo (Amara, Adora, Bamsi/Babylove, Movit gel, Sasha Locs #33). Each stored photo was matched to its source file by comparing the images. Bamsi Hair Food 50 g and 125 g are left out because their sizes aren't readable. The 8 staged products are published with their temporary prices, as Nicholas asked.
+- Why: Nicholas asked that picking a different size show that size with its own image, and asked what "merging" means. Merging keeps every size as its own option, with its own SKU, price, stock and now photo, under one product page; it never combines different sizes into one.
+- Tested: typecheck and lint clean. On the Vercel preview (below).
+- Follow-ups: Nice & Lovely bottles show no size on the label, so their photos stay product-level until sizes are confirmed.
+
 ## 2026-12-09: Claude: Hair Skin Nails duplicate merged
 
 - PR: this PR, branch `claude/hsn-merge-log` (docs only; content data applied through the management API).
