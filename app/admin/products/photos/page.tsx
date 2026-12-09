@@ -28,6 +28,7 @@ export default async function ProductPhotosPage() {
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-[15px] text-ink-muted">
           <li>Photograph each product on a plain, light background (square photos look best).</li>
           <li>Name each photo by the code on its shelf label, e.g. <code className="rounded bg-surface px-1">2155.jpg</code>. The SKU (<code className="rounded bg-surface px-1">ANG-0323-01</code>) or product code (<code className="rounded bg-surface px-1">ANG-0323</code>) also works. For more photos of the same product add <code className="rounded bg-surface px-1">-2</code>, <code className="rounded bg-surface px-1">-3</code>…</li>
+          <li>Different sizes or colours: name each photo by that option&apos;s own shelf code or SKU (<code className="rounded bg-surface px-1">AMA-1339-02.jpg</code> for the 400 ml). In the shop, picking that size then shows its photo.</li>
           <li>Drop all the photos below. Check the matches, then press Upload.</li>
         </ol>
         <a href="/admin/products/photos/missing" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">

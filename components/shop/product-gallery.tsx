@@ -4,15 +4,28 @@ import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { cx } from "@/components/ui";
 import { productImageUrl, sized } from "@/lib/images";
+import { useSelectedVariant } from "@/components/shop/selected-variant";
 
 /**
  * Product photos (products.image_urls): a large main image with previous/next controls, swipe
  * on touch screens, thumbnails, and a full-screen view. Falls back to the category photo.
+ * When the chosen option has its own photo (product_variants.image_url, e.g. the 400 ml bottle),
+ * the gallery shows it as soon as that option is picked.
  */
-export function ProductGallery({ images, category, name }: { images: string[]; category: string; name: string }) {
+export function ProductGallery({ images, category, name, variantImages = {} }:
+  { images: string[]; category: string; name: string; variantImages?: Record<string, string> }) {
   const fallback = productImageUrl(null, category);
-  const photos = images.length ? images : fallback ? [fallback] : [];
-  const [index, setIndex] = useState(0);
+  const own = [...new Set([...images, ...Object.values(variantImages)])];
+  const photos = own.length ? own : fallback ? [fallback] : [];
+  const { variantId } = useSelectedVariant();
+  const chosen = variantImages[variantId];
+  const [index, setIndex] = useState(() => Math.max(0, chosen ? photos.indexOf(chosen) : 0));
+  const shown = useRef(chosen);
+  useEffect(() => {
+    if (chosen === shown.current) return;
+    shown.current = chosen;
+    if (chosen) setIndex(Math.max(0, photos.indexOf(chosen)));
+  }, [chosen, photos]);
   const [zoom, setZoom] = useState(false);
   const touchX = useRef<number | null>(null);
   const many = photos.length > 1;

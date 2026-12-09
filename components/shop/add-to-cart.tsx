@@ -11,12 +11,12 @@ import type { Product, Stock } from "@/lib/catalog";
 import { variantLabel } from "@/lib/variant";
 import { toggleWishlist } from "@/app/(shop)/actions";
 import { safeAction } from "@/lib/safe-action";
+import { useSelectedVariant } from "@/components/shop/selected-variant";
 
 export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product: Product; stock: Record<string, Stock>; breaks?: Record<string, PriceBreak[]>; wishlisted: boolean }) {
   const router = useRouter();
   const { add, items } = useCart();
-  const firstInStock = product.variants.find((v) => stock[v.id]?.inStock) ?? product.variants[0];
-  const [variantId, setVariantId] = useState(firstInStock.id);
+  const { variantId, setVariantId } = useSelectedVariant();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [saved, setSaved] = useState(wishlisted);
@@ -39,7 +39,7 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
 
   function addToCart(buyNow: boolean) {
     add({ variantId: variant.id, slug: product.slug, name: product.name, variantName: product.variants.length > 1 ? variantLabel(variant) : null,
-      category: product.category.slug, brand: product.brand, image: product.image, price: variant.price }, qty);
+      category: product.category.slug, brand: product.brand, image: variant.image ?? product.image, price: variant.price }, qty);
     if (buyNow) {
       router.push("/checkout");
       return;
