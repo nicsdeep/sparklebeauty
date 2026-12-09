@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-10: Claude: 3 cards per row, 9 per page
+
+- PR: this PR, branch `claude/nine-per-page`.
+- Changed:
+  - `components/shop/product-card.tsx`: `ProductGrid` is always 3 columns and shows at most `CARDS_PER_PAGE` (9); its `columns` prop is removed. Card text, padding, heart and cart button are smaller below the `sm` breakpoint so 3 fit across a phone.
+  - Shop and category pages page by 9.
+  - Home New Arrivals and Popular Now show 9 (were 4).
+  - Product page You May Also Like: 9 in 3 columns (was 4 in 2/4).
+  - The loading skeleton matches.
+- Why: Nicholas: "i need three rows of cards in every page meaning maximum products to display per page is 9 e.g new arrivals etc".
+- Tested: typecheck and lint clean; checked live at 390 px and 1280 px after deploy.
+
 ## 2026-12-10: Claude: Email skeleton (queued, not sent)
 
 - PR: this PR, branch `claude/email-outbox`.

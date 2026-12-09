@@ -5,7 +5,7 @@ import { ArrowRight, BadgeCheck, ChevronRight, Sparkles, Star, Store, Truck } fr
 import { AddToCart } from "@/components/shop/add-to-cart";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { SelectedVariantProvider } from "@/components/shop/selected-variant";
-import { ProductMiniCard, commonSize } from "@/components/shop/product-card";
+import { CARDS_PER_PAGE, ProductMiniCard, commonSize } from "@/components/shop/product-card";
 import { ProductTabs, type ProductTab } from "@/components/shop/product-tabs";
 import { ReviewForm } from "@/components/shop/review-form";
 import { ShareButton } from "@/components/shop/share-button";
@@ -48,11 +48,11 @@ export default async function ProductPage({ params }: Params) {
   ]);
   // Same category first, topped up from the parent department (e.g. other hair) if needed.
   let related = sameCategory.filter((p) => p.id !== product.id);
-  if (related.length < 4 && product.category.parentSlug) {
+  if (related.length < CARDS_PER_PAGE && product.category.parentSlug) {
     const more = await listProducts({ category: product.category.parentSlug });
     related = [...related, ...more.filter((p) => p.id !== product.id && !related.some((r) => r.id === p.id))];
   }
-  related = related.slice(0, 4);
+  related = related.slice(0, CARDS_PER_PAGE);
   const [stock, quotes] = await Promise.all([
     getStock([...product.variants, ...related.flatMap((p) => p.variants)].map((v) => v.id)),
     // The viewer's price breaks per option (their wholesale/negotiated price, or 10+ units).
@@ -151,7 +151,7 @@ export default async function ProductPage({ params }: Params) {
               <Link href={`/shop?category=${product.category.slug}`} className="flex items-center gap-1 font-semibold text-brand-700">View All <ArrowRight className="size-4" /></Link>
             </div>
             {/* Compact cards, one row of four: beside the tabs on wide screens (same height), below them otherwise. */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {related.map((p) => <ProductMiniCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} />)}
             </div>
           </section>
