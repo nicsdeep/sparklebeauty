@@ -4,9 +4,19 @@ import { QuickAdd, WishlistHeart } from "@/components/shop/card-actions";
 import { kes } from "@/lib/format";
 import { productStock, type Product, type Stock } from "@/lib/catalog";
 
+/** The size when every option is the same size (e.g. "500 ml"), else null. */
+export function commonSize(product: Product) {
+  const sizes = new Set(product.variants.map((v) => v.size));
+  return sizes.size === 1 ? [...sizes][0] : null;
+}
+
+/** "Aifasi · 500 ml": the brand (or category), plus the size when every option is the same size. */
+export const brandAndSize = (product: Product) => [product.brand ?? product.category.name, commonSize(product)].filter(Boolean).join(" · ");
+
 /**
- * Product card (Nicholas, 2026-12-02): only the product's own photo, the heart, name, brand, price
- * and a small cart button. One card per product; with options at different prices it shows the
+ * Product card (Nicholas, 2026-12-02/09): only the product's own photo, the heart, name, brand and
+ * size, one short clue (the first key benefit, taken from the label) when there is one, price and a
+ * small cart button. One card per product; with options at different prices it shows the
  * lowest, and the cart button asks for the option first. The card opens the product.
  */
 export function ProductCard({ product, stock, wishlisted = false, priority = false }: {
@@ -34,7 +44,8 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
-        <p className="mt-0.5 truncate text-sm text-ink-muted">{product.brand ?? product.category.name}</p>
+        <p className="mt-0.5 truncate text-sm text-ink-muted">{brandAndSize(product)}</p>
+        {product.benefits[0] && <p className="mt-1 line-clamp-1 text-[13px] leading-snug text-ink">{product.benefits[0]}</p>}
         <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
           <div className="min-w-0">
             {!s.inStock && <p className="text-xs font-semibold text-rose-fg">Out of stock</p>}
@@ -80,7 +91,7 @@ export function ProductMiniCard({ product, stock, wishlisted = false }: { produc
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
       <div className="flex flex-1 flex-col p-3">
-        <span className="truncate text-[11px] font-bold uppercase tracking-wide text-ink-muted">{product.brand ?? product.category.name}</span>
+        <span className="truncate text-[11px] font-bold uppercase tracking-wide text-ink-muted">{brandAndSize(product)}</span>
         <h3 className="mt-0.5 line-clamp-2 min-h-[2.5em] text-sm font-semibold leading-snug">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, Check, ChevronRight, Sparkles, Star, Store, Truck } from "lucide-react";
+import { ArrowRight, BadgeCheck, ChevronRight, Sparkles, Star, Store, Truck } from "lucide-react";
 import { AddToCart } from "@/components/shop/add-to-cart";
 import { ProductGallery } from "@/components/shop/product-gallery";
-import { ProductMiniCard } from "@/components/shop/product-card";
+import { ProductMiniCard, commonSize } from "@/components/shop/product-card";
 import { ProductTabs, type ProductTab } from "@/components/shop/product-tabs";
 import { ReviewForm } from "@/components/shop/review-form";
 import { ShareButton } from "@/components/shop/share-button";
@@ -58,28 +58,11 @@ export default async function ProductPage({ params }: Params) {
   ]);
   const breaks = Object.fromEntries(quotes.map((q) => [q.variant_id, q.breaks]));
 
+  // Only sections we have real information for (Nicholas, 2026-12-09). The description and key
+  // benefits sit at the top of the page, so the tabs hold How to Use, Ingredients and Reviews.
   const tabs: ProductTab[] = [
-    {
-      id: "description",
-      label: "Description",
-      content: (
-        <div className="space-y-5 text-[16px] leading-relaxed text-ink-muted">
-          <p>{product.description ?? `${product.name} from ${product.brand ?? "Sparkle"}.`}</p>
-          {product.benefits.length > 0 && (
-            <ul className="space-y-2.5">
-              {product.benefits.map((b) => (
-                <li key={b} className="flex items-start gap-3 text-ink">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3.5" strokeWidth={3} /></span>
-                  {b}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ),
-    },
-    ...(product.how_to_use ? [{ id: "how-to-use", label: "How to Use", content: <p className="text-[16px] leading-relaxed text-ink-muted">{product.how_to_use}</p> }] : []),
-    ...(product.ingredients ? [{ id: "ingredients", label: "Ingredients", content: <p className="text-[16px] leading-relaxed text-ink-muted">{product.ingredients}</p> }] : []),
+    ...(product.how_to_use ? [{ id: "how-to-use", label: "How to Use", content: <p className="whitespace-pre-line text-[16px] leading-relaxed text-ink-muted">{product.how_to_use}</p> }] : []),
+    ...(product.ingredients ? [{ id: "ingredients", label: "Ingredients", content: <p className="whitespace-pre-line text-[16px] leading-relaxed text-ink-muted">{product.ingredients}</p> }] : []),
     {
       id: "reviews",
       label: product.review_count > 0 ? `Reviews (${product.review_count})` : "Reviews",
@@ -107,7 +90,7 @@ export default async function ProductPage({ params }: Params) {
 
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-brand-700">
-            {product.brand}{product.brand && " · "}<span className="text-ink-muted">{product.category.name}</span>
+            {product.brand}{product.brand && " · "}<span className="text-ink-muted">{[product.category.name, commonSize(product)].filter(Boolean).join(" · ")}</span>
           </p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{product.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
@@ -131,7 +114,7 @@ export default async function ProductPage({ params }: Params) {
 
           {product.benefits.length > 0 && (
             <ul className="mt-6 grid gap-3 sm:grid-cols-3">
-              {product.benefits.slice(0, 3).map((b) => (
+              {product.benefits.slice(0, 6).map((b) => (
                 <li key={b} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 text-[15px] font-semibold leading-snug">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><Sparkles className="size-5" aria-hidden /></span>
                   {b}
