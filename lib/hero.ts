@@ -27,7 +27,7 @@ export const DEFAULT_HERO: HeroBanner = {
   eyebrow: "Premium Beauty Products",
   title: "Look good, feel good,",
   title_accent: "be you.",
-  body: "Original wigs, braids and top beauty brands at Nairobi prices.",
+  body: "Wigs, braids and top beauty brands at Nairobi prices.",
   primary_label: "Shop Now",
   primary_href: "/shop",
   secondary_label: "Explore Categories",

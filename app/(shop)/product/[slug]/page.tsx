@@ -106,8 +106,6 @@ export default async function ProductPage({ params }: Params) {
             ) : (
               <span className="text-ink-muted">No reviews yet</span>
             )}
-            <span className="hidden h-5 w-px bg-line sm:block" aria-hidden />
-            <span className="flex items-center gap-1.5 text-ink"><BadgeCheck className="size-5 text-mint-fg" aria-hidden /> 100% Original Product</span>
           </div>
           {product.description && <p className="mt-4 text-[16px] leading-relaxed text-ink-muted">{product.description}</p>}
 

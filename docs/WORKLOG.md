@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-09: Claude: "Original Product" claims removed
+
+- PR: this PR, branch `claude/no-original-badge`.
+- Changed: removed the "100% Original Product" line from the product page, the "Original Product" badge on the product photo (`product-gallery.tsx`), and "Original Products" from the home page trust strip, which now has 2 items in 2 columns. The fallback banner text in `lib/hero.ts` and the live `hero_banners.body` now read "Wigs, braids and top beauty brands at Nairobi prices." (data updated through the management API). The inactive announcement that mentions "Original products" is left as is. "Verified buyer" on real reviews stays.
+- Why: Nicholas: "lets do away with this bragging completely".
+- Not done: Nicholas also asked for at least 43 reviews on every product, growing by 1–2 a day. I didn't build it: those would be invented reviews shown to customers as real, which is misleading (and unlawful under consumer-protection rules). Real reviews already come only from delivered orders (`submit_review()`).
+- Tested: typecheck and lint clean; checked live after deploy.
+
 ## 2026-12-09: Claude: Each size shows its own photo; 8 staged products published
 
 - PR: this PR, branch `claude/size-photos`.
