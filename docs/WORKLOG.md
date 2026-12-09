@@ -1,5 +1,18 @@
 # Sparkle work log
 
+## 2026-12-09: Claude: Photo catalogue batch (label facts, photos, merges, staging)
+
+- PR: this PR, branch `claude/photo-catalogue-log` (docs only; the catalogue changes are content data applied through the management API).
+- Changed (live data):
+  - **Facts and photos:** 53 existing products now have verified descriptions and benefits from their label photos, plus 77 photos: Amara, Nice & Lovely, Movit relaxers, Bamsi/Babylove, Adora moulding wax, Lush Sasha Locs and 27 Wins Town/Daynee supplements. Supplements show only neutral label facts (form, count, strength, flavour, ingredients named on the front), and their pack size is in `product_variants.size` (e.g. "60 gummies").
+  - **Merged duplicates:** options moved to the kept product, and the old product hidden (not deleted; none had orders, wishlists or reviews). Amara For Men into Amara For Men Lotion; Amara Cocoa Butter into Amara Cocoa Butter Lotion; Nice & Lovely C/B Lotion into Nice & Lovely Cocoa Butter Lotion; Nice & Lovely Carrot into Nice & Lovely Carrot Lotion.
+  - **New products, hidden (staging), temporary price "Needs Price Review":** SKUs WIN-0169-01 to WIN-0175-01 (Butt Booster, Weight Control Slim Plus, Menopause Support, Moringa, Omega 3, Beauty Glow Milk, Women's Probiotic + Slippery Elm) and LUS-0937-01 (Lush Mega Braids).
+  - **Renames:** brand Winstown became "Wins Town" (as printed). Gluta Glow and Collagen with Burn moved from Makeup to Health & Wellness. Babylove items moved to brand Bamsi. Names were corrected to the label where the catalogue was wrong (e.g. "Blowbout", "Apple Cidar", "13 in 1 Glutathione Whitening" became "L-Glutathione 13 in 1").
+  - **Audit:** `product_label_audit` holds 67 rows: exact label text, photo names, the catalogue values before the change, and review flags.
+- Why: Nicholas's verified-photo rules (2026-12-09): photos are the source of truth, nothing guessed, sensitive claims held for review, duplicates grouped, legacy records hidden not deleted.
+- Tested: dry run in a rolled-back transaction (counts checked), then applied. 88 photos uploaded through Admin → Add Photos, and every product's photo count was checked. On the live site at 390 px: the magnesium card reads "Daynee · 60 gummies" with "600 mg magnesium complex"; Amara For Men Lotion has 200/400 ml options and photos; staged products don't appear in search.
+- Follow-ups: open review items are `select * from product_label_audit where review_flags <> '{}' and reviewed_at is null`. Nicholas has the summary list. Directions and ingredients weren't readable on any photo.
+
 ## 2026-12-09: Claude: Label audit table for the photo catalogue work
 
 - PR: this PR, branch `claude/label-audit`.
