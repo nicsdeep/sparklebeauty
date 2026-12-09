@@ -188,7 +188,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261202120000`)
+## Database (as of migration `20261209120000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -244,6 +244,7 @@ Migrations, in order:
   - `lib/tax.ts` matches this rule to the cent.
 34. `20261201190000_place_order_client_ref.sql`: `place_order()` takes `p_client_ref`, a reference the checkout makes once and sends with every attempt. If this customer already has an order with that reference (`orders.client_ref`, unique since migration 20), it returns that order instead of placing a second one; another customer's reference is refused. The old five-argument call still works (the reference defaults to null).
 35. `20261202120000_popular_products.sql`: `popular_product_ids(p_limit, p_days)`, the shop's best sellers for the home page "Popular Now" section (below).
+36. `20261209120000_product_label_audit.sql`: the `product_label_audit` table, staff only (staff read and write, admins delete). For catalogue work from Sparkle's own product photos: one row per product, or per option, with the exact label text read from the photo (`label_text`, kept as printed), the photo file names (`source_photos`), and what still needs a person (`review_flags`: `price` for a temporary "Needs Price Review" price, `size`, `details`, `claims` for medical, whitening, weight-loss or condition claims held back from the shop, `match`, `duplicate`, `photo`; `review_note` says what to check). A row is open while it has flags and `reviewed_at` is null. Nothing in it is shown to shoppers.
 
 Tables in `public`, all with RLS on:
 - **People:**

@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-09: Claude: Label audit table for the photo catalogue work
+
+- PR: this PR, branch `claude/label-audit`.
+- Changed: migration `20261209120000_product_label_audit.sql` adds `product_label_audit` (staff only). It keeps the exact label text read from each product photo, the photo file names, and review flags (`price`, `size`, `details`, `claims`, `match`, `duplicate`, `photo`) with a note. `docs/PROJECT_STATE.md` lists it.
+- Why: Nicholas asked that the exact label text be preserved for audit while the shop shows cleaned wording, that temporary prices be marked "Needs Price Review", and that sensitive claims, unreadable sizes and uncertain matches be flagged instead of guessed.
+- Tested: ran the migration on the live database inside a transaction that ended with an exception; it succeeded and left no table behind.
+- Migration: apply after merge (management API, with its `schema_migrations` row).
+- Follow-ups: the catalogue update that fills it comes in the next entry.
+
 ## 2026-12-04: Codex: Shop category product previews
 
 - PR: this PR, branch `codex/category-menu-preview`. Draft PR #71 also edits this worklog; Nicholas previously authorized small handoff entries.
