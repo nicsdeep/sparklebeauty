@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-10: Claude: Email skeleton (queued, not sent)
+
+- PR: this PR, branch `claude/email-outbox`.
+- Changed: migration `20261210120000_email_outbox.sql`. The `email_outbox` table queues emails, and the review request now queues a "How was your Sparkle order SPK-…?" email (one per order) next to the in-site notification. Nothing sends yet (see PROJECT_STATE, migration 38).
+- Why: Nicholas: "we will configure email later, or we can have the skeleton in place". Queuing now means no request is lost before a provider is connected.
+- Tested: on the live database in a rolled-back transaction: delivered then completed queued exactly 1 email and 1 notification, with the right subject, greeting and link. The table didn't exist afterwards.
+- Migration: apply after merge.
+- Follow-ups: choose an email provider (e.g. Resend), save its key in the environment settings, and add the sender. Nicholas asked to bring back all hidden products; the 74 hidden ones are the old demo catalogue with made-up ratings, so that is put to him first.
+
 ## 2026-12-10: Claude: Real sales counts and review requests
 
 - PR: this PR, branch `claude/reviews-and-sales`.
