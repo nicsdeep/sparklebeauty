@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Brush, Droplets, Gem, Sparkles, SprayCan } from "lucide-react";
 import { SearchSuggest } from "@/components/search-suggest";
-import { ProductGrid } from "@/components/shop/product-card";
+import { CARDS_PER_PAGE, ProductGrid } from "@/components/shop/product-card";
 import { ActiveFilters, FilterButton, FilterPanel, MoreCategories, SortMenu, type ShopCategory } from "@/components/shop/shop-controls";
 import { Pagination } from "@/components/admin/list-controls";
 import { EmptyState, cx } from "@/components/ui";
@@ -56,7 +56,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const stock = await getStock(base.flatMap((p) => p.variants.map((v) => v.id)));
   const products = applyFilters(base, sp, stock);
   const facets = facetsOf(base, sp, stock);
-  const { page, size } = pageParams({ page: sp.page, size: "20" });
+  const { page } = pageParams({ page: sp.page });
+  const size = CARDS_PER_PAGE;
   const shown = products.slice((page - 1) * size, page * size);
 
   const tree: ShopCategory[] = categories.filter((c) => !c.parent_id)
@@ -113,7 +114,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
           <div className="mt-3">
             {shown.length ? (
-              <ProductGrid products={shown} stock={stock} wishlist={wishlist} columns={3} />
+              <ProductGrid products={shown} stock={stock} wishlist={wishlist} />
             ) : (
               <EmptyState title={sp.q ? `No products found for “${sp.q}”` : "No products match these filters"}>
                 Try another search or <Link href="/shop" className="font-semibold text-brand-700">clear the filters</Link>.

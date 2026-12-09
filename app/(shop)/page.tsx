@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
-import { ProductGrid } from "@/components/shop/product-card";
+import { CARDS_PER_PAGE, ProductGrid } from "@/components/shop/product-card";
 import { Hero } from "@/components/shop/hero";
 import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/catalog";
 import { CATEGORY_IMAGES, sized } from "@/lib/images";
@@ -20,7 +20,6 @@ const CATEGORIES = [
   { slug: "perfumes", name: "Perfumes" },
   { slug: "accessories", name: "Accessories" },
 ];
-const PER_SECTION = 4;
 const TRUST = [
   { Icon: Truck, text: "Fast Kenya Delivery" },
   { Icon: ShieldCheck, text: "Secure Checkout" },
@@ -55,14 +54,14 @@ export default async function HomePage() {
   const [hero, photos, newest, wishlist, { data: popularIds }] = await Promise.all([
     getHeroBanner(),
     categoryPhotos(),
-    listProducts({ sort: "newest", withPhoto: true, limit: PER_SECTION }),
+    listProducts({ sort: "newest", withPhoto: true, limit: CARDS_PER_PAGE }),
     getWishlistIds(),
     supabase.rpc("popular_product_ids", { p_limit: 24 }),
   ]);
   // Best sellers with their own photo, in sales order, not repeating New Arrivals.
   const ids = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id));
   const ranked = ids.length ? await listProducts({ ids, withPhoto: true }) : [];
-  const popular = ids.map((id) => ranked.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, PER_SECTION);
+  const popular = ids.map((id) => ranked.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, CARDS_PER_PAGE);
   const stock = await getStock([...newest, ...popular].flatMap((p) => p.variants.map((v) => v.id)));
 
   return (

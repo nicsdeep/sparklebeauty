@@ -40,17 +40,17 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
         </Link>
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
-      <div className="flex flex-1 flex-col p-3 sm:p-3.5">
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">
+      <div className="flex flex-1 flex-col p-2 sm:p-3.5">
+        <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug sm:text-[15px]">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
-        <p className="mt-0.5 truncate text-sm text-ink-muted">{brandAndSize(product)}</p>
-        {product.benefits[0] && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink">{product.benefits[0]}</p>}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
+        <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{brandAndSize(product)}</p>
+        {product.benefits[0] && <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-ink sm:text-[13px]">{product.benefits[0]}</p>}
+        <div className="mt-auto flex items-end justify-between gap-1 pt-2 sm:gap-2 sm:pt-2.5">
           <div className="min-w-0">
             {!s.inStock && <p className="text-xs font-semibold text-rose-fg">Out of stock</p>}
             <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-              <span className="whitespace-nowrap text-base font-bold text-brand-600 sm:text-lg">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
+              <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-lg">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
               {cheapest.compare_at && <span className="whitespace-nowrap text-xs text-ink-muted line-through sm:text-sm">{kes(cheapest.compare_at)}</span>}
             </p>
           </div>
@@ -61,17 +61,21 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
   );
 }
 
-export function ProductGrid({ products, stock, wishlist = [], columns = 4 }: {
+/**
+ * Product cards three to a row on every screen, and at most three rows (9 products) per page or
+ * section (Nicholas, 2026-12-10).
+ */
+export const CARDS_PER_PAGE = 9;
+
+export function ProductGrid({ products, stock, wishlist = [] }: {
   products: Product[];
   stock: Record<string, Stock>;
   wishlist?: string[];
-  columns?: 3 | 4 | 6;
 }) {
-  const cols = { 3: "grid-cols-2 md:grid-cols-3 xl:grid-cols-4", 4: "grid-cols-2 md:grid-cols-3 lg:grid-cols-4", 6: "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" }[columns];
   return (
-    <div className={`grid gap-3 sm:gap-4 ${cols}`}>
-      {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} priority={i < 4} />
+    <div className="grid grid-cols-3 gap-2 sm:gap-4">
+      {products.slice(0, CARDS_PER_PAGE).map((p, i) => (
+        <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} priority={i < 3} />
       ))}
     </div>
   );
@@ -90,13 +94,13 @@ export function ProductMiniCard({ product, stock, wishlisted = false }: { produc
         </Link>
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
-      <div className="flex flex-1 flex-col p-3">
-        <span className="truncate text-[11px] font-bold uppercase tracking-wide text-ink-muted">{brandAndSize(product)}</span>
-        <h3 className="mt-0.5 line-clamp-2 min-h-[2.5em] text-sm font-semibold leading-snug">
+      <div className="flex flex-1 flex-col p-2 sm:p-3">
+        <span className="truncate text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-ink-muted">{brandAndSize(product)}</span>
+        <h3 className="mt-0.5 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug sm:text-sm">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
         <div className="mt-auto flex items-center justify-between gap-1.5 pt-2">
-          <span className="whitespace-nowrap text-sm font-bold text-brand-600">{new Set(product.variants.map((v) => v.price)).size > 1 && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
+          <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-sm">{new Set(product.variants.map((v) => v.price)).size > 1 && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
           <div className="relative z-10"><QuickAdd product={product} stock={own} /></div>
         </div>
       </div>
