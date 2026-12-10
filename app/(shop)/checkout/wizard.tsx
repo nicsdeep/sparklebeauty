@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import {
-  ArrowLeft, ArrowRight, Banknote, Check, CheckCircle2, CircleCheck, CreditCard, FileText, Mail, Minus, Phone, Plus, ShieldCheck,
+  Banknote, Check, CheckCircle2, CircleCheck, CreditCard, FileText, Mail, Minus, Phone, Plus, ShieldCheck,
   ShoppingCart, Smartphone, Store, Trash2, Truck, User, Wallet, type LucideIcon,
 } from "lucide-react";
 import { ProductImage } from "@/components/shop/product-image";
@@ -192,7 +192,7 @@ function StepCard({ title, subtitle, Icon, children, footer }: { title: string; 
 }
 
 const BackButton = ({ onClick, label = "Back" }: { onClick: () => void; label?: string }) => (
-  <button type="button" onClick={onClick} className="inline-flex items-center gap-2 text-[16px] font-semibold text-[#111827] hover:underline"><ArrowLeft className="size-5" /> {label}</button>
+  <button type="button" onClick={onClick} className="inline-flex items-center gap-2 text-[16px] font-semibold text-[#111827] hover:underline">{label}</button>
 );
 
 /** Primary step action: Sparkle pink, rounded. */
@@ -206,7 +206,7 @@ function CartStep({ onBack, onNext }: { onBack: () => void; onNext: () => void }
   const { items, priceOf, setQuantity, remove, count } = useCart();
   return (
     <StepCard Icon={ShoppingCart} title="Review your cart" subtitle={`Your selected items (${count})`}
-      footer={<><BackButton onClick={onBack} label="Back to Cart" /><NextButton onClick={onNext}>Next: Your Details <ArrowRight className="size-5" /></NextButton></>}>
+      footer={<><BackButton onClick={onBack} label="Back to Cart" /><NextButton onClick={onNext}>Next: Your Details</NextButton></>}>
       <ul className="space-y-3">
         {items.map((i) => {
           const p = priceOf(i);
@@ -274,7 +274,7 @@ function DetailsStep({ initial, onBack, onNext }: {
   return (
     <form onSubmit={submit}>
       <StepCard Icon={User} title="Your details" subtitle="Tell us how to reach you for your order."
-        footer={<><BackButton onClick={onBack} /><NextButton disabled={!valid}>Next: Delivery <ArrowRight className="size-5" /></NextButton></>}>
+        footer={<><BackButton onClick={onBack} /><NextButton disabled={!valid}>Next: Delivery</NextButton></>}>
         <Field label="Full name"><IconInput Icon={User} value={c.full_name} onChange={(v) => setC({ ...c, full_name: v })} required autoComplete="name" /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Phone number" hint="For delivery updates and M-Pesa"><IconInput Icon={Phone} value={c.phone} onChange={(v) => setC({ ...c, phone: v })} required inputMode="tel" autoComplete="tel" /></Field>
@@ -300,7 +300,7 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (valid) onNext(d); }}>
       <StepCard Icon={Truck} title="Delivery" subtitle="Choose how you'd like to receive your order."
-        footer={<><BackButton onClick={onBack} /><NextButton disabled={!valid}>Next: Payment <ArrowRight className="size-5" /></NextButton></>}>
+        footer={<><BackButton onClick={onBack} /><NextButton disabled={!valid}>Next: Payment</NextButton></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           {([
             { id: "delivery", Icon: Truck, title: "Home delivery", text: deliverySummary(store) },

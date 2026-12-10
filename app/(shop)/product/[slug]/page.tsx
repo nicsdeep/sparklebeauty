@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, ChevronRight, Sparkles, Star, Store, Truck } from "lucide-react";
+import { BadgeCheck, Sparkles, Star, Store, Truck } from "lucide-react";
 import { AddToCart } from "@/components/shop/add-to-cart";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { SelectedVariantProvider } from "@/components/shop/selected-variant";
@@ -9,6 +9,7 @@ import { CARDS_PER_PAGE, ProductMiniCard, commonSize } from "@/components/shop/p
 import { ProductTabs, type ProductTab } from "@/components/shop/product-tabs";
 import { ReviewForm } from "@/components/shop/review-form";
 import { ShareButton } from "@/components/shop/share-button";
+import { ViewAll } from "@/components/shop/view-all";
 import { getProduct, getReviews, getStock, getWishlistIds, listProducts, reviewEligibility, soldLabel, type Review } from "@/lib/catalog";
 import { getUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
@@ -75,13 +76,13 @@ export default async function ProductPage({ params }: Params) {
   return (
     <div className="space-y-10 lg:space-y-14">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav className="flex flex-wrap items-center gap-1 text-sm text-ink-muted" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-brand-700">Home</Link><ChevronRight className="size-3.5" aria-hidden />
-          <Link href="/shop" className="hover:text-brand-700">Shop</Link><ChevronRight className="size-3.5" aria-hidden />
+        <nav className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted" aria-label="Breadcrumb">
+          <Link href="/" className="hover:text-brand-700">Home</Link><span aria-hidden>/</span>
+          <Link href="/shop" className="hover:text-brand-700">Shop</Link><span aria-hidden>/</span>
           {product.category.parentSlug && (
-            <><Link href={`/shop?category=${product.category.parentSlug}`} className="capitalize hover:text-brand-700">{product.category.parentSlug}</Link><ChevronRight className="size-3.5" aria-hidden /></>
+            <><Link href={`/shop?category=${product.category.parentSlug}`} className="capitalize hover:text-brand-700">{product.category.parentSlug}</Link><span aria-hidden>/</span></>
           )}
-          <Link href={`/shop?category=${product.category.slug}`} className="hover:text-brand-700">{product.category.name}</Link><ChevronRight className="size-3.5" aria-hidden />
+          <Link href={`/shop?category=${product.category.slug}`} className="hover:text-brand-700">{product.category.name}</Link><span aria-hidden>/</span>
           <span className="font-medium text-ink" aria-current="page">{product.name}</span>
         </nav>
         <ShareButton title={product.name} />
@@ -148,7 +149,7 @@ export default async function ProductPage({ params }: Params) {
           <section aria-labelledby="related-title">
             <div className="mb-4 flex items-end justify-between">
               <h2 id="related-title" className="text-2xl font-bold tracking-tight">You May Also Like</h2>
-              <Link href={`/shop?category=${product.category.slug}`} className="flex items-center gap-1 font-semibold text-brand-700">View All <ArrowRight className="size-4" /></Link>
+              <ViewAll href={`/shop?category=${product.category.slug}`} label={`All ${product.category.name.toLowerCase()}`} />
             </div>
             {/* Compact cards, one row of four: beside the tabs on wide screens (same height), below them otherwise. */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">

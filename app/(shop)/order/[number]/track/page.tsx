@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, CalendarDays, Check, CircleCheck, Clock, FileText, Headphones, Info, MapPin, Package, ShoppingBag, Store, Truck, X } from "lucide-react";
+import { CalendarDays, Check, CircleCheck, Clock, FileText, Headphones, Info, MapPin, Package, ShoppingBag, Store, Truck, X } from "lucide-react";
 import { LiveOrder } from "@/components/shop/live-order";
 import { OrderTimeline } from "@/components/order-timeline";
 import { ProductImage } from "@/components/shop/product-image";
@@ -69,7 +69,7 @@ export default async function TrackOrderPage({ params }: Params) {
   return (
     <div className="mx-auto max-w-7xl">
       <LiveOrder orderId={order.id} />
-      <Link href={`/order/${order.order_number}`} className="inline-flex items-center gap-2 text-[15px] font-medium text-[#111827] hover:underline"><ArrowLeft className="size-5" /> Back</Link>
+      <Link href={`/order/${order.order_number}`} className="inline-flex items-center gap-2 text-[15px] font-medium text-[#111827] hover:underline">Back</Link>
       <h1 className="mt-3 text-[30px] font-extrabold tracking-tight sm:text-[36px]" style={{ color: NAVY }}>Track Order</h1>
       <p className="mt-1 text-[16px] text-[#4B5563]">Follow your order in real time.</p>
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Truck } from "lucide-react";
+import { ShieldCheck, Truck } from "lucide-react";
 import { CARDS_PER_PAGE, ProductGrid } from "@/components/shop/product-card";
 import { Hero } from "@/components/shop/hero";
+import { ViewAll } from "@/components/shop/view-all";
 import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/catalog";
 import { CATEGORY_IMAGES, sized } from "@/lib/images";
 import { getHeroBanner } from "@/lib/hero";
@@ -9,8 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 
 // Home page (Nicholas's mobile designs, 2026-12-02): Hero → Shop by Category → New Arrivals →
 // Popular Now → a small trust strip; the footer follows from the layout.
-// Product sections show only products with their own photo (no stand-in pictures), 4 each, and hide
-// when there are none. Contact, payment and delivery details live in the footer only.
+// Product sections show only products with their own photo, 9 each (3 rows), and hide when there are
+// none. Each "View all" opens the shop with the same order, own-photo products first. Contact, payment and delivery details live in the footer only.
 
 const CATEGORIES = [
   { slug: "wigs", name: "Wigs" },
@@ -25,14 +26,14 @@ const TRUST = [
   { Icon: ShieldCheck, text: "Secure Checkout" },
 ];
 
-function SectionHeader({ id, title, href }: { id: string; title: string; href: string }) {
+function SectionHeader({ id, title, href, label }: { id: string; title: string; href: string; label: string }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-3">
       <div>
         <h2 id={id} className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
         <span className="mt-2 block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
       </div>
-      <Link href={href} className="flex shrink-0 items-center gap-1 font-semibold text-brand-700">View All <ArrowRight className="size-4" /></Link>
+      <ViewAll href={href} label={label} />
     </div>
   );
 }
@@ -69,7 +70,7 @@ export default async function HomePage() {
       <Hero banner={hero} />
 
       <section aria-labelledby="cat-title">
-        <SectionHeader id="cat-title" title="Shop by Category" href="/shop" />
+        <SectionHeader id="cat-title" title="Shop by Category" href="/shop" label="All categories" />
         <div className="grid grid-cols-3 gap-3 xl:grid-cols-4">
           {CATEGORIES.map((c) => {
             const photo = photos[c.slug] ?? CATEGORY_IMAGES[c.slug];
@@ -80,10 +81,7 @@ export default async function HomePage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={sized(photo, 320, 320)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
-                <div className="flex items-center justify-between gap-0.5 bg-brand-50/60 px-1.5 py-2.5 min-[380px]:px-2 sm:px-3">
-                  <span className="truncate text-xs font-semibold tracking-tight min-[380px]:text-[13px] sm:text-base">{c.name}</span>
-                  <ArrowRight className="size-3.5 shrink-0 text-brand-600 sm:size-4" aria-hidden />
-                </div>
+                <p className="truncate bg-brand-50/60 px-1.5 py-2.5 text-center text-xs font-semibold tracking-tight min-[380px]:text-[13px] sm:text-base">{c.name}</p>
               </Link>
             );
           })}
@@ -92,14 +90,14 @@ export default async function HomePage() {
 
       {newest.length > 0 && (
         <section aria-labelledby="new-title">
-          <SectionHeader id="new-title" title="New Arrivals" href="/shop?sort=newest" />
+          <SectionHeader id="new-title" title="New Arrivals" href="/shop?sort=newest" label="All new arrivals" />
           <ProductGrid products={newest} stock={stock} wishlist={wishlist} />
         </section>
       )}
 
       {popular.length > 0 && (
         <section aria-labelledby="popular-title">
-          <SectionHeader id="popular-title" title="Popular Now" href="/shop" />
+          <SectionHeader id="popular-title" title="Popular Now" href="/shop?sort=bestselling" label="All best sellers" />
           <ProductGrid products={popular} stock={stock} wishlist={wishlist} />
         </section>
       )}

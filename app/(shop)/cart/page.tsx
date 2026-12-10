@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowLeft, ArrowRight, CircleCheck, FileText, Headphones, Lock, Minus, Plus, ShieldCheck, ShoppingCart, Tag, Trash2, Truck } from "lucide-react";
+import { CircleCheck, FileText, Headphones, Lock, Minus, Plus, ShieldCheck, ShoppingCart, Tag, Trash2, Truck } from "lucide-react";
 import { ProductImage } from "@/components/shop/product-image";
 import { SavingsNudge } from "@/components/shop/savings-nudge";
 import { ButtonLink, EmptyState, cx } from "@/components/ui";
@@ -75,7 +75,7 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <Link href="/shop" className="inline-flex items-center gap-2 text-[15px] font-medium text-[#111827] hover:underline"><ArrowLeft className="size-5" /> Continue Shopping</Link>
+      <Link href="/shop" className="inline-flex items-center gap-2 text-[15px] font-medium text-[#111827] hover:underline">Continue Shopping</Link>
       <div className="mt-4 flex items-center gap-3">
         <ShoppingCart className="size-9 shrink-0" style={{ color: PINK }} strokeWidth={2.25} />
         <h1 className="text-[30px] font-extrabold tracking-tight sm:text-[36px]" style={{ color: NAVY }}>Your Cart <span className="text-[20px] font-medium text-[#374151] sm:text-[24px]">({count} item{count === 1 ? "" : "s"})</span></h1>
@@ -167,9 +167,9 @@ export default function CartPage() {
           {store.vat_registered && vat.tax > 0 && <p className={cx("-mt-2 text-right text-sm text-[#6B7280] tabular-nums", pricing && "opacity-60")}>Includes VAT (16%): {kes(vat.tax)}</p>}
           <SavingsNudge value={nudges} />
           <ButtonLink href="/checkout" size="lg" className={cx("h-14 w-full gap-3 text-[17px]", problems.length > 0 && "pointer-events-none opacity-50")} aria-disabled={problems.length > 0}>
-            <Lock className="size-5" /> Proceed to Checkout <ArrowRight className="size-5" />
+            <Lock className="size-5" /> Proceed to Checkout
           </ButtonLink>
-          <Link href="/shop" className="flex items-center justify-center gap-2 text-[16px] font-semibold" style={{ color: PINK }}><ArrowLeft className="size-4" /> Back to Shopping</Link>
+          <Link href="/shop" className="flex items-center justify-center gap-2 text-[16px] font-semibold" style={{ color: PINK }}>Back to Shopping</Link>
         </aside>
       </div>
     </div>

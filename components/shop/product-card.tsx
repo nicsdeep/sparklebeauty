@@ -36,7 +36,7 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line/80 bg-white shadow-[0_2px_10px_-4px_rgba(31,26,29,0.08)] transition hover:shadow-[0_10px_28px_-12px_rgba(31,26,29,0.18)]">
       <div className="relative">
         <Link href={href} aria-label={product.name} tabIndex={-1}>
-          <ProductImage category={product.category.slug} name={product.name} image={product.image} className="rounded-none" priority={priority} ownPhotoOnly />
+          <ProductImage category={product.category.slug} name={product.name} image={product.image} className="rounded-none" priority={priority} markSample />
         </Link>
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
@@ -90,7 +90,7 @@ export function ProductMiniCard({ product, stock, wishlisted = false }: { produc
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:shadow-[0_10px_28px_-12px_rgba(31,26,29,0.18)]">
       <div className="relative">
         <Link href={href} aria-label={product.name} tabIndex={-1}>
-          <ProductImage category={product.category.slug} name={product.name} image={product.image} size="sm" className="rounded-none" ownPhotoOnly />
+          <ProductImage category={product.category.slug} name={product.name} image={product.image} size="sm" className="rounded-none" markSample />
         </Link>
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>

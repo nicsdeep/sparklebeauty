@@ -54,7 +54,10 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     base = allProducts.filter((product) => rank.has(product.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
   }
   const stock = await getStock(base.flatMap((p) => p.variants.map((v) => v.id)));
-  const products = applyFilters(base, sp, stock);
+  // Products with their own photo come first (a stable sort keeps each sort's order within both
+  // groups), so "View all" from a home section opens with the same products the section showed.
+  const filtered = applyFilters(base, sp, stock);
+  const products = sp.sort?.startsWith("price-") ? filtered : [...filtered].sort((a, b) => Number(!a.image) - Number(!b.image));
   const facets = facetsOf(base, sp, stock);
   const { page } = pageParams({ page: sp.page });
   const size = CARDS_PER_PAGE;
@@ -64,7 +67,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     .map((c) => ({ slug: c.slug, name: TILE[c.slug]?.label ?? c.name, children: categories.filter((ch) => ch.parent_id === c.id).map((ch) => ({ slug: ch.slug, name: ch.name })) }));
   const categoryNames = Object.fromEntries(categories.map((c) => [c.slug, TILE[c.slug]?.label ?? c.name]));
   const current = categories.find((c) => c.slug === sp.category);
-  const title = current ? categoryNames[current.slug] : sp.offers === "1" ? "Offers & Deals" : sp.sort === "bestselling" ? "Best Sellers" : "All Products";
+  const title = current ? categoryNames[current.slug] : sp.offers === "1" ? "Offers & Deals" : sp.sort === "bestselling" ? "Best Sellers" : sp.sort === "newest" ? "New Arrivals" : "All Products";
   // The first few top categories, plus the open one if it is further down the list; the rest are under "More".
   const activeTop = tree.find((c) => sp.category === c.slug || c.children.some((ch) => ch.slug === sp.category));
   const quick = tree.slice(0, QUICK);
