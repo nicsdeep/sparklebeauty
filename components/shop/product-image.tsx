@@ -21,20 +21,20 @@ const ICONS: Record<string, LucideIcon> = {
 const WIDTH = { sm: 240, md: 480, lg: 900 };
 
 /**
- * Product photo (products.image_urls), falling back to a category photo, and finally to a
- * branded icon tile if neither exists. `ownPhotoOnly` (product cards) skips the category photo, so
- * a grid never shows the same stock picture on every product that has no photo yet.
+ * Product photo (products.image_urls), falling back to the category's licensed Unsplash photo, and
+ * finally to a branded icon tile. `markSample` (product cards) tags the category photo "Sample photo",
+ * so a shopper never takes a stock picture for the product itself.
  */
-export function ProductImage({ category, name, image, size = "md", priority = false, ownPhotoOnly = false, className }: {
+export function ProductImage({ category, name, image, size = "md", priority = false, markSample = false, className }: {
   category: string;
   name: string;
   image?: string | null;
   size?: "sm" | "md" | "lg";
   priority?: boolean;
-  ownPhotoOnly?: boolean;
+  markSample?: boolean;
   className?: string;
 }) {
-  const url = ownPhotoOnly ? image ?? null : productImageUrl(image, category);
+  const url = productImageUrl(image, category);
   if (url) {
     const w = WIDTH[size];
     return (
@@ -49,6 +49,9 @@ export function ProductImage({ category, name, image, size = "md", priority = fa
           decoding="async"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
+        {markSample && !image && (
+          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold text-ink-muted sm:text-[11px]">Sample photo</span>
+        )}
       </div>
     );
   }

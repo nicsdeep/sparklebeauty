@@ -163,7 +163,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
                         <ul className="space-y-0.5">{previewProducts.map((product) => <li key={product.id}><Link href={`/product/${product.slug}`} onClick={() => setShopOpen(false)} className="block truncate rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">{product.name}</Link></li>)}</ul>
                       ) : <p className="py-2 text-sm text-ink-muted">No products found in this category yet.</p>}
                     </div>
-                    <Link href={`/shop?category=${previewCategory.slug}`} onClick={() => setShopOpen(false)} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">View all {previewCategory.label} →</Link>
+                    <Link href={`/shop?category=${previewCategory.slug}`} onClick={() => setShopOpen(false)} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">View all {previewCategory.label}</Link>
                   </> : <><h3 className="text-sm font-bold text-ink">Find your favourites</h3><p className="mt-2 text-sm text-ink-muted">Hover over or focus a category to discover products.</p></>}
                 </section>
               </div>

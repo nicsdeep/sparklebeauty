@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { PolicyPage, POLICY_PAGES } from "@/components/shop/policy-page";
 
 export const metadata: Metadata = { title: "Policies & Help" };
@@ -13,7 +12,7 @@ export default function PoliciesPage() {
         {[...POLICY_PAGES, { href: "/contact", label: "Contact Us" }].map((p) => (
           <li key={p.href} className="!mt-0">
             <Link href={p.href} className="flex items-center justify-between px-4 py-3.5 !font-semibold !text-ink hover:!no-underline hover:bg-surface">
-              {p.label}<ChevronRight className="size-5 text-ink-muted" aria-hidden />
+              {p.label}
             </Link>
           </li>
         ))}

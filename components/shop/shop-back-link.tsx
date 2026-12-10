@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 
 // Storefront Back navigation: Back returns to the shop page the customer came from (browser
 // history, so filters and scroll come back). Someone who opened the page directly goes home.
@@ -37,7 +36,7 @@ export function ShopBackLink() {
   return (
     <Link href="/" onClick={(e) => { if (hasPrev) { e.preventDefault(); router.back(); } }}
       className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
-      <ArrowLeft className="size-4" aria-hidden /> {hasPrev ? "Back" : "Back to shop"}
+      {hasPrev ? "Back" : "Back to shop"}
     </Link>
   );
 }

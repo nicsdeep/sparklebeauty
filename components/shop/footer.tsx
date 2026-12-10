@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, ChevronRight, Clock, MapPin } from "lucide-react";
+import { Banknote, Clock, MapPin } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { mainWhatsapp, whatsappHref, type StoreSettings } from "@/lib/store-types";
 import { SocialIcon, WhatsAppLogo, type Social } from "@/components/shop/social-icons";
@@ -112,7 +112,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
             <ul className="mt-2">
               {QUICK_LINKS.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="flex items-center justify-between py-2 text-lg text-white/90">{l.label}<ChevronRight className="size-5 text-white/80" aria-hidden /></Link>
+                  <Link href={l.href} className="flex items-center justify-between py-2 text-lg text-white/90">{l.label}</Link>
                 </li>
               ))}
             </ul>

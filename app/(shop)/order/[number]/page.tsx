@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
-  ArrowLeft, Bell, CalendarDays, Check, CreditCard, Download, Headphones, Heart, LayoutGrid, LogOut, MapPin, Printer,
+  Bell, CalendarDays, Check, CreditCard, Download, Headphones, Heart, LayoutGrid, LogOut, MapPin, Printer,
   Settings, ShoppingBag, Star, Truck, X,
 } from "lucide-react";
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
@@ -91,7 +91,7 @@ export default async function OrderPage({ params }: Params) {
       </aside>
 
       <div className="min-w-0">
-        <Link href="/account#orders" className="inline-flex items-center gap-2 text-[15px] font-medium text-[#111827] hover:underline"><ArrowLeft className="size-5" /> Back to Orders</Link>
+        <Link href="/account#orders" className="inline-flex items-center gap-2 text-[15px] font-medium text-[#111827] hover:underline">Back to Orders</Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-[30px] font-extrabold tracking-tight sm:text-[36px]" style={{ color: NAVY }}>Order Details</h1>

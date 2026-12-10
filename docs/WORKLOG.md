@@ -1,5 +1,16 @@
 # Sparkle work log
 
+## 2026-12-10: Claude: View all pages, sample photos, no arrows
+
+- PR: this PR, branch `claude/view-all-photos`.
+- Changed:
+  - Home "View all" links go to the matching shop list: New Arrivals to `/shop?sort=newest` (titled "New Arrivals"), Popular Now to `/shop?sort=bestselling` (was `/shop`). The shop lists products with their own photo first (stable, so each sort's order holds; not for price sorts), so the list opens with the products the section showed.
+  - Product cards no longer show a blank icon when a product has no photo: they show the category's licensed Unsplash photo with a small "Sample photo" tag (`ProductImage` `markSample`, replacing `ownPhotoOnly`). The product page gallery says "Sample photo · product photo coming soon".
+  - Arrows removed from links and buttons: "View all" is a pill button (`components/shop/view-all.tsx`), category tiles show just the name, breadcrumbs use "/", and the hero, cart, checkout, order, track, footer, policies, header menu and back links lost their arrow and chevron icons. Gallery previous/next and admin pager chevrons stay (they are controls, not directions).
+- Why: Nicholas: "Ensure when you click view all you see all products shown there well … all the product photos that are not there are well filled … Avoid the use of Arrow to show where but use better tool".
+- Not done: per-product Unsplash photos. There is no Unsplash API key in the environment, and this session can't reach Unsplash, so only the category photos already in `lib/images.ts` are used. 1,643 active products have no photo of their own.
+- Tested: typecheck and lint clean; checked live at 390 px and 1280 px after deploy.
+
 ## 2026-12-10: Claude: 3 cards per row, 9 per page
 
 - PR: this PR, branch `claude/nine-per-page`.

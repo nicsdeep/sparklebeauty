@@ -1,4 +1,4 @@
-import { ArrowRight, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ButtonLink } from "@/components/ui";
 import type { HeroBanner } from "@/lib/hero";
@@ -43,7 +43,7 @@ export function Hero({ banner }: { banner: HeroBanner }) {
         </h1>
         {banner.body && <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-muted">{banner.body}</p>}
         <div className="mt-7 flex flex-wrap gap-3">
-          <ButtonLink href={banner.primary_href} size="lg">{banner.primary_label} <ArrowRight className="size-5" /></ButtonLink>
+          <ButtonLink href={banner.primary_href} size="lg">{banner.primary_label}</ButtonLink>
           {banner.secondary_label && banner.secondary_href && (
             <ButtonLink href={banner.secondary_href} variant="secondary" size="lg">{banner.secondary_label}</ButtonLink>
           )}

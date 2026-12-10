@@ -60,6 +60,9 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={sized(current, 900, 900)} srcSet={`${sized(current, 900, 900)} 1x, ${sized(current, 1600, 1600)} 2x`}
           alt={many ? `${name}, photo ${index + 1} of ${photos.length}` : name} className="h-full w-full object-cover" />
+        {!own.length && (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink-muted shadow-sm">Sample photo · product photo coming soon</span>
+        )}
         {many && (
           <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous photo"
