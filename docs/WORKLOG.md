@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-10: Claude: Same order for New Arrivals on Home and Shop
+
+- PR: this PR, branch `claude/newest-tiebreak`.
+- Changed: `listProducts` newest sort breaks created_at ties on id, as the database query does, so "View all" opens with Home's New Arrivals in the same order. The live check after #112 found the same 9 products, but products added in one batch came out in a different order.
+- Tested: typecheck and lint clean; compared both lists live after deploy.
+
 ## 2026-12-10: Claude: View all pages, sample photos, no arrows
 
 - PR: this PR, branch `claude/view-all-photos`.
