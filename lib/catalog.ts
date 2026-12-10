@@ -147,7 +147,8 @@ export async function listProducts(filters: ProductFilters = {}): Promise<Produc
   if (filters.offers) products = products.filter((p) => p.variants.some((v) => v.compare_at));
   if (filters.sort === "price-asc") products.sort((a, b) => a.variants[0].price - b.variants[0].price);
   if (filters.sort === "price-desc") products.sort((a, b) => b.variants[0].price - a.variants[0].price);
-  if (filters.sort === "newest") products.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  // Ties (products added in one batch) break on id, as the database query does, so Home and Shop agree.
+  if (filters.sort === "newest") products.sort((a, b) => b.created_at.localeCompare(a.created_at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   if (filters.sort === "rating") products.sort((a, b) => b.rating - a.rating);
   return filters.limit ? products.slice(0, filters.limit) : products;
 }
