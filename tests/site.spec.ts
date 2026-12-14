@@ -1,0 +1,88 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Smoke tests of the live site (BASE_URL, default production). Read-only: no orders are placed.
+
+const WIDTHS = [320, 390, 768, 1280];
+const PRODUCT = "/product/amara-baobab-lotion-ama-1339"; // two sizes, each with its own photo
+
+async function noSidewaysScroll(page: Page) {
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(extra, "page is wider than the screen").toBeLessThanOrEqual(0);
+}
+
+for (const width of WIDTHS) {
+  test(`no sideways scrolling at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["/", "/shop", "/shop?category=skincare", PRODUCT, "/cart", "/policies"]) {
+      await page.goto(path);
+      await noSidewaysScroll(page);
+    }
+  });
+}
+
+test("home New Arrivals: at most 9 cards, and View all opens the same products first", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator('section[aria-labelledby="new-title"]');
+  const titles = await section.locator("article h3").allTextContents();
+  expect(titles.length).toBeGreaterThan(0);
+  expect(titles.length).toBeLessThanOrEqual(9);
+  await section.getByRole("link", { name: "All new arrivals" }).click();
+  await expect(page).toHaveURL(/\/shop\?sort=newest/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("New Arrivals");
+  expect(await page.locator("article h3").allTextContents()).toEqual(titles);
+});
+
+test("shop shows 9 products per page, and Back from a product returns to the same page", async ({ page }) => {
+  await page.goto("/shop?page=2");
+  const cards = page.locator("article");
+  await expect(cards).toHaveCount(9);
+  const first = await cards.first().locator("h3").textContent();
+  await cards.first().locator("h3 a").click();
+  await expect(page).toHaveURL(/\/product\//);
+  await page.goBack();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.locator("article").first().locator("h3")).toHaveText(first ?? "");
+});
+
+test("choosing a size shows that size's photo", async ({ page }) => {
+  await page.goto(PRODUCT);
+  const main = page.locator('img[alt^="Amara Baobab Lotion"]').first();
+  await page.getByRole("button", { name: /^200 ml/ }).click();
+  const small = await main.getAttribute("src");
+  await page.getByRole("button", { name: /^400 ml/ }).click();
+  await expect(main).not.toHaveAttribute("src", small ?? "");
+});
+
+test("add to cart, then the cart leads to checkout", async ({ page }) => {
+  await page.goto(PRODUCT);
+  await page.getByRole("button", { name: "Add to Cart" }).click();
+  await expect(page.getByRole("button", { name: "Added to Cart" })).toBeVisible();
+  await page.goto("/cart");
+  await expect(page.getByText("Amara Baobab Lotion").first()).toBeVisible();
+  await page.getByRole("link", { name: /Proceed to Checkout/ }).click();
+  await expect(page).toHaveURL(/\/checkout/);
+});
+
+test("product cards without a photo show a labelled sample photo", async ({ page }) => {
+  await page.goto("/shop?category=skincare&page=3");
+  const tag = page.locator("article").getByText("Sample photo", { exact: true }).first();
+  await expect(tag).toBeVisible();
+  expect(parseFloat(await tag.evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
+});
+
+test("phone breadcrumb is a single link up to the category", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(PRODUCT);
+  const visible = await page.locator('nav[aria-label="Breadcrumb"] > *').evaluateAll((els) =>
+    els.filter((el) => getComputedStyle(el).display !== "none").map((el) => el.textContent?.trim()));
+  expect(visible).toEqual(["Skincare"]);
+});
+
+test("demo admin can sign in and reach the dashboard", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin/);
+  await expect(page.getByRole("navigation").getByRole("link", { name: "AI Insights" })).toBeVisible();
+});

@@ -130,14 +130,18 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
   - a GitHub Actions workflow running `typecheck` and `lint`;
   - a small Playwright smoke suite in the repo: home, shop pagination and Back, product size switch, cart, checkout steps, admin sign-in, at 320, 390, 768 and 1280 px;
   - run it against the production URL after each deploy.
-- **Status:** open.
+- **Status:** closed 2026-12-14.
+  - `tests/source.spec.ts` checks rules on the code: tokens only, chevrons, Sparkles for AI.
+  - `tests/site.spec.ts` has 11 read-only smoke tests of the live site, including 320, 390, 768 and 1280 px.
+  - `.github/workflows/checks.yml` runs typecheck, lint and the source rules on every PR, and the smoke tests after every production deploy.
+  - Not yet covered: the full checkout and payment flow, which would place real orders and needs a test-data plan; staff screens beyond sign-in; and keyboard and screen-reader checks.
 
 ### G10. Responsive test widths (§7). Low (process).
 
 - **Evidence:** recent PRs report checks at 390 and 1280 px only. §7 names 320, 360, 390, 768, 1024 and 1440 as representative widths.
 - **Proposed fix:** the PR template's ALL_SYSTEMS review now asks which widths were tested. G9's smoke suite would cover them automatically.
 - **2026-12-14 finding:** the first 320 px check found the Shop page's quick-category row 52 px too wide (five 68 px tiles), so the page scrolled sideways. Fixed: the tiles are 54 px under 375 px, 62 px under 390 px, and 68 px from 390 px.
-- **Status:** partly addressed (template; 320 px overflow fixed).
+- **Status:** closed 2026-12-14. The smoke tests check 320, 390, 768 and 1280 px after every production deploy. 360 and 1440 px are still checked by hand when a change needs them.
 
 ### G11. "AI" label on rule-based insights (§11). Low.
 

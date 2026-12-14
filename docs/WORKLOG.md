@@ -1,5 +1,19 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Tests and CI (audit G9)
+
+- PR: this PR, branch `claude/tests-and-ci`.
+- Changed:
+  - `@playwright/test` 1.63.0 (dev) and `playwright.config.ts`.
+  - `tests/source.spec.ts`: ALL_SYSTEMS rules checked on the code (no hex colours, chevrons for navigation, Sparkles only for AI).
+  - `tests/site.spec.ts`: 11 read-only smoke tests of the live site (no sideways scroll at 320, 390, 768 and 1280 px; New Arrivals View all; 9 per page and Back; size photo switch; cart to checkout; sample-photo tag; phone breadcrumb; demo admin sign-in).
+  - `npm run test`, `test:source` and `test:site`.
+  - `.github/workflows/checks.yml`: typecheck, lint and source rules on every PR and push; smoke tests after each production deploy.
+- New rule for every agent: `AGENTS.md` §10 rule 5.
+- Why: Nicholas: "add tests" (ALL_SYSTEMS §16 and §17).
+- Tested: source tests 3/3 and site tests 11/11 passing against production locally; typecheck and lint clean. The workflow's first run is on this PR.
+- Not covered: placing orders and payment (needs a test-data plan), staff screens beyond sign-in, and keyboard and screen-reader checks.
+
 ## 2026-12-14: Claude: All colours from tokens (audit G6)
 
 - PR: this PR, branch `claude/colour-tokens`.
