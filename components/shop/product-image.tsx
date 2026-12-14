@@ -38,18 +38,18 @@ export function ProductImage({ category, name, image, size = "md", priority = fa
   }
   const { label, Icon } = productType(name, category);
   const big = size === "lg";
+  const text = labelled && size !== "sm";
   return (
-    <div className={cx("relative flex aspect-square w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl", productTint(name), className)}
+    <div className={cx("flex aspect-square w-full flex-col items-center justify-center overflow-hidden rounded-xl px-2 text-center", text && "gap-1 sm:gap-1.5", productTint(name), className)}
       role="img" aria-label={`${name}, photo coming soon`} data-photo="coming-soon">
-      <span className={cx("grid place-items-center rounded-full bg-white/70", big ? "size-36" : size === "sm" ? "size-[60%]" : "size-[44%]")}>
-        <Icon className={big ? "size-16" : size === "sm" ? "size-[55%]" : "size-[46%]"} strokeWidth={1.4} aria-hidden />
+      <span className={cx("grid shrink-0 place-items-center rounded-full bg-white/70", big ? "size-36" : size === "sm" ? "size-[60%]" : text ? "size-[38%]" : "size-[44%]")}>
+        <Icon className={big ? "size-16" : "size-[50%]"} strokeWidth={1.4} aria-hidden />
       </span>
-      {labelled && size !== "sm" && (
-        <span className={cx("px-2 text-center font-semibold leading-tight", big ? "text-lg" : "text-xs sm:text-sm")}>{label}</span>
-      )}
-      {labelled && (
-        <span className={cx("absolute rounded-full bg-white/90 font-semibold leading-tight text-ink-muted",
-          big ? "left-3 top-3 px-3 py-1 text-xs" : "bottom-1.5 left-1.5 px-1.5 py-0.5 text-[11px] sm:text-xs")}>Photo coming soon</span>
+      {text && (
+        <>
+          <span className={cx("font-semibold leading-tight", big ? "mt-2 text-lg" : "text-xs sm:text-sm")}>{label}</span>
+          <span className={cx("leading-tight text-ink-muted", big ? "text-sm" : "text-[11px] sm:text-xs")}>Photo coming soon</span>
+        </>
       )}
     </div>
   );
