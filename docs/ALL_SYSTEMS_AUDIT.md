@@ -91,7 +91,7 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 
 - **Evidence:** `docs/PROJECT_STATE.md` Known issues says every variant has 10 units of demo stock. The shop shows "In Stock · N available" (`components/ui.tsx` line 63) from those numbers.
 - **Proposed fix:** do a real stock count before go-live. Until then, Nicholas could decide to hide unit counts in the storefront.
-- **Status:** open (already a known issue; go-live item).
+- **Status:** accepted by Nicholas for the testing phase (2026-12-14): "For now we must test with that." The demo counts stay visible so stock reservation, low-stock alerts and the checkout can be tested with them. Loading the real counts is quick, and must happen before go-live. Nothing is hidden in the meantime.
 
 ### G6. Hard-coded colours bypass the tokens (§3, §15). Medium.
 

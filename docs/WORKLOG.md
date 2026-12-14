@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Demo stock stays visible while testing (audit G5)
+
+- PR: this PR, branch `claude/demo-stock-decision`.
+- Changed: docs only. Audit gap G5 is marked "accepted for the testing phase", and there's a new Decisions row in PROJECT_STATE. The shop keeps showing the demo stock counts.
+- Why: Nicholas: "It will just be a matter of seconds to go real stock. For now we must test with that."
+- Go-live item: load the real stock count; the known issue in PROJECT_STATE stays.
+
 ## 2026-12-14: Claude: "AI Insights" renamed "Suggestions" (audit G11)
 
 - PR: this PR, branch `claude/rename-ai-insights`.
