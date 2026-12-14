@@ -50,7 +50,7 @@ The current build is a **CEO demo of the full Order-to-Cash flow**:
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
 | `ALL_SYSTEMS.md` | Universal Design & Interaction Constitution (adopted 2026-12-14): the baseline for every feature; the PR template has its review checklist |
 | `tests/`, `playwright.config.ts` | Source-rule and live smoke tests (see Checks) |
-| `.github/workflows/checks.yml` | CI: code checks on every PR; smoke tests after each production deploy |
+| `.github/workflows/checks.yml` | CI: code checks on every PR and push; smoke tests on the live site after each deploy of `main` |
 | `docs/ALL_SYSTEMS_AUDIT.md` | Compliance audit against `ALL_SYSTEMS.md`: open gaps and conflicts, with evidence and proposed fixes |
 | `UX_NAVIGATION_DOCTRINE.md` | Binding UX and navigation standard; every PR that changes user interaction answers its review |
 | `.github/pull_request_template.md` | PR description template, including the UX Doctrine review and ALL_SYSTEMS review checklists |
@@ -134,7 +134,7 @@ No chart library: charts are simple components in `components/admin/charts.tsx`.
     - demo admin sign-in.
 
     They never place orders.
-  - CI (`.github/workflows/checks.yml`): every PR and push to `main` runs typecheck, lint and `test:source`. Every successful production deploy runs `test:site` against https://sparklebeauty.vercel.app.
+  - CI (`.github/workflows/checks.yml`): every PR and push to `main` runs typecheck, lint and `test:source`. After each push to `main`, a job waits for the "Vercel" commit status to show success, then runs `test:site` against https://sparklebeauty.vercel.app. Vercel reports deploys as commit statuses, not GitHub deployment events.
 - Database performance: the Supabase advisor tool isn't available to agents, so the equivalent checks are run with SQL. They cover unindexed foreign keys, RLS policies that re-evaluate `auth.uid()` per row, multiple permissive policies, and duplicate indexes. All were clean on 2026-11-03 after the index above.
 
 ## Environment variables
