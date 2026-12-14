@@ -122,14 +122,14 @@ No chart library: charts are simple components in `components/admin/charts.tsx`.
 - `npm run typecheck`: TypeScript.
 - `npm run lint`: ESLint 9 with the Next.js rules (`eslint-config-next`, core web vitals and TypeScript), in `eslint.config.mjs`. `next build` also runs it, so a lint error fails the Vercel build. Dev dependencies `eslint`, `eslint-config-next` and `@eslint/eslintrc` were added for this (2026-11-03).
 - Tests (Playwright, `playwright.config.ts`, `tests/`; added 2026-12-14). The dev dependency `@playwright/test` is pinned to 1.63.0 to match the browser installed in agent sessions.
-  - `npm run test:source` (`tests/source.spec.ts`): rules from `ALL_SYSTEMS.md` checked on the code: no hex colours in components, chevrons rather than arrows for navigation, Sparkles only for AI. No browser needed.
+  - `npm run test:source` (`tests/source.spec.ts`): rules from `ALL_SYSTEMS.md` checked on the code: no hex colours in components, chevrons rather than arrows for navigation, Sparkles only for AI, and the product-kind guesses for photo-less products. No browser needed.
   - `npm run test:site` (`tests/site.spec.ts`): read-only smoke tests against `BASE_URL` (default production):
     - no sideways scrolling at 320, 390, 768 and 1280 px;
     - New Arrivals and its View all;
     - 9 per page, with Back to the same page;
     - the size switch changes the photo;
     - cart to checkout;
-    - labelled sample photos;
+    - photo-less cards show the drawn "Photo coming soon" tile, not a stock photo;
     - the phone breadcrumb;
     - demo admin sign-in.
 
@@ -364,6 +364,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | 2026-10-30 | One pricing engine in the database for every channel: negotiated, then wholesale account, then 10+ units, then retail. Wholesale sales are their own channel. The till works offline for cash only and never forces a sale past real stock | Nicholas |
 | 2026-10-31 | Sparkle is VAT registered. Prices are VAT-exclusive: VAT is added on top at the till and checkout. Tax invoices are built now; the KRA eTIMS connection is added when the KRA credentials are available | Nicholas |
 | 2026-11-11 | **Prices include VAT** (replaces the 2026-10-31 VAT-exclusive rule). Sparkle's shelf prices already include VAT, so customers pay the shelf price, and receipts and invoices show the VAT inside it. Orders from before the switch keep their amounts | Nicholas |
+| 2026-12-14 | A product with no photo of its own shows a drawn tile instead of its category's stock photo (replaces that part of the 2026-12-10 row): the kind of product, read from its name (`productType()` in `lib/product-type.ts`, e.g. Lotion, Fragrance, Faux locs), as an icon on a soft theme tint picked from its name, tagged "Photo coming soon". No stock picture stands in for a product anywhere (cards, product page, cart, checkout, orders, admin, POS). `CATEGORY_IMAGES` is only for the home page's category tiles. Real photos still come from Sparkle's bulk upload (audit G12) | Nicholas |
 | 2026-12-14 | Demo stock counts (10 per variant) stay visible in the shop during testing, so stock, low-stock alerts and checkout can be tested. The real stock count is loaded before go-live (audit G5) | Nicholas |
 | 2026-12-14 | The admin "AI Insights" page is now "Suggestions": it is rule-based, so nothing claims to be AI. Purple and the Sparkles icon are kept for a real AI feature | Nicholas |
 | 2026-12-14 | Test orders: payment is simulated, so the checkout smoke test places a real order as the demo customer Grace Achieng, then staff (the demo admin) cancel it as a test (`orders.is_test`). Test orders are left out of order lists and send no cancellation notice; cancelled orders were already out of sales figures | Nicholas |

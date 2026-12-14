@@ -67,11 +67,15 @@ test("add to cart, then the cart leads to checkout", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout/);
 });
 
-test("product cards without a photo show a labelled sample photo", async ({ page }) => {
+test("product cards without a photo show a drawn tile, not a stock photo", async ({ page }) => {
   await page.goto("/shop?category=skincare&page=3");
-  const tag = page.locator("article").getByText("Sample photo", { exact: true }).first();
+  const tile = page.locator('article:visible [data-photo="coming-soon"]').first();
+  await expect(tile).toBeVisible();
+  await expect(tile.locator("img")).toHaveCount(0);
+  const tag = tile.getByText("Photo coming soon", { exact: true });
   await expect(tag).toBeVisible();
   expect(parseFloat(await tag.evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
+  await expect(page.locator("article:visible").getByText("Sample photo")).toHaveCount(0);
 });
 
 test("phone breadcrumb is a single link up to the category", async ({ page }) => {

@@ -156,10 +156,11 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
   - `tests/source.spec.ts` fails if anything is called "AI Insights"/"AI Suggestion", uses the AI palette, or uses Sparkles.
   - The `/admin/insights` URL is unchanged, so existing links and bookmarks still work.
 
-### G12. Category stock photos for products without photos (§6 cards, §14). Low (already mitigated).
+### G12. Category stock photos for products without photos (§6 cards, §14). Low (mitigated).
 
-- **Evidence:** 1,643 active products show their category's Unsplash photo, tagged "Sample photo" (PR #112). The same picture repeats across a category.
-- **Proposed fix:** Sparkle's own photos through bulk upload (decision 2026-11-12). Optionally, an Unsplash API key for type-specific sample photos, still tagged.
+- **Evidence:** 1,623 active products have no photo of their own. Until 2026-12-14 they all showed their category's Unsplash photo, tagged "Sample photo" (PR #112), so one picture repeated across a category (about 500 skincare products showed the same serum).
+- **Fix so far (2026-12-14, Nicholas: "do what can be done without the unsplash"):** no stock photo stands in for a product any more. Each photo-less product gets a drawn tile: its kind, read from its name (`lib/product-type.ts`: 36 kinds such as Lotion, Cream, Fragrance, Faux locs, Twists, Hair treatment, Nails), as an icon on one of five theme tints picked from its name, tagged "Photo coming soon". The product page, cart, checkout, orders, admin and POS use the same tile. `tests/source.spec.ts` checks the guesses and that `CATEGORY_IMAGES` is used only on the home page's category tiles; `tests/site.spec.ts` checks a card shows the tile and no image.
+- **Still open:** Sparkle's own photos through bulk upload (decision 2026-11-12).
 - **Status:** mitigated; the real photos are ongoing.
 
 ## Fixed

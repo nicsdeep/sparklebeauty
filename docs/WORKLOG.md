@@ -1,5 +1,19 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Drawn "Photo coming soon" tiles instead of repeated stock photos (audit G12)
+
+- PR: this PR, branch `claude/product-type-tiles`.
+- Changed:
+  - `lib/product-type.ts` (new): `productType(name, category)` reads the kind of product from its name (Lotion, Cream, Fragrance, Faux locs, Twists, Curly hair, Hair treatment, Hair colour, Nails, Face mask and so on; rules can be limited to categories), falling back to the category. `productTint(name)` picks one of five theme tints from the name.
+  - `components/shop/product-image.tsx`: a product with no photo shows that tile (icon, and on cards the kind and a "Photo coming soon" tag) instead of the category's Unsplash photo. The prop `markSample` is now `labelled`.
+  - `components/shop/product-gallery.tsx`: the product page shows the same tile, large.
+  - `lib/images.ts`: `productImageUrl()` removed; `CATEGORY_IMAGES` is only for the home page's category tiles.
+  - Tests: `tests/site.spec.ts` checks a photo-less card shows the tile with no image and no "Sample photo"; `tests/source.spec.ts` checks some kind guesses and that `CATEGORY_IMAGES` isn't used elsewhere.
+  - Docs: PROJECT_STATE decision and tests list; audit G12.
+- Why: Nicholas has no Unsplash key ("Let's do what can be done without the unsplash"). One stock photo repeated across ~500 skincare cards looked like the same product; a drawn tile per kind is varied and doesn't pretend to be the product.
+- Checked: the kind guesses were run over all 1,623 photo-less active products and the rules tuned until the odd ones were rare (e.g. "Curl Activator" is a hair treatment, not curly hair).
+- Overlap: open PR #71 (`codex/product-placeholder-variety`, stale and conflicting) also changes `components/shop/product-card.tsx`; this PR only renames one prop there. #71 tries the same goal and is superseded by this PR if Nicholas agrees.
+
 ## 2026-12-14: Claude: Demo stock stays visible while testing (audit G5)
 
 - PR: this PR, branch `claude/demo-stock-decision`.
