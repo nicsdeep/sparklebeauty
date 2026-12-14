@@ -48,8 +48,10 @@ The current build is a **CEO demo of the full Order-to-Cash flow**:
 | --- | --- |
 | `AGENTS.md` | Agent doctrine (read first) |
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
+| `ALL_SYSTEMS.md` | Universal Design & Interaction Constitution (adopted 2026-12-14): the baseline for every feature; the PR template has its review checklist |
+| `docs/ALL_SYSTEMS_AUDIT.md` | Compliance audit against `ALL_SYSTEMS.md`: open gaps and conflicts, with evidence and proposed fixes |
 | `UX_NAVIGATION_DOCTRINE.md` | Binding UX and navigation standard; every PR that changes user interaction answers its review |
-| `.github/pull_request_template.md` | PR description template, including the UX Doctrine review checklist |
+| `.github/pull_request_template.md` | PR description template, including the UX Doctrine review and ALL_SYSTEMS review checklists |
 | `docs/PROJECT_STATE.md` | This file |
 | `docs/WORKLOG.md` | What each agent did and why, newest first |
 | `design/` | Written design system |
@@ -344,6 +346,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | 2026-10-30 | One pricing engine in the database for every channel: negotiated, then wholesale account, then 10+ units, then retail. Wholesale sales are their own channel. The till works offline for cash only and never forces a sale past real stock | Nicholas |
 | 2026-10-31 | Sparkle is VAT registered. Prices are VAT-exclusive: VAT is added on top at the till and checkout. Tax invoices are built now; the KRA eTIMS connection is added when the KRA credentials are available | Nicholas |
 | 2026-11-11 | **Prices include VAT** (replaces the 2026-10-31 VAT-exclusive rule). Sparkle's shelf prices already include VAT, so customers pay the shelf price, and receipts and invoices show the VAT inside it. Orders from before the switch keep their amounts | Nicholas |
+| 2026-12-14 | `ALL_SYSTEMS.md` is the permanent Universal Design & Interaction Constitution for every current and future feature (storefront, admin, POS, AI, analytics, integrations, mobile). Sparkle's branding, approved functionality and architecture are preserved. Gaps are tracked in `docs/ALL_SYSTEMS_AUDIT.md`, and broad remediation waits for approval | Nicholas |
 | 2026-12-10 | A product with no photo of its own shows its category's licensed Unsplash photo (`CATEGORY_IMAGES` in `lib/images.ts`), tagged "Sample photo" on cards and the product page, and listings put products with their own photo first (except price sorts). Each home "View all" opens the shop in the section's order: New Arrivals `?sort=newest`, Popular Now `?sort=bestselling`. No arrow icons on links or buttons that lead somewhere; "View all" is a pill button and breadcrumbs use "/" (gallery and pager chevrons stay as controls) | Nicholas |
 | 2026-12-10 | Product cards: 3 per row on every screen and at most 3 rows, so 9 products per page or section (`CARDS_PER_PAGE` in `components/shop/product-card.tsx`): Shop and category pages page by 9; New Arrivals, Popular Now and You May Also Like show up to 9 | Nicholas |
 | 2026-12-09 | Social proof is real only: no invented reviews, ratings or sales numbers. Reviews come only from customers with a delivered or completed order (`submit_review()`), who are asked to review when their order arrives; the product page shows real units sold, rounded, from 10 up | Nicholas (Claude declined made-up reviews) |
@@ -357,6 +360,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
+- **Constitution gaps:** the compliance audit against `ALL_SYSTEMS.md` (2026-12-14) lists the open gaps and conflicts in `docs/ALL_SYSTEMS_AUDIT.md`. Remediation waits for Nicholas's approval.
 - **Saving when the server can't be reached:** every browser call to a server action goes through `safeAction()` (`lib/safe-action.ts`; now a shared rule, `AGENTS.md` §10), so a request that never completes (connection dropped, or a page from before a deploy) shows "Couldn't reach the server…" instead of a blank "Application error" page. Forms submit with `keepValues()` instead of `<form action>`, because React's form actions clear typed fields after every submit, even a failed one. Still open:
   - turning on Vercel Skew Protection, if the plan allows it, would also stop the after-deploy case.
 - **Adding a product saves in two steps:** `createProduct` (`app/admin/actions.ts`) calls `admin_create_product()`, then sets `products.tax_type` with a separate update. If the second step fails, the product exists with the default VAT type and the admin sees an error. Fix by passing the tax type into the database function in a migration.

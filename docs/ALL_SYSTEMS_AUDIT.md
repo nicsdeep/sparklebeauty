@@ -1,0 +1,144 @@
+# ALL_SYSTEMS compliance audit
+
+This audit checks Sparkle against [`ALL_SYSTEMS.md`](../ALL_SYSTEMS.md), the Universal Design & Interaction Constitution, version 1.0.
+
+- **Audit date:** 2026-12-14.
+- **Code checked:** `main` at `cbff6dd`.
+- **Audited by:** Claude, reading the code. The audit made no changes to the code.
+
+Sparkle is an existing system. So under constitution §1 this file lists the gaps and conflicts with evidence, and proposes fixes. Broad remediation waits for Nicholas's approval. When a PR closes a gap, it updates that gap's **Status** here. Rule 4 in `AGENTS.md` §10 requires this.
+
+**Severity**
+
+| Level | Meaning |
+| --- | --- |
+| High | It can mislead a customer, break a rule the constitution calls mandatory, or block go-live. |
+| Medium | A clear standard is missed in many places. |
+| Low | Polish, or a process gap. |
+
+## Already compliant (evidence)
+
+| Area | Evidence |
+| --- | --- |
+| Brand tokens centralised (§3) | `app/globals.css` `@theme`: the brand pink scale, ink, line and surface, plus semantic success (mint), warning (amber), error (rose) and info pairs, and a separate AI palette (`--color-ai-*`). |
+| Zoom not disabled (§7) | `app/layout.tsx` `viewport` only sets `themeColor`. |
+| Visible focus (§7) | A global `:focus-visible` outline in `app/globals.css`. |
+| Reduced motion (§6, §7) | A `prefers-reduced-motion` block in `app/globals.css` turns off the WhatsApp twinkle, the glow and the announcement animation. |
+| Tabular numbers (§3) | `tabular-nums` is used in 48 places (prices, totals, reports). |
+| Lucide icons, no emoji controls (§4) | Every UI icon is from `lucide-react`. Only `✓` text marks remain, and they always sit next to status words ("✓ In Stock"). |
+| Back keeps context (§5) | `UX_NAVIGATION_DOCTRINE.md`: shop state lives in the URL; `ShopBackLink` returns to the real previous page; long forms keep drafts (`AGENTS.md` §10 rule 3). |
+| Multi-step workflows (§5) | 5-step checkout wizard (`app/(shop)/checkout/wizard.tsx`); stepped Add/Edit Product (`app/admin/products/product-form.tsx`). |
+| Instant updates (§8) | `lib/live.ts` live subscriptions. Payments are confirmed by the provider (M-Pesa modal waits for the order status), never optimistically. |
+| Security (§12) | RLS on every table, `guard_profile_privileges`, service-role key server-only (`AGENTS.md` §6). |
+| No fabricated social proof (§11, §17) | Decision 2026-12-09: reviews, ratings and sold counts are real only (`product_sold_counts`). The 74 demo products stay hidden. |
+| AI labelled (§11) | Admin "AI Insights" and `AiCard` use the Sparkles icon, the AI palette and "Nothing changes until you choose an action". |
+
+## Gaps and conflicts
+
+### G1. Icon semantics conflict with the "no arrows" change (§4). High. Needs Nicholas's decision.
+
+- **Evidence:** PR #112 (2026-12-10) removed arrow and chevron icons from shopper-facing links and buttons. This followed Nicholas's "Avoid the use of Arrow to show where". The removals:
+  - Back links (`components/shop/shop-back-link.tsx`, cart, order, track);
+  - checkout Next buttons (`app/(shop)/checkout/wizard.tsx`);
+  - footer and Policies list rows;
+  - product breadcrumbs (now "/").
+
+  The constitution maps Back/Previous to `ChevronLeft`, Next to `ChevronRight` and "Open record" to `ChevronRight`. It also says "Use chevrons for sequential navigation, not long-stem arrows."
+- **Proposed fix:** both rules can be kept. Use short chevrons where the constitution maps them:
+  - `ChevronLeft` on Back links;
+  - `ChevronRight` on checkout Next and on list rows that open a page.
+
+  Keep "View all" as the pill button with no icon. Never use long-stem `ArrowLeft`/`ArrowRight` for navigation.
+- **Affected:** the shop back link, cart, checkout, order and track pages, footer, Policies.
+- **Risk:** low (icon-only changes).
+- **Status:** open. Waiting for Nicholas's decision.
+
+### G2. Admin uses long-stem arrows for navigation (§4). Medium.
+
+- **Evidence:**
+  - `ArrowRight` on the dashboard links "Reports" and "All orders" (`app/admin/page.tsx` lines 34, 121, 129).
+  - `ArrowLeft`/`ArrowRight` on Add/Edit Product Back/Next and "View in shop" (`app/admin/products/product-form.tsx` lines 391, 583–589).
+  - `components/admin/back-link.tsx`.
+  - Text arrows: "View in shop →" (`app/admin/categories/page.tsx`), "Open …'s profile →" (`app/admin/insights/page.tsx`), "← Order …" (receipt and invoice pages), "← Back to the shop" (`app/login/page.tsx`).
+- **Proposed fix:** switch to `ChevronLeft`/`ChevronRight` (or no icon), following G1's decision. Keep `ArrowLeft`/`ArrowRight` on the photo-manager "Move photo earlier/later" buttons: that is real movement, which §4 allows.
+- **Status:** open (follows G1).
+
+### G3. Sparkles icon used for non-AI purposes (§4, §11). Medium. Needs a decision.
+
+- **Evidence:** §11 makes Sparkles the customer-facing AI icon. Sparkle also uses it as:
+  - a generic fallback icon (`components/shop/product-image.tsx` line 58; `app/(shop)/shop/page.tsx` line 88);
+  - a product-page benefit marker (`app/(shop)/product/[slug]/page.tsx` line 123);
+  - an announcement-bar icon option (`components/shop/announcement-bar.tsx`).
+
+  Because the brand name is "Sparkle", this is a brand-versus-standard conflict.
+- **Proposed fix:** keep Sparkles for AI only, and use `LayoutGrid`/`Star`/`BadgeCheck` for the non-AI uses. The alternative is that Nicholas approves the brand exception, and it's recorded here.
+- **Status:** open.
+
+### G4. Touch targets below 44×44 px on phones (§6). Medium.
+
+- **Evidence:**
+  - card wishlist heart `size-7` (28 px) and add-to-cart `size-8` (32 px) under `sm` (`components/shop/card-actions.tsx` lines 34, 66), made smaller for the 3-across grid in PR #111;
+  - photo-manager move buttons `size-6` (24 px).
+- **Proposed fix:** extend each hit area to 44 px with padding or a pseudo-element, keeping the visible icon size, so the 9-card grid layout is unchanged.
+- **Status:** open.
+
+### G5. Demo stock shown as live availability (§10, §13 Commerce, §17). High: blocks go-live.
+
+- **Evidence:** `docs/PROJECT_STATE.md` Known issues says every variant has 10 units of demo stock. The shop shows "In Stock · N available" (`components/ui.tsx` line 63) from those numbers.
+- **Proposed fix:** do a real stock count before go-live. Until then, Nicholas could decide to hide unit counts in the storefront.
+- **Status:** open (already a known issue; go-live item).
+
+### G6. Hard-coded colours bypass the tokens (§3, §15). Medium.
+
+- **Evidence:** 14 `.tsx` files use raw hex classes instead of tokens. The most common are `[#111827]` (49 uses), `[#374151]`, `[#4B5563]`, `[#6B7280]`, `[#FDF2F8]` and `[#E6007E]`, mainly on the cart, checkout and order pages ported from mockups. The cart page also has its own `PINK` constant.
+- **Proposed fix:** map them onto the existing tokens (`ink`, `ink-muted`, `brand-*`, `mint-*`) one page per PR. Check visuals before and after.
+- **Status:** open.
+
+### G7. Supporting text below 12 px (§3, §7). Low.
+
+- **Evidence:** the "Sample photo" tag is 9 px on phones (`components/shop/product-image.tsx`). Some card brand lines are 10–11 px (`components/shop/product-card.tsx`).
+- **Proposed fix:** set a 11–12 px floor and test the 3-across grid at 320 px.
+- **Status:** open.
+
+### G8. Breadcrumbs on small screens (§5). Low.
+
+- **Evidence:** the product page shows the full Home / Shop / parent / category / product trail at every width (`app/(shop)/product/[slug]/page.tsx` line 79).
+- **Proposed fix:** on phones, show only the parent category link (or hide the trail), and keep the full trail from `sm` up.
+- **Status:** open.
+
+### G9. No automated regression tests or CI checks (§16, §17). Medium.
+
+- **Evidence:**
+  - `package.json` has only `typecheck` and `lint`;
+  - there are no test files and no `.github/workflows`;
+  - the only PR check is the Vercel preview;
+  - live checks are ad-hoc Playwright scripts run by agents, not kept in the repo.
+- **Proposed fix:**
+  - a GitHub Actions workflow running `typecheck` and `lint`;
+  - a small Playwright smoke suite in the repo: home, shop pagination and Back, product size switch, cart, checkout steps, admin sign-in, at 320, 390, 768 and 1280 px;
+  - run it against the production URL after each deploy.
+- **Status:** open.
+
+### G10. Responsive test widths (§7). Low (process).
+
+- **Evidence:** recent PRs report checks at 390 and 1280 px only. §7 names 320, 360, 390, 768, 1024 and 1440 as representative widths.
+- **Proposed fix:** the PR template's ALL_SYSTEMS review now asks which widths were tested. G9's smoke suite would cover them automatically.
+- **Status:** partly addressed (template).
+
+### G11. "AI" label on rule-based insights (§11). Low.
+
+- **Evidence:** `lib/insights.ts` is rule-based (no model), but the admin page is titled "AI Insights".
+- **Proposed fix:** say plainly that the suggestions come from rules ("Smart suggestions" or a short note), or keep the label if Nicholas sees rules as AI for staff. Either way, record the decision.
+- **Status:** open.
+
+### G12. Category stock photos for products without photos (§6 cards, §14). Low (already mitigated).
+
+- **Evidence:** 1,643 active products show their category's Unsplash photo, tagged "Sample photo" (PR #112). The same picture repeats across a category.
+- **Proposed fix:** Sparkle's own photos through bulk upload (decision 2026-11-12). Optionally, an Unsplash API key for type-specific sample photos, still tagged.
+- **Status:** mitigated; the real photos are ongoing.
+
+## Not applicable yet
+
+- **Dark theme (§3):** not required by the brand. Light only.
+- **Domain modules for finance ledgers, healthcare, booking and field operations (§13):** Sparkle has none. Commerce, inventory, documents and contact data apply and are covered above.
+- **Future capabilities (§1):** this audit doesn't authorise building new features or buying services.

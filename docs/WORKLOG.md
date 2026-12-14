@@ -1,5 +1,18 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Adopted ALL_SYSTEMS.md (Universal Design & Interaction Constitution)
+
+- PR: this PR, branch `claude/all-systems-constitution`.
+- Changed:
+  - `ALL_SYSTEMS.md` added at the repo root (version 1.0, verbatim), with an adoption record.
+  - `AGENTS.md`: read it in pre-flight; it is source of truth #5, above the UX doctrine and design system, which refine it; definition of done item 2; Lovable knowledge text; **new shared rule 4 in §10** (every change follows it; check `docs/ALL_SYSTEMS_AUDIT.md` first; no silent fixes or broad remediation without approval).
+  - PR template: new "ALL_SYSTEMS review" checklist (§17).
+  - References added in `README.md`, `UX_NAVIGATION_DOCTRINE.md`, the design system, and `docs/PROJECT_STATE.md` (layout, decision, known issues).
+  - `docs/ALL_SYSTEMS_AUDIT.md`: compliance audit with evidence and 12 gaps. G1 (chevrons versus the "no arrows" change of #112) and G3 (Sparkles icon outside AI) need Nicholas's decision. G5 (demo stock shown as live) blocks go-live.
+- Why: Nicholas asked to adopt the constitution permanently, audit the existing system first, and avoid silent deviations.
+- No app code changed; remediation waits for approval.
+- New rule for every agent: `AGENTS.md` §10 rule 4.
+
 ## 2026-12-10: Claude: Same order for New Arrivals on Home and Shop
 
 - PR: this PR, branch `claude/newest-tiebreak`.

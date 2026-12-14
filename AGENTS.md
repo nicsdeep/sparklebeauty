@@ -16,6 +16,7 @@ Do these in order. Don't skip any because the task looks small.
    - `docs/PROJECT_STATE.md`
    - **every** `docs/WORKLOG.md` entry newer than your own last entry (or than your branch, if you're resuming), not just the top one. This is how you learn what the other agents changed.
    - the shared code rules in section 10
+   - `ALL_SYSTEMS.md`, the Universal Design & Interaction Constitution, on every task (it covers customer screens, admin, POS, AI, analytics, integrations and mobile), and the open gaps in `docs/ALL_SYSTEMS_AUDIT.md` for the area you touch
    - the design system, if the task touches any screen
    - `UX_NAVIGATION_DOCTRINE.md`, if the task touches navigation, pages, drawers, modals, forms, lists, search, filters, pagination, workflow state or Back behaviour
 3. **Verify, don't assume.** Before using a table, column, file, function, package or route, confirm it exists:
@@ -35,11 +36,12 @@ When two sources disagree, the higher one wins. Report the mismatch; don't silen
 2. **This doctrine** (`AGENTS.md`).
 3. **The live database schema**, as defined by `supabase/migrations/`, which must always match the live database.
 4. **`docs/PROJECT_STATE.md`**: current architecture, stack, decisions and known issues.
-5. **`UX_NAVIGATION_DOCTRINE.md`**: the binding standard for how users move through the system (pages, drawers, tabs, modals, Back, state, pagination). Every PR that changes user interaction includes its UX Doctrine review.
-6. **`design/Sparkle_Beauty_Cosmetics_Design_System.md`**: the binding UI standard.
-7. **Code on `main`.**
-8. **`docs/WORKLOG.md`**: history of what each agent did and why.
-9. **Mockups** in `td/` and `td2/`: visual reference only. Where they conflict with the design system or the UX doctrine (e.g. the cyan/blue nav bar), those win.
+5. **`ALL_SYSTEMS.md`**: the Universal Design & Interaction Constitution (adopted 2026-12-14), the baseline for every feature. Sparkle's UX doctrine and design system below refine it for this project. Where one of them, the code or a prompt conflicts with it, report the conflict and ask Nicholas; don't silently pick one (constitution §1). Known gaps and conflicts are tracked in `docs/ALL_SYSTEMS_AUDIT.md`.
+6. **`UX_NAVIGATION_DOCTRINE.md`**: the binding standard for how users move through the system (pages, drawers, tabs, modals, Back, state, pagination). Every PR that changes user interaction includes its UX Doctrine review.
+7. **`design/Sparkle_Beauty_Cosmetics_Design_System.md`**: the binding UI standard.
+8. **Code on `main`.**
+9. **`docs/WORKLOG.md`**: history of what each agent did and why.
+10. **Mockups** in `td/` and `td2/`: visual reference only. Where they conflict with the design system or the UX doctrine (e.g. the cyan/blue nav bar), those win.
 
 Nothing else counts as truth. That includes chat history, an agent's memory, other projects and "how it's usually done".
 
@@ -103,16 +105,17 @@ Nothing else counts as truth. That includes chat history, an agent's memory, oth
 A task is done only when every one of these is true:
 
 1. The change works and was tested. The PR says how.
-2. It follows the design system, if it touches the UI.
-3. It follows `UX_NAVIGATION_DOCTRINE.md`, if it changes how users move or work. The user can enter, work, inspect related information, go deeper, return and continue from where they left off, and the full navigation chain was tested on desktop and mobile.
-4. There are no secrets, dead code or unexplained new dependencies.
-5. **`docs/WORKLOG.md` has a new entry at the top** (format is in that file). This is how other agents learn what you did. Skipping it breaks the doctrine.
-6. **`docs/PROJECT_STATE.md` is updated** if the change affects any of these:
+2. It follows `ALL_SYSTEMS.md`, and the PR answers its acceptance checklist (§17, in the PR template). Every deviation is named in the PR and recorded in `docs/ALL_SYSTEMS_AUDIT.md`; none is silent.
+3. It follows the design system, if it touches the UI.
+4. It follows `UX_NAVIGATION_DOCTRINE.md`, if it changes how users move or work. The user can enter, work, inspect related information, go deeper, return and continue from where they left off, and the full navigation chain was tested on desktop and mobile.
+5. There are no secrets, dead code or unexplained new dependencies.
+6. **`docs/WORKLOG.md` has a new entry at the top** (format is in that file). This is how other agents learn what you did. Skipping it breaks the doctrine.
+7. **`docs/PROJECT_STATE.md` is updated** if the change affects any of these:
    - stack, structure or hosting
    - schema, environment variables or decisions
    - known issues
-7. **A new rule that every agent must follow from now on is added to section 10** in the same PR, and the WORKLOG entry says so. A rule written only in WORKLOG or PROJECT_STATE is easy to miss.
-8. The PR is open, and its description is complete.
+8. **A new rule that every agent must follow from now on is added to section 10** in the same PR, and the WORKLOG entry says so. A rule written only in WORKLOG or PROJECT_STATE is easy to miss.
+9. The PR is open, and its description is complete.
 
 ## 8. Ownership
 
@@ -130,7 +133,7 @@ Agree areas of work per task so agents don't edit the same files at once. Update
 - **Codex:** reads this file automatically, as `AGENTS.md`.
 - **Lovable:** doesn't automatically read repo files. Nicholas pastes the text below into the Lovable project's **Knowledge** settings:
 
-  > Before every change, read `AGENTS.md` (including section 10, the shared code rules), `UX_NAVIGATION_DOCTRINE.md`, `docs/PROJECT_STATE.md` and every entry in `docs/WORKLOG.md` added since your last one in this repo, and follow them. Never change the database schema through Lovable; schema changes are SQL migrations in `supabase/migrations/` made through a pull request. After every change, add an entry to the top of `docs/WORKLOG.md`.
+  > Before every change, read `AGENTS.md` (including section 10, the shared code rules), `ALL_SYSTEMS.md` (the Universal Design & Interaction Constitution), `UX_NAVIGATION_DOCTRINE.md`, `docs/PROJECT_STATE.md` and every entry in `docs/WORKLOG.md` added since your last one in this repo, and follow them. Never change the database schema through Lovable; schema changes are SQL migrations in `supabase/migrations/` made through a pull request. After every change, add an entry to the top of `docs/WORKLOG.md`.
 
 - **Any other agent:** point it at this file first.
 
@@ -141,3 +144,4 @@ Rules every agent follows in every change, so that work from different agents fi
 1. **Calling a server action from the browser** goes through `safeAction()` in `lib/safe-action.ts`, e.g. `const res = await safeAction(() => saveThing(form))`. A request that never completes (dropped connection, or a page from before a deploy) then shows a "Couldn't reach the server" message instead of crashing the page to a blank "Application error" and losing what was typed.
 2. **Forms submit with `onSubmit={keepValues(handler)}`** from the same file, not `<form action={...}>`. React's form actions clear typed fields after every submit, even a failed one. A form that should clear after a successful save resets itself there. A form that only posts to a server action, such as sign-in, sign-out or preferences, uses `<ActionForm action={serverAction}>` from `components/action-form.tsx`; it does both of these for you and works with `SubmitButton`. An action that calls `redirect()` still navigates.
 3. **Long forms keep unsaved work in the browser** until it is saved or discarded, so a crash or reload doesn't lose it. Add/Edit Product (`app/admin/products/product-form.tsx`) shows how. This is `UX_NAVIGATION_DOCTRINE.md` §13 applied.
+4. **Every change follows `ALL_SYSTEMS.md`** (adopted 2026-12-14), in the storefront, admin, POS, AI, analytics, integrations and mobile alike. Before changing an area, check its open gaps in `docs/ALL_SYSTEMS_AUDIT.md`. Don't fix a gap silently inside an unrelated change, and don't start broad remediation without Nicholas's approval (constitution §1). A PR that closes a gap updates that gap's status in the audit.

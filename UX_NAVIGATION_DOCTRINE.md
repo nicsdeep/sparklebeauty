@@ -6,6 +6,8 @@ This doctrine is mandatory. Every developer, AI agent and coding assistant worki
 
 Adopted by Nicholas on 2026-11-04: rules 1–21 first, then rules 22–38 on search, selection, filters and POS product presentation, the same day. Its place among the project's sources of truth is set in `AGENTS.md` §2.
 
+This doctrine applies, for Sparkle, the navigation and workflow rules of [`ALL_SYSTEMS.md`](ALL_SYSTEMS.md) (adopted 2026-12-14). Where the two conflict, report it and ask Nicholas; open conflicts are listed in [`docs/ALL_SYSTEMS_AUDIT.md`](docs/ALL_SYSTEMS_AUDIT.md).
+
 ---
 
 ## Contents
