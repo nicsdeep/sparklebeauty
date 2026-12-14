@@ -10,6 +10,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.BASE_URL ?? "https://sparklebeauty.vercel.app",
     trace: "off",
+    // CI uses the Chrome already on GitHub's runners (PW_CHANNEL=chrome), so no browser download.
+    channel: process.env.PW_CHANNEL || undefined,
   },
   projects: [
     { name: "source", testMatch: /source\.spec\.ts/ },

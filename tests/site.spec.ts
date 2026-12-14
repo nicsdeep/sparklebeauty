@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Smoke tests of the live site (BASE_URL, default production). Read-only: no orders are placed.
+// Counts use visible elements only: while Next.js streams a page, a hidden copy of the content can
+// be in the document for a moment.
 
 const WIDTHS = [320, 390, 768, 1280];
 const PRODUCT = "/product/amara-baobab-lotion-ama-1339"; // two sizes, each with its own photo
@@ -23,25 +25,27 @@ for (const width of WIDTHS) {
 test("home New Arrivals: at most 9 cards, and View all opens the same products first", async ({ page }) => {
   await page.goto("/");
   const section = page.locator('section[aria-labelledby="new-title"]');
-  const titles = await section.locator("article h3").allTextContents();
+  await page.waitForLoadState("networkidle");
+  const titles = await section.locator("article:visible h3").allTextContents();
   expect(titles.length).toBeGreaterThan(0);
   expect(titles.length).toBeLessThanOrEqual(9);
   await section.getByRole("link", { name: "All new arrivals" }).click();
   await expect(page).toHaveURL(/\/shop\?sort=newest/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New Arrivals");
-  expect(await page.locator("article h3").allTextContents()).toEqual(titles);
+  await page.waitForLoadState("networkidle");
+  expect(await page.locator("article:visible h3").allTextContents()).toEqual(titles);
 });
 
 test("shop shows 9 products per page, and Back from a product returns to the same page", async ({ page }) => {
   await page.goto("/shop?page=2");
-  const cards = page.locator("article");
+  const cards = page.locator("article:visible");
   await expect(cards).toHaveCount(9);
   const first = await cards.first().locator("h3").textContent();
   await cards.first().locator("h3 a").click();
   await expect(page).toHaveURL(/\/product\//);
   await page.goBack();
   await expect(page).toHaveURL(/page=2/);
-  await expect(page.locator("article").first().locator("h3")).toHaveText(first ?? "");
+  await expect(page.locator("article:visible").first().locator("h3")).toHaveText(first ?? "");
 });
 
 test("choosing a size shows that size's photo", async ({ page }) => {

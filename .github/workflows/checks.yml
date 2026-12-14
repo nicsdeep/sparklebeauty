@@ -48,10 +48,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:site
         env:
           BASE_URL: https://sparklebeauty.vercel.app
+          PW_CHANNEL: chrome
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Steadier smoke tests, faster CI
+
+- PR: this PR, branch `claude/ci-smoke-stable`.
+- Changed:
+  - `tests/site.spec.ts` counts only visible cards and waits for the page to settle. The first CI run on `main` counted 18 New Arrivals instead of 9, because Next.js briefly keeps a hidden copy of streamed content.
+  - CI runs the tests in the Chrome that GitHub's runners already have (`PW_CHANNEL=chrome`). Installing Playwright's browser with system packages took 13 minutes.
+- Tested: all 11 site tests pass locally against production; the live-site job runs on the merge commit.
+
 ## 2026-12-14: Claude: Live smoke tests start after Vercel deploys main
 
 - PR: this PR, branch `claude/ci-live-after-deploy`.
