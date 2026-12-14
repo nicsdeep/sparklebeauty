@@ -88,5 +88,5 @@ test("demo admin can sign in and reach the dashboard", async ({ page }) => {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin/);
-  await expect(page.getByRole("navigation").getByRole("link", { name: "AI Insights" })).toBeVisible();
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Suggestions" })).toBeVisible();
 });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Sparkles } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { STATUS_META, PAYMENT_STATUS_META, type OrderStatus, type Tone } from "@/lib/format";
 import type { Stock } from "@/lib/catalog";
 
@@ -34,7 +34,6 @@ const TONE: Record<Tone, string> = {
   rose: "bg-rose-bg text-rose-fg",
   info: "bg-info-bg text-info-fg",
   teal: "bg-teal-bg text-teal-fg",
-  ai: "bg-ai-bg text-ai-fg",
   neutral: "bg-surface text-ink-muted",
   brand: "bg-brand-50 text-brand-700",
 };
@@ -91,12 +90,15 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-/** AI suggestion container: purple is reserved for AI. Suggestions never act on their own. */
-export function AiCard({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
+/**
+ * A suggestion worked out by fixed rules from live data (lib/insights.ts), not by AI: purple and the
+ * Sparkles icon stay reserved for real AI features (ALL_SYSTEMS.md §11). Suggestions never act on their own.
+ */
+export function SuggestionCard({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-ai-line bg-ai-bg/50 p-4">
-      <div className="flex items-center gap-2 text-sm font-semibold text-ai-fg">
-        <Sparkles className="size-4" aria-hidden /> AI Suggestion · {title}
+    <div className="rounded-2xl border border-line bg-info-bg/40 p-4">
+      <div className="flex items-center gap-2 text-sm font-semibold text-info-fg">
+        <Lightbulb className="size-4" aria-hidden /> Suggestion · {title}
       </div>
       <div className="mt-2 text-[15px] text-ink">{children}</div>
       {footer && <div className="mt-3">{footer}</div>}

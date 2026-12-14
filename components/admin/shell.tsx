@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, FolderTree, Gift, Headset, LayoutDashboard, LogOut, Menu, Package,
-  Percent, ReceiptText, Search, Settings, ShoppingCart, Sparkles, Store, Tags, Users, X,
+  Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Tags, Users, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
 import { NavTrail } from "@/components/admin/back-link";
@@ -30,7 +30,7 @@ const LINKS = [
   { href: "/admin/promotions", label: "Promotions", Icon: Percent },
   { href: "/admin/loyalty", label: "Loyalty", Icon: Gift },
   { href: "/admin/reports", label: "Reports", Icon: BarChart3 },
-  { href: "/admin/insights", label: "AI Insights", Icon: Sparkles, ai: true },
+  { href: "/admin/insights", label: "Suggestions", Icon: Lightbulb },
   { href: "/admin/settings", label: "Settings", Icon: Settings },
 ];
 
@@ -90,13 +90,13 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
 
   const nav = (mini: boolean) => (
     <nav className="space-y-1" aria-label="Admin">
-      {LINKS.map(({ href, label, Icon, ai }) => {
+      {LINKS.map(({ href, label, Icon }) => {
         const on = active(href);
         const b = badge(href);
         return (
           <Link key={href} href={href} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
             className={cx("relative flex items-center gap-3.5 rounded-xl py-3 text-[15px] font-medium transition-colors", mini ? "justify-center px-0" : "px-4",
-              on ? (ai ? "bg-ai-bg text-ai-fg" : "bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgba(208,35,122,0.6)]") : ai ? "text-ai-fg hover:bg-ai-bg" : "text-ink hover:bg-brand-50")}>
+              on ? "bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgba(208,35,122,0.6)]" : "text-ink hover:bg-brand-50")}>
             <Icon className="size-5 shrink-0" strokeWidth={1.8} />
             {!mini && <span className="flex-1">{label}</span>}
             {b && (mini

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ChevronRight, Sparkles } from "lucide-react";
-import { AiCard, PageHeader } from "@/components/ui";
+import { ChevronRight, ListChecks } from "lucide-react";
+import { SuggestionCard, PageHeader } from "@/components/ui";
 import { RestockButton } from "@/components/admin/restock-button";
 import { loadSales, loadStock } from "@/lib/sales-data";
 import { customerInsights, promotionSuggestions, salesInsights, stockInsights, stockSentence } from "@/lib/insights";
 
-export const metadata = { title: "AI Insights" };
+export const metadata = { title: "Suggestions" };
 
 export default async function InsightsPage() {
   const [sales, stock] = await Promise.all([loadSales(30), loadStock()]);
@@ -16,25 +16,25 @@ export default async function InsightsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="AI Insights" subtitle="Suggestions from your live sales and stock data. Nothing changes until you choose an action." />
-      <div className="flex items-start gap-3 rounded-2xl border border-ai-line bg-ai-bg/50 p-4 text-[15px]">
-        <Sparkles className="mt-0.5 size-5 shrink-0 text-ai-fg" />
-        <p>The assistant looks at the last 30 days of online and in-store sales and current stock. It never changes prices, stock, orders or customer messages by itself.</p>
+      <PageHeader title="Suggestions" subtitle="Worked out by fixed rules from your live sales and stock data. Nothing changes until you choose an action." />
+      <div className="flex items-start gap-3 rounded-2xl border border-line bg-info-bg/40 p-4 text-[15px]">
+        <ListChecks className="mt-0.5 size-5 shrink-0 text-info-fg" aria-hidden />
+        <p>These come from simple rules (no AI) applied to the last 30 days of online and in-store sales and current stock: for example, days of stock left at the recent selling rate. Nothing here changes prices, stock, orders or customer messages by itself.</p>
       </div>
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Stock predictions &amp; restocking</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {stockItems.map((i) => (
-            <AiCard key={i.variantId} title={i.daysLeft !== null && i.available > 0 ? "Stock prediction" : "Stock alert"}
+            <SuggestionCard key={i.variantId} title={i.daysLeft !== null && i.available > 0 ? "Stock prediction" : "Stock alert"}
               footer={i.restock > 0 && (
                 <div className="space-y-2">
                   <p className="text-[15px]"><strong>Recommendation:</strong> consider restocking {i.restock} units of {i.name}.</p>
-                  <RestockButton variantId={i.variantId} suggested={i.restock} label={`Record delivery of ${i.restock} units`} tone="ai" />
+                  <RestockButton variantId={i.variantId} suggested={i.restock} label={`Record delivery of ${i.restock} units`} tone="info" />
                 </div>
               )}>
               {stockSentence(i)}
-            </AiCard>
+            </SuggestionCard>
           ))}
         </div>
       </section>
@@ -42,7 +42,7 @@ export default async function InsightsPage() {
       <section>
         <h2 className="mb-3 text-lg font-semibold">Sales insights</h2>
         <div className="grid gap-4 md:grid-cols-3">
-          {trends.map((t) => <AiCard key={t.title} title={t.title}>{t.sentence}</AiCard>)}
+          {trends.map((t) => <SuggestionCard key={t.title} title={t.title}>{t.sentence}</SuggestionCard>)}
         </div>
       </section>
 
@@ -50,9 +50,9 @@ export default async function InsightsPage() {
         <h2 className="mb-3 text-lg font-semibold">Customer insights</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {customers.map((c) => (
-            <AiCard key={c.customerId} title="Customer" footer={<Link href={`/admin/customers/${c.customerId}`} className="text-sm font-semibold text-ai-fg">Open {c.name.split(" ")[0]}&apos;s profile <ChevronRight className="inline size-4" aria-hidden /></Link>}>
+            <SuggestionCard key={c.customerId} title="Customer" footer={<Link href={`/admin/customers/${c.customerId}`} className="text-sm font-semibold text-info-fg">Open {c.name.split(" ")[0]}&apos;s profile <ChevronRight className="inline size-4" aria-hidden /></Link>}>
               {c.sentence} Recommend new arrivals in {c.groups.join(" and ")}.
-            </AiCard>
+            </SuggestionCard>
           ))}
         </div>
       </section>
@@ -61,7 +61,7 @@ export default async function InsightsPage() {
         <section>
           <h2 className="mb-3 text-lg font-semibold">Promotion ideas</h2>
           <div className="grid gap-4 md:grid-cols-3">
-            {promos.map((p) => <AiCard key={p} title="Promotion">{p}</AiCard>)}
+            {promos.map((p) => <SuggestionCard key={p} title="Promotion">{p}</SuggestionCard>)}
           </div>
         </section>
       )}

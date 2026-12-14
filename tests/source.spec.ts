@@ -24,8 +24,14 @@ test("navigation uses chevrons; long-stem arrows only for real movement (§4)", 
   expect(offenders).toEqual([]);
 });
 
-test("the Sparkles icon is kept for AI features (§11)", () => {
-  const allowed = ["app/admin/insights/page.tsx", "components/admin/shell.tsx", "components/ui.tsx"].map((p) => join(...p.split("/")));
+test("nothing rule-based is called AI (§11)", () => {
+  const offenders = sources.filter((f) => /\bAI (Insights?|Suggestions?)\b|\bAiCard\b|\b(bg|text|border)-ai-/.test(f.text)).map((f) => f.path);
+  expect(offenders).toEqual([]);
+});
+
+test("the Sparkles icon is kept for real AI features (§11)", () => {
+  // There are none yet: the admin Suggestions page is rule-based. Add a file here only for a real AI feature.
+  const allowed: string[] = [];
   const offenders = sources.filter((f) => !allowed.includes(f.path) && /\bSparkles\b[^"\n]*from "lucide-react"|<Sparkles\b/.test(f.text)).map((f) => f.path);
   expect(offenders).toEqual([]);
 });

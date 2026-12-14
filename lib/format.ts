@@ -1,6 +1,6 @@
 import type { StoreSettings } from "@/lib/store-types";
 
-export type Tone = "mint" | "amber" | "rose" | "info" | "teal" | "ai" | "neutral" | "brand";
+export type Tone = "mint" | "amber" | "rose" | "info" | "teal" | "neutral" | "brand";
 
 export type OrderStatus =
   | "pending" | "confirmed" | "paid" | "processing" | "packed" | "dispatched" | "delivered" | "completed"

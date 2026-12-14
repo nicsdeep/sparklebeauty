@@ -1,5 +1,19 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: "AI Insights" renamed "Suggestions" (audit G11)
+
+- PR: this PR, branch `claude/rename-ai-insights`.
+- Changed:
+  - The admin page and menu item are now "Suggestions" (Lightbulb icon, normal menu styling, no purple). The page explains that its suggestions come "from simple rules (no AI)".
+  - `AiCard` is renamed `SuggestionCard` (`components/ui.tsx`), in the info palette, headed "Suggestion · …".
+  - The `ai` badge tone is removed from `Tone` (`lib/format.ts`), and the restock button uses `info`.
+  - The demo admin login line says "suggestions".
+  - The `lib/insights.ts` comment and the design-system checklist are updated.
+  - The `/admin/insights` URL is unchanged.
+  - `tests/source.spec.ts` has a new check that nothing rule-based is called AI, and Sparkles is allowed nowhere until a real AI feature exists. `tests/site.spec.ts` looks for the "Suggestions" link.
+- Why: Nicholas: "Rename AI Insights so it doesn't claim to be AI" (ALL_SYSTEMS §11).
+- Tested: typecheck, lint and source tests (4/4) are clean. The live smoke tests run after deploy.
+
 ## 2026-12-14: Claude: End-to-end checkout test
 
 - PR: this PR, branch `claude/checkout-e2e-test`.
