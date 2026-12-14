@@ -128,7 +128,8 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 
 - **Evidence:** recent PRs report checks at 390 and 1280 px only. §7 names 320, 360, 390, 768, 1024 and 1440 as representative widths.
 - **Proposed fix:** the PR template's ALL_SYSTEMS review now asks which widths were tested. G9's smoke suite would cover them automatically.
-- **Status:** partly addressed (template).
+- **2026-12-14 finding:** the first 320 px check found the Shop page's quick-category row 52 px too wide (five 68 px tiles), so the page scrolled sideways. Fixed: the tiles are 54 px under 375 px, 62 px under 390 px, and 68 px from 390 px.
+- **Status:** partly addressed (template; 320 px overflow fixed).
 
 ### G11. "AI" label on rule-based insights (§11). Low.
 

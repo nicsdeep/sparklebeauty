@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Shop category tiles fit 320 px phones
+
+- PR: this PR, branch `claude/shop-tiles-320`.
+- Changed: the quick-category tiles on the Shop page (`app/(shop)/shop/page.tsx`, "More" in `components/shop/shop-controls.tsx`) are 54 px wide under 375 px, 62 px under 390 px, and 68 px from 390 px. At 320 px the row was 52 px wider than the screen, so the page scrolled sideways (ALL_SYSTEMS §7). The fault was already there; the 320 px live check after #115 found it.
+- Tested: typecheck and lint clean; checked live at 320, 360, 375 and 390 px after deploy.
+
 ## 2026-12-14: Claude: Constitution fixes: chevrons, Sparkles for AI only, tap sizes, text floor, phone breadcrumb
 
 - PR: this PR, branch `claude/constitution-fixes`.

@@ -198,7 +198,7 @@ export function MoreCategories({ categories }: { categories: ShopCategory[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="group flex w-[68px] shrink-0 flex-col items-center gap-1 text-center sm:w-[84px]">
+      <button type="button" onClick={() => setOpen(true)} className="group flex w-[54px] shrink-0 flex-col min-[375px]:w-[62px] min-[390px]:w-[68px] items-center gap-1 text-center sm:w-[84px]">
         <span className="grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-100 sm:size-14"><Ellipsis className="size-[22px]" aria-hidden /></span>
         <span className="text-xs font-medium leading-tight sm:text-sm">More</span>
       </button>
