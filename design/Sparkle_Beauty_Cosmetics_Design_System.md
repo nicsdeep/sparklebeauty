@@ -3,6 +3,8 @@
 
 This document defines the visual direction and interface rules for the entire Sparkle Beauty & Cosmetics digital platform.
 
+It applies, for Sparkle, the universal baseline in [`ALL_SYSTEMS.md`](../ALL_SYSTEMS.md) (adopted 2026-12-14). Where the two conflict, report it and ask Nicholas; open conflicts are listed in [`docs/ALL_SYSTEMS_AUDIT.md`](../docs/ALL_SYSTEMS_AUDIT.md).
+
 Every future page, feature, dashboard, POS screen, customer account, mobile layout, product page, report, and AI feature should follow this design system unless Sparkle officially approves a redesign.
 
 ---

@@ -38,3 +38,22 @@ If this PR doesn't change user interaction, write "Not applicable" and delete th
 - [ ] Filter values come from the database, depend on each other, show removable chips with Clear all, and survive going away and back.
 - [ ] Product results and POS cards show the exact variant: variant, SKU, price and compact stock text.
 - [ ] Large-dataset search runs in the database, debounced (~200–300 ms), cancels stale requests and has a clear empty state.
+
+## ALL_SYSTEMS review
+
+<!--
+Required on every PR. Read ALL_SYSTEMS.md (the Universal Design & Interaction Constitution) and the
+open gaps for this area in docs/ALL_SYSTEMS_AUDIT.md. Tick each item, or explain every "No" underneath
+it. A deviation is never silent: name it here and record it in the audit.
+-->
+
+- [ ] Original branding and approved project requirements preserved.
+- [ ] Shared tokens, components and icon mappings reused (chevrons for navigation; arrows only for real direction or movement).
+- [ ] One primary purpose per screen; no unnecessary clutter or repeated data.
+- [ ] Navigation, focus, validation and responsive behaviour verified (state which widths, e.g. 320, 390, 768, 1280).
+- [ ] Automatic updates and authoritative state verified.
+- [ ] Permissions, privacy, accessibility and failure handling verified.
+- [ ] No fabricated data, misleading statuses or unapproved integrations.
+- [ ] Policies and actual behaviour agree where applicable.
+- [ ] Regression tests and evidence recorded; exceptions explicitly approved.
+- [ ] Gaps this PR closes or opens are updated in `docs/ALL_SYSTEMS_AUDIT.md`.
