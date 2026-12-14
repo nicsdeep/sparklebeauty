@@ -3,20 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { cx } from "@/components/ui";
-import { productImageUrl, sized } from "@/lib/images";
+import { sized } from "@/lib/images";
+import { ProductImage } from "@/components/shop/product-image";
 import { useSelectedVariant } from "@/components/shop/selected-variant";
 
 /**
  * Product photos (products.image_urls): a large main image with previous/next controls, swipe
- * on touch screens, thumbnails, and a full-screen view. Falls back to the category photo.
+ * on touch screens, thumbnails, and a full-screen view. With no photo yet it shows the drawn
+ * "photo coming soon" tile (ProductImage).
  * When the chosen option has its own photo (product_variants.image_url, e.g. the 400 ml bottle),
  * the gallery shows it as soon as that option is picked.
  */
 export function ProductGallery({ images, category, name, variantImages = {} }:
   { images: string[]; category: string; name: string; variantImages?: Record<string, string> }) {
-  const fallback = productImageUrl(null, category);
-  const own = [...new Set([...images, ...Object.values(variantImages)])];
-  const photos = own.length ? own : fallback ? [fallback] : [];
+  const photos = [...new Set([...images, ...Object.values(variantImages)])];
   const { variantId } = useSelectedVariant();
   const chosen = variantImages[variantId];
   const [index, setIndex] = useState(() => Math.max(0, chosen ? photos.indexOf(chosen) : 0));
@@ -42,7 +42,7 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  if (!photos.length) return <div className="aspect-square w-full rounded-3xl bg-brand-50" role="img" aria-label={name} />;
+  if (!photos.length) return <ProductImage category={category} name={name} size="lg" labelled className="rounded-3xl" />;
   const current = photos[index];
 
   return (
@@ -60,9 +60,6 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={sized(current, 900, 900)} srcSet={`${sized(current, 900, 900)} 1x, ${sized(current, 1600, 1600)} 2x`}
           alt={many ? `${name}, photo ${index + 1} of ${photos.length}` : name} className="h-full w-full object-cover" />
-        {!own.length && (
-          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink-muted shadow-sm">Sample photo · product photo coming soon</span>
-        )}
         {many && (
           <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous photo"

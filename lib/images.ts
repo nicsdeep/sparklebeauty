@@ -1,7 +1,7 @@
 // Demo photography from Unsplash (free licence: https://unsplash.com/license), plus Sparkle's
 // own photos under /public.
-// Product photos live in products.image_urls; these are the category tiles and the
-// fallback used when a product has no photo yet.
+// Product photos live in products.image_urls; these are the home page's category tiles only. A
+// product with no photo yet gets a drawn tile (components/shop/product-image.tsx), never these.
 
 const U = "https://images.unsplash.com/photo-";
 
@@ -30,8 +30,4 @@ export function sized(url: string, width: number, height?: number) {
   if (!url.startsWith("https://images.unsplash.com/")) return url;
   const h = height ? `&h=${height}` : "";
   return `${url}?auto=format&fit=crop&w=${width}${h}&q=75`;
-}
-
-export function productImageUrl(image: string | null | undefined, category: string) {
-  return image ?? CATEGORY_IMAGES[category] ?? null;
 }

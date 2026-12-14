@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { productType } from "../lib/product-type";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
 
@@ -34,4 +35,19 @@ test("the Sparkles icon is kept for real AI features (§11)", () => {
   const allowed: string[] = [];
   const offenders = sources.filter((f) => !allowed.includes(f.path) && /\bSparkles\b[^"\n]*from "lucide-react"|<Sparkles\b/.test(f.text)).map((f) => f.path);
   expect(offenders).toEqual([]);
+});
+
+test("a product with no photo is drawn by its kind, never a stock photo (§6)", () => {
+  const kinds = Object.fromEntries([
+    ["Nivea Cocoa Butter Body Lotion", "skincare"], ["Dark & Lovely Shampoo", "hair-care"],
+    ["Darling Faux Locs", "braids"], ["Rose Oud Eau de Parfum", "perfumes"], ["Vitamin C Serum", "skincare"],
+    ["Pure Glycerin Petroleum Jelly", "skincare"], ["Brazilian Body Wave Weave", "extensions"], ["Mystery Item", "skincare"],
+  ].map(([name, category]) => [name, productType(name, category).label]));
+  expect(kinds).toEqual({
+    "Nivea Cocoa Butter Body Lotion": "Lotion", "Dark & Lovely Shampoo": "Shampoo & conditioner",
+    "Darling Faux Locs": "Faux locs", "Rose Oud Eau de Parfum": "Fragrance", "Vitamin C Serum": "Serum",
+    "Pure Glycerin Petroleum Jelly": "Jelly", "Brazilian Body Wave Weave": "Hair extension", "Mystery Item": "Skincare",
+  });
+  const fallback = sources.filter((f) => /CATEGORY_IMAGES/.test(f.text) && !f.path.endsWith(join("(shop)", "page.tsx"))).map((f) => f.path);
+  expect(fallback).toEqual([]);
 });
