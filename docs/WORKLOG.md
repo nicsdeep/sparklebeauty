@@ -1,5 +1,20 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Constitution fixes: chevrons, Sparkles for AI only, tap sizes, text floor, phone breadcrumb
+
+- PR: this PR, branch `claude/constitution-fixes`.
+- Changed, closing audit gaps G1, G2, G3, G4, G7 and G8 (`docs/ALL_SYSTEMS_AUDIT.md`):
+  - Chevrons replace the long-stem arrows (admin) and the missing icons (shop): `ChevronLeft` on Back links, `ChevronRight` on Next/forward steps and on footer and Policies rows.
+  - Sparkles is used for AI only:
+    - fallback icons are now `LayoutGrid`;
+    - the product benefit marker is `Check`;
+    - the announcement key `sparkles` shows a Star, labelled "Star (highlight)" (no migration; the check constraint is unchanged).
+  - 44 px invisible hit areas on the card heart, the add-to-cart button and the photo-manager move buttons.
+  - The "Sample photo" tag and mini-card brand text are at least 11 px.
+  - The product breadcrumb on phones is a single "‹ Category" link.
+- Why: Nicholas approved the three proposals from the audit ("yes do all three and merge").
+- Tested: typecheck and lint clean; checked live at 320, 390, 768 and 1280 px after deploy.
+
 ## 2026-12-14: Claude: Adopted ALL_SYSTEMS.md (Universal Design & Interaction Constitution)
 
 - PR: this PR, branch `claude/all-systems-constitution`.

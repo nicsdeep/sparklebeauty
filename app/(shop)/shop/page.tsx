@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Brush, Droplets, Gem, Sparkles, SprayCan } from "lucide-react";
+import { Brush, Droplets, Gem, LayoutGrid, SprayCan } from "lucide-react";
 import { SearchSuggest } from "@/components/search-suggest";
 import { CARDS_PER_PAGE, ProductGrid } from "@/components/shop/product-card";
 import { ActiveFilters, FilterButton, FilterPanel, MoreCategories, SortMenu, type ShopCategory } from "@/components/shop/shop-controls";
@@ -85,7 +85,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <nav aria-label="Categories" className="mt-3">
         <ul className="flex justify-between gap-1 sm:justify-start sm:gap-3">
           {quick.map((c) => {
-            const { Icon } = TILE[c.slug] ?? { Icon: Sparkles };
+            const { Icon } = TILE[c.slug] ?? { Icon: LayoutGrid };
             const active = sp.category === c.slug || c.children.some((ch) => ch.slug === sp.category);
             return (
               <li key={c.slug}>

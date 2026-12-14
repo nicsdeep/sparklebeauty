@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { InvoiceActions } from "@/components/invoice-actions";
@@ -21,7 +22,7 @@ export default async function OrderInvoicePage({ params }: Params) {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href={`/order/${number}`} className="font-semibold text-brand-700">← Order {number}</Link>
+        <Link href={`/order/${number}`} className="font-semibold text-brand-700 inline-flex items-center gap-1"><ChevronLeft className="size-4" aria-hidden />Order {number}</Link>
         <InvoiceActions bundles={bundles} />
       </div>
       {bundles.map((b) => <InvoiceDocument key={b.invoice.id} bundle={b} />)}

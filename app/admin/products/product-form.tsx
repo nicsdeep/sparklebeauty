@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, EyeOff, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Search, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Field, cx, inputClass } from "@/components/ui";
 import { PhotoManager } from "@/components/admin/photo-manager";
 import { Combobox } from "@/components/combobox";
@@ -388,7 +388,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
             <span className="flex items-center gap-2"><Check className="size-4 shrink-0" />
               {justCreated ? "Product added. It's now in the shop, POS and inventory." : "Saved. The shop, POS and inventory show the changes now."}</span>
             {/* Same tab, so the phone's Back button returns here. */}
-            {edit && p.is_active && <Link href={`/product/${edit.slug}`} className="ml-auto inline-flex items-center gap-1 underline">View in shop <ArrowRight className="size-4" /></Link>}
+            {edit && p.is_active && <Link href={`/product/${edit.slug}`} className="ml-auto inline-flex items-center gap-1 underline">View in shop <ChevronRight className="size-4" aria-hidden /></Link>}
           </div>
         )}
         {restoredAt && dirty && (
@@ -580,13 +580,13 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
           {index > 0
-            ? <Button type="button" variant="ghost" className="border border-line bg-white" onClick={() => goStep(STEPS[index - 1].id)}><ArrowLeft className="size-4" /> Back</Button>
+            ? <Button type="button" variant="ghost" className="border border-line bg-white" onClick={() => goStep(STEPS[index - 1].id)}><ChevronLeft className="size-4" aria-hidden /> Back</Button>
             : <span />}
           <div className="ml-auto flex items-center gap-2">
-            {edit && !last && <Button type="button" variant="secondary" onClick={next}>Next <ArrowRight className="size-4" /></Button>}
+            {edit && !last && <Button type="button" variant="secondary" onClick={next}>Next <ChevronRight className="size-4" aria-hidden /></Button>}
             {edit || last
               ? <Button type="submit" disabled={pending}><Check className="size-4" /> {pending ? "Saving…" : edit ? "Save Changes" : "Save Product"}</Button>
-              : <Button type="submit">Next <ArrowRight className="size-4" /></Button>}
+              : <Button type="submit">Next <ChevronRight className="size-4" aria-hidden /></Button>}
           </div>
         </div>
       </div>

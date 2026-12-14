@@ -95,7 +95,7 @@ export function ProductMiniCard({ product, stock, wishlisted = false }: { produc
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
       <div className="flex flex-1 flex-col p-2 sm:p-3">
-        <span className="truncate text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-ink-muted">{brandAndSize(product)}</span>
+        <span className="truncate text-[11px] sm:text-xs font-bold uppercase tracking-wide text-ink-muted">{brandAndSize(product)}</span>
         <h3 className="mt-0.5 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug sm:text-sm">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>

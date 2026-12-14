@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -36,7 +37,7 @@ export function ShopBackLink() {
   return (
     <Link href="/" onClick={(e) => { if (hasPrev) { e.preventDefault(); router.back(); } }}
       className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
-      {hasPrev ? "Back" : "Back to shop"}
+      <ChevronLeft className="size-4" aria-hidden />{hasPrev ? "Back" : "Back to shop"}
     </Link>
   );
 }

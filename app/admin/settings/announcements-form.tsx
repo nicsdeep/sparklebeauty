@@ -8,7 +8,7 @@ import { saveAnnouncements, type AnnouncementInput } from "../actions";
 import { safeAction } from "@/lib/safe-action";
 
 const ICON_LABEL: Record<string, string> = {
-  truck: "Delivery truck", "badge-check": "Original / verified", sparkles: "Sparkles", "map-pin": "Location",
+  truck: "Delivery truck", "badge-check": "Original / verified", sparkles: "Star (highlight)", "map-pin": "Location",
   package: "Package / tracking", shield: "Shield", gift: "Gift", heart: "Heart",
 };
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 // Back navigation for admin pages (Nicholas, 2026-11-04): Back follows the way the user actually
 // came (browser history, so search, filters, page and scroll come back as they were). Someone who
@@ -69,7 +69,7 @@ export function BackLink({ fallback, label }: { fallback: string; label: string 
   return (
     <Link href={prev ?? fallback} onClick={(e) => { if (prev) { e.preventDefault(); router.back(); } }}
       className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
-      <ArrowLeft className="size-4" /> Back to {prev ? nameOf(prev) : label}
+      <ChevronLeft className="size-4" aria-hidden /> Back to {prev ? nameOf(prev) : label}
     </Link>
   );
 }
