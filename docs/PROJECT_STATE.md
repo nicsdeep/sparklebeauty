@@ -49,6 +49,8 @@ The current build is a **CEO demo of the full Order-to-Cash flow**:
 | `AGENTS.md` | Agent doctrine (read first) |
 | `CLAUDE.md` | Points Claude Code to `AGENTS.md` |
 | `ALL_SYSTEMS.md` | Universal Design & Interaction Constitution (adopted 2026-12-14): the baseline for every feature; the PR template has its review checklist |
+| `tests/`, `playwright.config.ts` | Source-rule and live smoke tests (see Checks) |
+| `.github/workflows/checks.yml` | CI: code checks on every PR; smoke tests after each production deploy |
 | `docs/ALL_SYSTEMS_AUDIT.md` | Compliance audit against `ALL_SYSTEMS.md`: open gaps and conflicts, with evidence and proposed fixes |
 | `UX_NAVIGATION_DOCTRINE.md` | Binding UX and navigation standard; every PR that changes user interaction answers its review |
 | `.github/pull_request_template.md` | PR description template, including the UX Doctrine review and ALL_SYSTEMS review checklists |
@@ -119,6 +121,20 @@ No chart library: charts are simple components in `components/admin/charts.tsx`.
 
 - `npm run typecheck`: TypeScript.
 - `npm run lint`: ESLint 9 with the Next.js rules (`eslint-config-next`, core web vitals and TypeScript), in `eslint.config.mjs`. `next build` also runs it, so a lint error fails the Vercel build. Dev dependencies `eslint`, `eslint-config-next` and `@eslint/eslintrc` were added for this (2026-11-03).
+- Tests (Playwright, `playwright.config.ts`, `tests/`; added 2026-12-14). The dev dependency `@playwright/test` is pinned to 1.63.0 to match the browser installed in agent sessions.
+  - `npm run test:source` (`tests/source.spec.ts`): rules from `ALL_SYSTEMS.md` checked on the code: no hex colours in components, chevrons rather than arrows for navigation, Sparkles only for AI. No browser needed.
+  - `npm run test:site` (`tests/site.spec.ts`): read-only smoke tests against `BASE_URL` (default production):
+    - no sideways scrolling at 320, 390, 768 and 1280 px;
+    - New Arrivals and its View all;
+    - 9 per page, with Back to the same page;
+    - the size switch changes the photo;
+    - cart to checkout;
+    - labelled sample photos;
+    - the phone breadcrumb;
+    - demo admin sign-in.
+
+    They never place orders.
+  - CI (`.github/workflows/checks.yml`): every PR and push to `main` runs typecheck, lint and `test:source`. Every successful production deploy runs `test:site` against https://sparklebeauty.vercel.app.
 - Database performance: the Supabase advisor tool isn't available to agents, so the equivalent checks are run with SQL. They cover unindexed foreign keys, RLS policies that re-evaluate `auth.uid()` per row, multiple permissive policies, and duplicate indexes. All were clean on 2026-11-03 after the index above.
 
 ## Environment variables

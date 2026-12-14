@@ -16,5 +16,9 @@ next-env.d.ts
 *.tsbuildinfo
 .claude/launch.json
 
+# Playwright test output
+/test-results/
+/playwright-report/
+
 # Real product exports and migration workbooks: business data (cost prices), never committed
 /products/
