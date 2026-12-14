@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Live smoke tests start after Vercel deploys main
+
+- PR: this PR, branch `claude/ci-live-after-deploy`.
+- Changed: `.github/workflows/checks.yml`. The live-site job now runs on each push to `main`, waits for the "Vercel" commit status to show success, then runs `npm run test:site`. The first version listened for GitHub `deployment_status` events, but Vercel doesn't create GitHub deployments for this repo (it reports commit statuses), so it never ran after #118.
+- Tested: the code job on this PR; the live-site job on the merge commit.
+
 ## 2026-12-14: Claude: Tests and CI (audit G9)
 
 - PR: this PR, branch `claude/tests-and-ci`.
