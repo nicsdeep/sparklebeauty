@@ -19,7 +19,7 @@ import { safeAction } from "@/lib/safe-action";
  */
 export const DEMO_PAYMENTS = true;
 
-const PINK = "#E6007E";
+const PINK = "var(--color-brand-600)";
 const EXPIRES_SECONDS = 5 * 60;
 const RESEND_COOLDOWN = 30;
 
@@ -34,8 +34,8 @@ export function intlPhone(phone: string) {
 
 function MpesaMark() {
   return (
-    <span className="mx-auto grid h-16 w-[4.5rem] place-items-center rounded-2xl bg-[#E8F7EC]" aria-label="M-Pesa">
-      <span className="text-[17px] font-extrabold tracking-tight text-[#2E9E43]">M<span className="text-[#E2231A]">-</span>PESA</span>
+    <span className="mx-auto grid h-16 w-[4.5rem] place-items-center rounded-2xl bg-mint-bg" aria-label="M-Pesa">
+      <span className="text-[17px] font-extrabold tracking-tight text-mpesa">M<span className="text-mpesa-red">-</span>PESA</span>
     </span>
   );
 }
@@ -46,11 +46,11 @@ function Ring({ seconds }: { seconds: number }) {
   return (
     <div className="relative mx-auto size-[84px]" role="timer" aria-label={`${mm} minutes ${ss} seconds left`}>
       <svg viewBox="0 0 80 80" className="size-full -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" stroke="#EEEEF2" strokeWidth="4" />
+        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--color-line)" strokeWidth="4" />
         <circle cx="40" cy="40" r={r} fill="none" stroke={PINK} strokeWidth="4" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - seconds / EXPIRES_SECONDS)} className="transition-[stroke-dashoffset] duration-1000 ease-linear" />
       </svg>
-      <span className="absolute inset-0 grid place-items-center text-[17px] font-bold tabular-nums text-[#111827]">{mm}:{ss}</span>
+      <span className="absolute inset-0 grid place-items-center text-[17px] font-bold tabular-nums text-ink">{mm}:{ss}</span>
     </div>
   );
 }
@@ -137,73 +137,73 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
   const canResend = status !== "paid";
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#111827]/45 backdrop-blur-[2px]"
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-ink/45 backdrop-blur-[2px]"
       role="dialog" aria-modal="true" aria-labelledby="mpesa-title">
       <div className="flex min-h-full flex-col items-center justify-center gap-3 p-4">
       <div className="relative overflow-hidden rounded-[28px] bg-white text-center shadow-[0_24px_60px_-20px_rgba(17,24,39,0.35)]" style={{ width: "min(92vw, 520px)" }}>
         {status !== "paid" && (
-          <button onClick={onClose} aria-label="Close" className="absolute right-5 top-5 z-10 rounded-full p-1.5 text-[#111827] transition hover:bg-[#F5F5F7]"><X className="size-6" /></button>
+          <button onClick={onClose} aria-label="Close" className="absolute right-5 top-5 z-10 rounded-full p-1.5 text-ink transition hover:bg-surface"><X className="size-6" /></button>
         )}
         <div className="relative z-[1] px-5 pb-12 pt-8 sm:px-10 sm:pt-9">
           {status === "paid" ? (
-            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-[#E8F7EC]"><CheckCircle2 className="size-9 text-[#2E9E43]" /></span>
+            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-mint-bg"><CheckCircle2 className="size-9 text-mint-solid" /></span>
           ) : status === "failed" || status === "cancelled" ? (
-            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-[#FDECEC]"><XCircle className="size-9 text-[#C2410C]" /></span>
+            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-rose-bg"><XCircle className="size-9 text-amber-fg" /></span>
           ) : status === "expired" ? (
-            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-[#F5F5F7]"><Clock className="size-8 text-[#6B7280]" /></span>
+            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-surface"><Clock className="size-8 text-ink-muted" /></span>
           ) : <MpesaMark />}
 
-          <h3 id="mpesa-title" className="mt-5 text-[24px] sm:text-[26px] font-bold leading-tight text-[#111827]">{heading}</h3>
+          <h3 id="mpesa-title" className="mt-5 text-[24px] sm:text-[26px] font-bold leading-tight text-ink">{heading}</h3>
 
           {status === "waiting" && (
             <>
-              <p className="mt-3 text-[16px] text-[#374151]">We&apos;ve sent an M-Pesa payment request to<br /><strong className="whitespace-nowrap text-[#111827]">{number}.</strong></p>
-              <div className="mt-6 flex items-center gap-3 rounded-2xl bg-[#F5F5F7] p-4 text-left sm:gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#FCE7F3]"><Smartphone className="size-6" style={{ color: PINK }} /></span>
-                <span className="h-10 w-px shrink-0 bg-[#E5E7EB]" aria-hidden />
-                <p className="text-[15px] leading-relaxed text-[#374151]">
-                  On your phone, open M-Pesa, enter your PIN and confirm payment of <strong className="whitespace-nowrap text-[16px] text-[#111827]">{kes(amount)}</strong> to <strong style={{ color: PINK }}>{merchant}</strong>.
+              <p className="mt-3 text-[16px] text-ink">We&apos;ve sent an M-Pesa payment request to<br /><strong className="whitespace-nowrap text-ink">{number}.</strong></p>
+              <div className="mt-6 flex items-center gap-3 rounded-2xl bg-surface p-4 text-left sm:gap-4">
+                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-100"><Smartphone className="size-6" style={{ color: PINK }} /></span>
+                <span className="h-10 w-px shrink-0 bg-line" aria-hidden />
+                <p className="text-[15px] leading-relaxed text-ink">
+                  On your phone, open M-Pesa, enter your PIN and confirm payment of <strong className="whitespace-nowrap text-[16px] text-ink">{kes(amount)}</strong> to <strong style={{ color: PINK }}>{merchant}</strong>.
                 </p>
               </div>
               <div className="mt-6 sm:mt-7"><Ring seconds={left} /></div>
-              <p className="mt-3 text-[16px] font-medium text-[#111827]" aria-live="polite">Waiting for payment…</p>
+              <p className="mt-3 text-[16px] font-medium text-ink" aria-live="polite">Waiting for payment…</p>
             </>
           )}
 
           {status === "paid" && (
             <div aria-live="polite">
-              <p className="mt-3 text-[16px] text-[#374151]"><strong className="text-[#111827]">{kes(amount)}</strong> received from {number}.</p>
-              {reference && <p className="mt-1 text-[14px] text-[#6B7280]">M-Pesa reference {reference}</p>}
+              <p className="mt-3 text-[16px] text-ink"><strong className="text-ink">{kes(amount)}</strong> received from {number}.</p>
+              {reference && <p className="mt-1 text-[14px] text-ink-muted">M-Pesa reference {reference}</p>}
               <button onClick={() => proceed(reference)} className="mt-7 h-12 w-full rounded-full text-[15px] font-semibold text-white transition hover:opacity-90" style={{ background: PINK }}>Continue</button>
             </div>
           )}
 
-          {status === "expired" && <p className="mt-3 text-[16px] text-[#374151]" aria-live="polite">The payment request to <strong className="text-[#111827]">{number}</strong> timed out. Send a new one to try again.</p>}
-          {status === "cancelled" && <p className="mt-3 text-[16px] text-[#374151]" aria-live="polite">No payment was taken. Your order is saved; you can pay whenever you&apos;re ready.</p>}
-          {status === "failed" && <p className="mt-3 text-[16px] text-[#374151]" aria-live="polite">{message ?? "The payment didn't go through."} No money was taken. Please try again.</p>}
+          {status === "expired" && <p className="mt-3 text-[16px] text-ink" aria-live="polite">The payment request to <strong className="text-ink">{number}</strong> timed out. Send a new one to try again.</p>}
+          {status === "cancelled" && <p className="mt-3 text-[16px] text-ink" aria-live="polite">No payment was taken. Your order is saved; you can pay whenever you&apos;re ready.</p>}
+          {status === "failed" && <p className="mt-3 text-[16px] text-ink" aria-live="polite">{message ?? "The payment didn't go through."} No money was taken. Please try again.</p>}
 
           {canResend && (
             <>
               <button onClick={resend} disabled={status === "waiting" && cooldown > 0}
-                className="mt-7 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#F5F5F7] text-[15px] font-medium text-[#111827] transition hover:bg-[#EDEDF1] disabled:cursor-not-allowed disabled:text-[#9CA3AF]">
+                className="mt-7 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-surface text-[15px] font-medium text-ink transition hover:bg-line disabled:cursor-not-allowed disabled:text-ink-muted">
                 <RotateCw className="size-5" />
                 {status === "waiting" ? (cooldown > 0 ? `Resend Request (${cooldown}s)` : "Resend Request") : "Send New Request"}
               </button>
               {status === "waiting"
-                ? <button onClick={() => setStatus("cancelled")} className="mt-4 text-[15px] font-medium text-[#111827] hover:underline">Cancel Payment</button>
-                : <button onClick={onClose} className="mt-4 text-[15px] font-medium text-[#111827] hover:underline">Close</button>}
+                ? <button onClick={() => setStatus("cancelled")} className="mt-4 text-[15px] font-medium text-ink hover:underline">Cancel Payment</button>
+                : <button onClick={onClose} className="mt-4 text-[15px] font-medium text-ink hover:underline">Close</button>}
             </>
           )}
         </div>
         {/* Decoration only: a pale pink wave along the bottom edge. */}
         <svg aria-hidden viewBox="0 0 520 90" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full">
-          <path d="M0 50 C 110 20, 220 80, 340 48 S 470 20, 520 36 L 520 90 L 0 90 Z" fill="#FCE7F3" opacity="0.55" />
-          <path d="M0 70 C 140 45, 260 95, 380 66 S 490 50, 520 60 L 520 90 L 0 90 Z" fill="#FCE7F3" opacity="0.8" />
+          <path d="M0 50 C 110 20, 220 80, 340 48 S 470 20, 520 36 L 520 90 L 0 90 Z" fill="var(--color-brand-100)" opacity="0.55" />
+          <path d="M0 70 C 140 45, 260 95, 380 66 S 490 50, 520 60 L 520 90 L 0 90 Z" fill="var(--color-brand-100)" opacity="0.8" />
         </svg>
       </div>
 
       {DEMO_PAYMENTS && status === "waiting" && (
-        <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-white/40 bg-[#111827]/70 px-4 py-2.5 text-center text-[13px] text-white/85" style={{ width: "min(92vw, 520px)" }}>
+        <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-white/40 bg-ink/70 px-4 py-2.5 text-center text-[13px] text-white/85" style={{ width: "min(92vw, 520px)" }}>
           <span><span className="font-semibold text-white">Demo mode:</span> no real M-Pesa request is sent. Play the customer&apos;s phone:</span>
           <button onClick={() => demo(true)} disabled={demoBusy} className="rounded-full bg-white/15 px-3 py-1 font-semibold text-white hover:bg-white/25 disabled:opacity-50">{demoBusy ? "Approving…" : "Approve"}</button>
           <button onClick={() => demo(false)} disabled={demoBusy} className="rounded-full bg-white/10 px-3 py-1 font-semibold text-white hover:bg-white/20 disabled:opacity-50">Decline</button>

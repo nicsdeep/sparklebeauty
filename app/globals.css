@@ -33,6 +33,19 @@
   --color-ai-bg: #f1ecfd;
   --color-ai-fg: #6b3fcf;
   --color-ai-line: #ddd0fb;
+
+  /* Shop footer navy (design system: the navy shop footer) and the solid success green used for
+     completed steps and ticks. Every colour in the app comes from these tokens (ALL_SYSTEMS.md §3). */
+  --color-navy: #0f1738;
+  --color-mint-solid: #22a845;
+
+  /* Official third-party brand colours, for their marks only (ALL_SYSTEMS.md §4). */
+  --color-whatsapp: #25d366;
+  --color-mpesa: #2e9e43;
+  --color-mpesa-red: #e2231a;
+  --color-visa: #1a1f71;
+  --color-mastercard-red: #eb001b;
+  --color-mastercard-yellow: #f79e1b;
 }
 
 html {

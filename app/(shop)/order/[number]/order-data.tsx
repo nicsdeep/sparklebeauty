@@ -6,8 +6,8 @@ import { STATUS_META, type OrderStatus, type PaymentMethod } from "@/lib/format"
 
 // Shared by the customer order pages: details (/order/<n>) and tracking (/order/<n>/track).
 
-export const PINK = "#E6007E";
-export const NAVY = "#0F1738";
+export const PINK = "var(--color-brand-600)";
+export const NAVY = "var(--color-navy)";
 
 export type OrderItem = {
   id: string; product_name: string; sku: string | null; quantity: number; unit_price: number; line_total: number; tax_rate: number;
@@ -76,7 +76,7 @@ export function statusLabel(status: OrderStatus) {
 }
 
 export function statusTone(status: OrderStatus) {
-  return status === "cancelled" ? "bg-[#FDECEC] text-[#B91C1C]" : status === "pending" ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#DCF5E3] text-[#15803D]";
+  return status === "cancelled" ? "bg-rose-bg text-rose-fg" : status === "pending" ? "bg-amber-bg text-amber-fg" : "bg-mint-bg text-mint-fg";
 }
 
 export function variantTags(v: OrderItem["variant"]) {
@@ -85,13 +85,13 @@ export function variantTags(v: OrderItem["variant"]) {
 }
 
 export function Panel({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={cx("rounded-3xl border border-[#EEE6EC] bg-white shadow-[0_6px_24px_-16px_rgba(15,23,56,0.18)]", className)}>{children}</section>;
+  return <section id={id} className={cx("rounded-3xl border border-line bg-white shadow-[0_6px_24px_-16px_rgba(15,23,56,0.18)]", className)}>{children}</section>;
 }
 
 export function InfoRow({ label, children, divided }: { label: string; children: React.ReactNode; divided?: boolean }) {
   return (
-    <div className={cx("grid grid-cols-[minmax(0,9.5rem)_1fr] gap-3 text-[14px]", divided ? "border-b border-[#EEF0F3] py-3 last:border-0" : "py-1.5")}>
-      <dt className="text-[#4B5563]">{label}</dt><dd className="font-medium text-[#111827]">{children}</dd>
+    <div className={cx("grid grid-cols-[minmax(0,9.5rem)_1fr] gap-3 text-[14px]", divided ? "border-b border-line py-3 last:border-0" : "py-1.5")}>
+      <dt className="text-ink-muted">{label}</dt><dd className="font-medium text-ink">{children}</dd>
     </div>
   );
 }

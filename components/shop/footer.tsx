@@ -31,7 +31,7 @@ const QUICK_LINKS = [
 ];
 
 /** Same navy as receipts, order pages and checkout. */
-const NAVY = "#0F1738";
+const NAVY = "var(--color-navy)";
 
 /** "0797 468 963" → "+254 797 468 963" */
 function intlPhone(phone: string) {
@@ -41,7 +41,7 @@ function intlPhone(phone: string) {
 }
 
 function Mastercard({ className }: { className: string }) {
-  return <svg viewBox="0 0 38 24" className={className} aria-hidden><circle cx="14" cy="12" r="8" fill="#eb001b" /><circle cx="24" cy="12" r="8" fill="#f79e1b" fillOpacity=".9" /></svg>;
+  return <svg viewBox="0 0 38 24" className={className} aria-hidden><circle cx="14" cy="12" r="8" fill="var(--color-mastercard-red)" /><circle cx="24" cy="12" r="8" fill="var(--color-mastercard-yellow)" fillOpacity=".9" /></svg>;
 }
 
 /** Tablet and desktop: small white badges. */
@@ -49,8 +49,8 @@ function PaymentBadges() {
   const badge = "flex h-7 items-center rounded-md bg-white px-2 text-xs font-extrabold tracking-tight";
   return (
     <div className="flex flex-wrap items-center gap-1.5" aria-label="We accept M-Pesa, Visa, Mastercard and cash">
-      <span className={`${badge} text-[#3c9a2e]`}>M<span className="text-[#e4002b]">-</span>PESA</span>
-      <span className={`${badge} italic text-[#1a1f71]`}>VISA</span>
+      <span className={`${badge} text-mpesa`}>M<span className="text-mpesa-red">-</span>PESA</span>
+      <span className={`${badge} italic text-visa`}>VISA</span>
       <span className={badge} title="Mastercard"><Mastercard className="h-4 w-6" /></span>
       <span className={`${badge} gap-1 font-semibold text-ink`}><Banknote className="size-4" aria-hidden /> Cash</span>
     </div>
@@ -62,7 +62,7 @@ function PaymentMarks() {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-white [&>*:not(:first-child)]:border-l [&>*:not(:first-child)]:border-white/40 [&>*:not(:first-child)]:pl-3"
       aria-label="We accept M-Pesa, Visa, Mastercard and cash">
-      <span className="text-xl font-extrabold tracking-tight">M<span className="text-[#e4002b]">-</span>PESA</span>
+      <span className="text-xl font-extrabold tracking-tight">M<span className="text-mpesa-red">-</span>PESA</span>
       <span className="text-xl font-extrabold italic tracking-tight">VISA</span>
       <span><Mastercard className="h-7 w-11" /></span>
       <span className="flex items-center gap-1.5 text-lg font-semibold"><Banknote className="size-6" aria-hidden /> Cash</span>
@@ -96,7 +96,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
                 <WhatsAppLogo className="size-8 text-brand-500" />{intlPhone(wa)}
               </a>
             )}
-            <p className="flex items-center gap-3 text-white/90"><MapPin className="size-6 shrink-0 fill-brand-500 text-[#0F1738]" aria-hidden />{store.address}</p>
+            <p className="flex items-center gap-3 text-white/90"><MapPin className="size-6 shrink-0 fill-brand-500 text-navy" aria-hidden />{store.address}</p>
             <p className="flex items-center gap-3 text-white/90"><Clock className="size-6 shrink-0 text-brand-500" aria-hidden />{store.hours}</p>
             {socials.length > 0 && (
               <ul className="flex gap-5 pt-1">
@@ -124,7 +124,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
           </div>
 
           <svg aria-hidden className="mt-6 block h-8 w-full" preserveAspectRatio="none" viewBox="0 0 390 32">
-            <defs><linearGradient id="footer-line" x1="0" x2="1"><stop offset="0" stopColor="#e23d8f" stopOpacity=".2" /><stop offset=".5" stopColor="#f6c3dd" stopOpacity=".7" /><stop offset="1" stopColor="#7c3aed" stopOpacity=".3" /></linearGradient></defs>
+            <defs><linearGradient id="footer-line" x1="0" x2="1"><stop offset="0" stopColor="var(--color-brand-500)" stopOpacity=".2" /><stop offset=".5" stopColor="var(--color-brand-200)" stopOpacity=".7" /><stop offset="1" stopColor="var(--color-ai-fg)" stopOpacity=".3" /></linearGradient></defs>
             <path d="M0 26 C 90 4 200 4 280 18 S 370 26 390 20" fill="none" stroke="url(#footer-line)" strokeWidth="2" />
           </svg>
           <p className="mt-3 text-white/80">© {year} Sparkle Beauty &amp; Cosmetics</p>
@@ -141,8 +141,8 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
             </div>
             <div className="space-y-2 text-right text-sm text-white/85">
               {wa && (
-                <a href={whatsappHref(wa)} target="_blank" rel="noopener" className="inline-flex items-center gap-2 text-lg font-bold text-white hover:text-[#5be28f]">
-                  <span className="grid size-8 place-items-center rounded-full bg-[#25D366]"><WhatsAppLogo className="size-4" /></span>{intlPhone(wa)}
+                <a href={whatsappHref(wa)} target="_blank" rel="noopener" className="inline-flex items-center gap-2 text-lg font-bold text-white hover:text-mint-solid">
+                  <span className="grid size-8 place-items-center rounded-full bg-whatsapp"><WhatsAppLogo className="size-4" /></span>{intlPhone(wa)}
                 </a>
               )}
               <p className="flex items-start justify-end gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-500" aria-hidden />{store.address}{store.landmark && `, ${store.landmark}`}</p>

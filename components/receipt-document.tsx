@@ -26,8 +26,8 @@ const inter = localFont({
 const script = localFont({ src: "../public/fonts/dancing-script-latin-500.woff2", weight: "500" });
 
 const C = {
-  pink: "#E6007E", navy: "#0F1738", body: "#252B3A", muted: "#6B7280",
-  line: "#D7DCE5", dash: "#9CA3AF", gray: "#F7F8FA", pinkSoft: "#FDEBF3",
+  pink: "var(--color-brand-600)", navy: "var(--color-navy)", body: "var(--color-ink)", muted: "var(--color-ink-muted)",
+  line: "var(--color-line)", dash: "var(--color-ink-muted)", gray: "var(--color-surface)", pinkSoft: "var(--color-brand-50)",
 };
 const money: CSSProperties = { fontVariantNumeric: "tabular-nums" };
 const Solid = () => <div className="my-3" style={{ borderTop: `1px solid ${C.line}` }} />;

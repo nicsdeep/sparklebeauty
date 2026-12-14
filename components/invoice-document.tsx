@@ -9,7 +9,7 @@ import { cx } from "@/components/ui";
 // Nicholas's invoice template (2026-10-31, second version). The PDF (lib/invoice-pdf.tsx) follows the same layout.
 const serif = DM_Serif_Display({ weight: "400", subsets: ["latin"] });
 const script = Great_Vibes({ weight: "400", subsets: ["latin"] });
-const NAVY = "text-[#1c2150]";
+const NAVY = "text-navy";
 const LABEL = "text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted";
 
 export function InvoiceDocument({ bundle: { invoice: inv, payments, paymentStatus, store } }: { bundle: InvoiceBundle }) {
@@ -170,13 +170,13 @@ export function InvoiceDocument({ bundle: { invoice: inv, payments, paymentStatu
       {/* Footer */}
       <footer className="relative overflow-hidden border-t border-line px-6 pb-8 pt-7 text-center sm:px-10">
         <svg aria-hidden viewBox="0 0 800 160" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-32 w-full">
-          <path d="M0 60 C 180 10, 330 110, 520 60 S 760 20, 800 40 L 800 160 L 0 160 Z" fill="#fdf0f6" />
-          <path d="M0 95 C 200 55, 360 140, 560 95 S 760 70, 800 85 L 800 160 L 0 160 Z" fill="#fbe1ee" opacity="0.6" />
+          <path d="M0 60 C 180 10, 330 110, 520 60 S 760 20, 800 40 L 800 160 L 0 160 Z" fill="var(--color-brand-50)" />
+          <path d="M0 95 C 200 55, 360 140, 560 95 S 760 70, 800 85 L 800 160 L 0 160 Z" fill="var(--color-brand-100)" opacity="0.6" />
         </svg>
         <svg aria-hidden viewBox="0 0 120 140" className="absolute -right-2 bottom-2 h-36 w-auto opacity-70">
-          <path d="M100 135 C 90 95, 70 60, 30 20" stroke="#f6c3dd" strokeWidth="2" fill="none" />
+          <path d="M100 135 C 90 95, 70 60, 30 20" stroke="var(--color-brand-200)" strokeWidth="2" fill="none" />
           {[[78, 95, -30], [62, 70, -40], [46, 48, -55], [88, 78, 25], [70, 52, 15], [54, 32, 5]].map(([x, y, r], i) => (
-            <ellipse key={i} cx={x} cy={y} rx="16" ry="6.5" transform={`rotate(${r} ${x} ${y})`} fill="#f6c3dd" opacity={0.55 + (i % 3) * 0.12} />
+            <ellipse key={i} cx={x} cy={y} rx="16" ry="6.5" transform={`rotate(${r} ${x} ${y})`} fill="var(--color-brand-200)" opacity={0.55 + (i % 3) * 0.12} />
           ))}
         </svg>
         <div className="relative">

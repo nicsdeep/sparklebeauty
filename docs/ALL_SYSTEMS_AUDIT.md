@@ -97,7 +97,15 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 
 - **Evidence:** 14 `.tsx` files use raw hex classes instead of tokens. The most common are `[#111827]` (49 uses), `[#374151]`, `[#4B5563]`, `[#6B7280]`, `[#FDF2F8]` and `[#E6007E]`, mainly on the cart, checkout and order pages ported from mockups. The cart page also has its own `PINK` constant.
 - **Proposed fix:** map them onto the existing tokens (`ink`, `ink-muted`, `brand-*`, `mint-*`) one page per PR. Check visuals before and after.
-- **Status:** open.
+- **Status:** closed 2026-12-14. Every hard-coded colour in `.tsx` (about 650 uses in 16 files) now comes from a token in `app/globals.css`.
+  - The mockup greys map to `ink`, `ink-muted`, `line` and `surface`.
+  - The mockup pinks map to `brand-*`. Its pink `#E6007E` becomes the brand's `brand-600`, a small, deliberate shift to the one brand palette.
+  - Greens, ambers and reds map to `mint-*`, `amber-*` and `rose-*`.
+  - New tokens:
+    - `navy` (the shop footer);
+    - `mint-solid` (completed steps and ticks);
+    - official marks for third parties only: `whatsapp`, `mpesa`, `mpesa-red`, `visa`, `mastercard-red` and `mastercard-yellow`.
+  - The one literal left is the browser `themeColor` in `app/layout.tsx`, which must be a literal. It equals `brand-600`.
 
 ### G7. Supporting text below 12 px (§3, §7). Low.
 
