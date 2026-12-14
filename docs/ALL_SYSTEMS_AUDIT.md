@@ -51,7 +51,7 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
   Keep "View all" as the pill button with no icon. Never use long-stem `ArrowLeft`/`ArrowRight` for navigation.
 - **Affected:** the shop back link, cart, checkout, order and track pages, footer, Policies.
 - **Risk:** low (icon-only changes).
-- **Status:** open. Waiting for Nicholas's decision.
+- **Status:** closed 2026-12-14. Nicholas approved the chevrons; see the "Fixed" section below.
 
 ### G2. Admin uses long-stem arrows for navigation (§4). Medium.
 
@@ -61,7 +61,7 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
   - `components/admin/back-link.tsx`.
   - Text arrows: "View in shop →" (`app/admin/categories/page.tsx`), "Open …'s profile →" (`app/admin/insights/page.tsx`), "← Order …" (receipt and invoice pages), "← Back to the shop" (`app/login/page.tsx`).
 - **Proposed fix:** switch to `ChevronLeft`/`ChevronRight` (or no icon), following G1's decision. Keep `ArrowLeft`/`ArrowRight` on the photo-manager "Move photo earlier/later" buttons: that is real movement, which §4 allows.
-- **Status:** open (follows G1).
+- **Status:** closed 2026-12-14. Admin now uses chevrons; the photo-manager move arrows stay.
 
 ### G3. Sparkles icon used for non-AI purposes (§4, §11). Medium. Needs a decision.
 
@@ -72,7 +72,12 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 
   Because the brand name is "Sparkle", this is a brand-versus-standard conflict.
 - **Proposed fix:** keep Sparkles for AI only, and use `LayoutGrid`/`Star`/`BadgeCheck` for the non-AI uses. The alternative is that Nicholas approves the brand exception, and it's recorded here.
-- **Status:** open.
+- **Status:** closed 2026-12-14 (Nicholas approved "Sparkles for AI only"). Changes:
+  - the fallback icons are `LayoutGrid`;
+  - the product benefit marker is `Check`;
+  - the announcement icon stored as `sparkles` now shows a Star and is labelled "Star (highlight)". The `announcements.icon` check constraint still accepts the key, so no migration was needed.
+
+  The WhatsApp button's twinkling sparkle shapes are a brand decoration made in CSS, not the Lucide icon, so they stay.
 
 ### G4. Touch targets below 44×44 px on phones (§6). Medium.
 
@@ -80,7 +85,7 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
   - card wishlist heart `size-7` (28 px) and add-to-cart `size-8` (32 px) under `sm` (`components/shop/card-actions.tsx` lines 34, 66), made smaller for the 3-across grid in PR #111;
   - photo-manager move buttons `size-6` (24 px).
 - **Proposed fix:** extend each hit area to 44 px with padding or a pseudo-element, keeping the visible icon size, so the 9-card grid layout is unchanged.
-- **Status:** open.
+- **Status:** closed 2026-12-14. An invisible `before:` hit area brings the card heart, the add-to-cart button and the photo-manager move buttons to 44 px. The visible sizes are unchanged.
 
 ### G5. Demo stock shown as live availability (§10, §13 Commerce, §17). High: blocks go-live.
 
@@ -98,13 +103,13 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 
 - **Evidence:** the "Sample photo" tag is 9 px on phones (`components/shop/product-image.tsx`). Some card brand lines are 10–11 px (`components/shop/product-card.tsx`).
 - **Proposed fix:** set a 11–12 px floor and test the 3-across grid at 320 px.
-- **Status:** open.
+- **Status:** closed 2026-12-14. The "Sample photo" tag and the mini-card brand line are now 11 px on phones and 12 px from `sm`. The 10 px cart-count badge in the header stays: it's a numeric badge, not supporting text.
 
 ### G8. Breadcrumbs on small screens (§5). Low.
 
 - **Evidence:** the product page shows the full Home / Shop / parent / category / product trail at every width (`app/(shop)/product/[slug]/page.tsx` line 79).
 - **Proposed fix:** on phones, show only the parent category link (or hide the trail), and keep the full trail from `sm` up.
-- **Status:** open.
+- **Status:** closed 2026-12-14. Phones show one "‹ Category" link; the full trail shows from `sm` up.
 
 ### G9. No automated regression tests or CI checks (§16, §17). Medium.
 
@@ -136,6 +141,15 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 - **Evidence:** 1,643 active products show their category's Unsplash photo, tagged "Sample photo" (PR #112). The same picture repeats across a category.
 - **Proposed fix:** Sparkle's own photos through bulk upload (decision 2026-11-12). Optionally, an Unsplash API key for type-specific sample photos, still tagged.
 - **Status:** mitigated; the real photos are ongoing.
+
+## Fixed
+
+- **2026-12-14, G1 and G2 (chevrons), approved by Nicholas:**
+  - `ChevronLeft` on every Back link: shop back link, cart (Continue Shopping, Back to Shopping), order, track, receipt, invoice, login, admin back link, Add/Edit Product Back;
+  - `ChevronRight` on forward steps: Proceed to Checkout, checkout "Next: …", Add/Edit Product Next, admin dashboard links, the insights profile link;
+  - `ChevronRight` on list rows that open a page: footer Quick Links, Policies;
+  - "View all" stays a pill button with no icon, and the breadcrumb separator stays "/";
+  - no long-stem arrows are used for navigation anywhere.
 
 ## Not applicable yet
 

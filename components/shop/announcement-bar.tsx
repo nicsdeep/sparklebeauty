@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
-import { BadgeCheck, Gift, Heart, MapPin, Package, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { BadgeCheck, Gift, Heart, MapPin, Package, ShieldCheck, Star, Truck } from "lucide-react";
 import { cx } from "@/components/ui";
 import type { AnnouncementIcon } from "@/lib/announcement-types";
 
 export type BarMessage = { id: string; text: string; mobileText: string; icon: AnnouncementIcon; href: string | null };
 
-const ICONS = { truck: Truck, "badge-check": BadgeCheck, sparkles: Sparkles, "map-pin": MapPin, package: Package, shield: ShieldCheck, gift: Gift, heart: Heart };
+// The stored key "sparkles" (announcements.icon check constraint) shows a Star: Sparkles is kept for AI (ALL_SYSTEMS.md §11).
+const ICONS = { truck: Truck, "badge-check": BadgeCheck, sparkles: Star, "map-pin": MapPin, package: Package, shield: ShieldCheck, gift: Gift, heart: Heart };
 const EVERY_MS = 4500;
 const FADE_MS = 450;
 

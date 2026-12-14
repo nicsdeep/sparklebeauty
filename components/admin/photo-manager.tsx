@@ -151,8 +151,8 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
               <button type="button" onClick={() => onChange(photos.filter((_, j) => j !== i))} aria-label={`Remove photo ${i + 1}`}
                 className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-white/95 text-rose-fg shadow-sm"><X className="size-3.5" /></button>
               <div className="absolute inset-x-1 bottom-1 flex justify-between">
-                {i > 0 ? <button type="button" onClick={() => move(i, -1)} aria-label={`Move photo ${i + 1} earlier`} className="grid size-6 place-items-center rounded-full bg-white/95 shadow-sm"><ArrowLeft className="size-3.5" /></button> : <span />}
-                {i < photos.length - 1 && <button type="button" onClick={() => move(i, 1)} aria-label={`Move photo ${i + 1} later`} className="grid size-6 place-items-center rounded-full bg-white/95 shadow-sm"><ArrowRight className="size-3.5" /></button>}
+                {i > 0 ? <button type="button" onClick={() => move(i, -1)} aria-label={`Move photo ${i + 1} earlier`} className="relative grid size-6 place-items-center rounded-full bg-white/95 shadow-sm before:absolute before:-inset-2.5 before:content-['']"><ArrowLeft className="size-3.5" /></button> : <span />}
+                {i < photos.length - 1 && <button type="button" onClick={() => move(i, 1)} aria-label={`Move photo ${i + 1} later`} className="relative grid size-6 place-items-center rounded-full bg-white/95 shadow-sm before:absolute before:-inset-2.5 before:content-['']"><ArrowRight className="size-3.5" /></button>}
               </div>
             </div>
           ))}

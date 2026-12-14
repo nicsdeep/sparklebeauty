@@ -1,8 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowRight, BarChart3, Calendar, ClipboardList, Megaphone, MoreHorizontal, Package, PackagePlus, ShoppingBag, ShoppingCart,
-  Store, TriangleAlert, Trophy, UserPlus, Users, Zap,
-} from "lucide-react";
+import { BarChart3, Calendar, ChevronRight, ClipboardList, Megaphone, MoreHorizontal, Package, PackagePlus, ShoppingBag, ShoppingCart, Store, TriangleAlert, Trophy, UserPlus, Users, Zap } from "lucide-react";
 import { Badge, Card, StatusBadge, cx } from "@/components/ui";
 import { BarChart, KpiCard, SplitBar } from "@/components/admin/charts";
 import { ProductImage } from "@/components/shop/product-image";
@@ -31,7 +28,7 @@ function SectionTitle({ Icon, title, subtitle, action, tone = "text-brand-600" }
 }
 
 const ViewAll = ({ href, label = "View All" }: { href: string; label?: string }) => (
-  <Link href={href} className="flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-600">{label} <ArrowRight className="size-4" /></Link>
+  <Link href={href} className="flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-600">{label} <ChevronRight className="size-4" aria-hidden /></Link>
 );
 
 export default async function DashboardPage() {
@@ -118,7 +115,7 @@ export default async function DashboardPage() {
               action={
                 <div className="flex flex-wrap gap-2">
                   <Link href="/admin/reports" className="flex items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-sm font-semibold text-brand-700 hover:border-brand-200">
-                    Reports <ArrowRight className="size-4" /></Link>
+                    Reports <ChevronRight className="size-4" aria-hidden /></Link>
                   <span className="flex items-center gap-2 rounded-xl border border-line px-3.5 py-2 text-sm"><Calendar className="size-4 text-ink-muted" /> {range}</span>
                 </div>
               } />
@@ -126,7 +123,7 @@ export default async function DashboardPage() {
           </Card>
 
           <Card>
-            <SectionTitle Icon={ClipboardList} title="Recent orders" action={<Link href="/admin/orders" className="flex items-center gap-1.5 rounded-xl border border-brand-200 px-3.5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">All orders <ArrowRight className="size-4" /></Link>} />
+            <SectionTitle Icon={ClipboardList} title="Recent orders" action={<Link href="/admin/orders" className="flex items-center gap-1.5 rounded-xl border border-brand-200 px-3.5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">All orders <ChevronRight className="size-4" aria-hidden /></Link>} />
             <div className="relative mt-4 overflow-x-auto">
               <table className="w-full min-w-[660px] text-left text-[15px]">
                 <thead className="bg-surface text-sm text-ink-muted"><tr>

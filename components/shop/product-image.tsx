@@ -1,4 +1,4 @@
-import { Brush, Droplets, Gem, HeartPulse, Paintbrush, Scissors, ShowerHead, Sparkles, SprayCan, Waves, type LucideIcon } from "lucide-react";
+import { Brush, Droplets, Gem, HeartPulse, LayoutGrid, Paintbrush, Scissors, ShowerHead, SprayCan, Waves, type LucideIcon } from "lucide-react";
 import { cx } from "@/components/ui";
 import { productImageUrl, sized } from "@/lib/images";
 
@@ -50,12 +50,12 @@ export function ProductImage({ category, name, image, size = "md", priority = fa
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         {markSample && !image && (
-          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold text-ink-muted sm:text-[11px]">Sample photo</span>
+          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold leading-tight text-ink-muted sm:text-xs">Sample photo</span>
         )}
       </div>
     );
   }
-  const Icon = ICONS[category] ?? Sparkles;
+  const Icon = ICONS[category] ?? LayoutGrid;
   return (
     <div className={cx("flex aspect-square w-full items-center justify-center rounded-xl bg-brand-50", className)} role="img" aria-label={name}>
       <Icon className={cx("text-brand-500/80", size === "lg" ? "size-20" : size === "sm" ? "size-7" : "size-12")} strokeWidth={1.4} aria-hidden />

@@ -31,7 +31,7 @@ export default async function CategoriesPage() {
                   ))}
                 </ul>
               )}
-              <Link href={`/shop?category=${c.slug}`} className="mt-4 inline-block text-sm font-semibold text-brand-700">View in shop →</Link>
+              <Link href={`/shop?category=${c.slug}`} className="mt-4 inline-block text-sm font-semibold text-brand-700">View in shop</Link>
             </Card>
           );
         })}

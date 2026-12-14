@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { BadgeCheck, Sparkles, Star, Store, Truck } from "lucide-react";
+import { BadgeCheck, Check, ChevronLeft, Star, Store, Truck } from "lucide-react";
 import { AddToCart } from "@/components/shop/add-to-cart";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { SelectedVariantProvider } from "@/components/shop/selected-variant";
@@ -77,13 +77,13 @@ export default async function ProductPage({ params }: Params) {
     <div className="space-y-10 lg:space-y-14">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-brand-700">Home</Link><span aria-hidden>/</span>
-          <Link href="/shop" className="hover:text-brand-700">Shop</Link><span aria-hidden>/</span>
+          <Link href="/" className="max-sm:hidden hover:text-brand-700">Home</Link><span className="max-sm:hidden" aria-hidden>/</span>
+          <Link href="/shop" className="max-sm:hidden hover:text-brand-700">Shop</Link><span className="max-sm:hidden" aria-hidden>/</span>
           {product.category.parentSlug && (
-            <><Link href={`/shop?category=${product.category.parentSlug}`} className="capitalize hover:text-brand-700">{product.category.parentSlug}</Link><span aria-hidden>/</span></>
+            <><Link href={`/shop?category=${product.category.parentSlug}`} className="capitalize max-sm:hidden hover:text-brand-700">{product.category.parentSlug}</Link><span className="max-sm:hidden" aria-hidden>/</span></>
           )}
-          <Link href={`/shop?category=${product.category.slug}`} className="hover:text-brand-700">{product.category.name}</Link><span aria-hidden>/</span>
-          <span className="font-medium text-ink" aria-current="page">{product.name}</span>
+          <Link href={`/shop?category=${product.category.slug}`} className="inline-flex items-center gap-1 font-semibold text-brand-700 sm:font-normal sm:text-ink-muted sm:hover:text-brand-700"><ChevronLeft className="size-4 sm:hidden" aria-hidden />{product.category.name}</Link><span className="max-sm:hidden" aria-hidden>/</span>
+          <span className="font-medium text-ink max-sm:hidden" aria-current="page">{product.name}</span>
         </nav>
         <ShareButton title={product.name} />
       </div>
@@ -120,7 +120,7 @@ export default async function ProductPage({ params }: Params) {
             <ul className="mt-6 grid gap-3 sm:grid-cols-3">
               {product.benefits.slice(0, 6).map((b) => (
                 <li key={b} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 text-[15px] font-semibold leading-snug">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><Sparkles className="size-5" aria-hidden /></span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><Check className="size-5" aria-hidden /></span>
                   {b}
                 </li>
               ))}

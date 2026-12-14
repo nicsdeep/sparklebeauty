@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import { AiCard, PageHeader } from "@/components/ui";
 import { RestockButton } from "@/components/admin/restock-button";
 import { loadSales, loadStock } from "@/lib/sales-data";
@@ -50,7 +50,7 @@ export default async function InsightsPage() {
         <h2 className="mb-3 text-lg font-semibold">Customer insights</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {customers.map((c) => (
-            <AiCard key={c.customerId} title="Customer" footer={<Link href={`/admin/customers/${c.customerId}`} className="text-sm font-semibold text-ai-fg">Open {c.name.split(" ")[0]}&apos;s profile →</Link>}>
+            <AiCard key={c.customerId} title="Customer" footer={<Link href={`/admin/customers/${c.customerId}`} className="text-sm font-semibold text-ai-fg">Open {c.name.split(" ")[0]}&apos;s profile <ChevronRight className="inline size-4" aria-hidden /></Link>}>
               {c.sentence} Recommend new arrivals in {c.groups.join(" and ")}.
             </AiCard>
           ))}

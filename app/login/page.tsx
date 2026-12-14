@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
-import { LayoutDashboard, ShoppingBag, Store } from "lucide-react";
+import { ChevronLeft, LayoutDashboard, ShoppingBag, Store } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Card, Field, inputClass } from "@/components/ui";
 import { demoSignIn, signIn } from "./actions";
@@ -55,7 +55,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </ActionForm>
           </details>
         </Card>
-        <p className="mt-6 text-center"><Link href="/" className="font-semibold text-brand-700">← Back to the shop</Link></p>
+        <p className="mt-6 text-center"><Link href="/" className="font-semibold text-brand-700 inline-flex items-center gap-1"><ChevronLeft className="size-4" aria-hidden />Back to the shop</Link></p>
       </div>
     </div>
   );

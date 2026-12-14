@@ -31,7 +31,7 @@ export function WishlistHeart({ productId, slug, initial }: { productId: string;
           else if (res.ok) setSaved(res.data.saved);
         })
       }
-      className="absolute right-1.5 top-1.5 z-10 grid size-7 place-items-center sm:right-2 sm:top-2 sm:size-9 rounded-full bg-white/95 shadow-sm transition hover:scale-105"
+      className="absolute right-1.5 top-1.5 z-10 grid size-7 place-items-center before:absolute before:-inset-2 before:content-[''] sm:before:-inset-1 sm:right-2 sm:top-2 sm:size-9 rounded-full bg-white/95 shadow-sm transition hover:scale-105"
     >
       <Heart className={cx("size-4 sm:size-[18px]", saved ? "fill-brand-600 text-brand-600" : "text-ink")} />
     </button>
@@ -63,7 +63,7 @@ export function QuickAdd({ product, stock }: { product: Product; stock: Record<s
       <button type="button" disabled={out}
         onClick={() => { if (only) { add(cartItem(product, only), 1); flash(); } else setPicking(true); }}
         aria-label={added ? `${product.name} added to cart` : out ? `${product.name} unavailable` : only ? `Add ${product.name} to cart` : `Choose options for ${product.name}`}
-        className={cx("grid size-8 shrink-0 place-items-center rounded-lg sm:size-10 sm:rounded-xl transition disabled:opacity-40",
+        className={cx("relative grid size-8 shrink-0 place-items-center rounded-lg before:absolute before:-inset-1.5 before:content-[''] sm:size-10 sm:before:-inset-0.5 sm:rounded-xl transition disabled:opacity-40",
           added ? "bg-mint-bg text-mint-fg" : "bg-brand-50 text-brand-600 hover:bg-brand-600 hover:text-white")}>
         {added ? <Check className="size-4 sm:size-[18px]" /> : <ShoppingCart className="size-4 sm:size-[18px]" />}
       </button>
