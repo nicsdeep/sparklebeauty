@@ -89,7 +89,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
             const active = sp.category === c.slug || c.children.some((ch) => ch.slug === sp.category);
             return (
               <li key={c.slug}>
-                <Link href={active ? "/shop" : `/shop?category=${c.slug}`} aria-current={active ? "page" : undefined} className="group flex w-[68px] shrink-0 flex-col items-center gap-1 text-center sm:w-[84px]">
+                <Link href={active ? "/shop" : `/shop?category=${c.slug}`} aria-current={active ? "page" : undefined} className="group flex w-[54px] shrink-0 flex-col min-[375px]:w-[62px] min-[390px]:w-[68px] items-center gap-1 text-center sm:w-[84px]">
                   <span className={cx("grid size-12 place-items-center rounded-2xl transition sm:size-14", active ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-600 group-hover:bg-brand-100")}>
                     <Icon className="size-[22px]" />
                   </span>
