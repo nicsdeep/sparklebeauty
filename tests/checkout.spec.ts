@@ -1,0 +1,71 @@
+import { expect, test, type Browser } from "@playwright/test";
+
+// End-to-end checkout on the live site (Nicholas, 2026-12-14: payment is simulated, so a real order
+// is fine). The demo customer Grace Achieng buys one item with the simulated M-Pesa prompt, checks
+// the order page, then the demo admin cancels it as a test order: stock goes back on sale, Grace
+// gets no cancellation notice, and the order stays out of order lists (orders.is_test).
+
+const PRODUCT = "/product/amara-baobab-lotion-ama-1339";
+
+export async function cancelAsTest(browser: Browser, orderNumber: string) {
+  const admin = await browser.newContext();
+  const page = await admin.newPage();
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto(`/admin/search?q=${orderNumber}`);
+  await page.locator('a[href^="/admin/orders/"]', { hasText: orderNumber }).first().click();
+  await expect(page.getByRole("heading", { name: `Order ${orderNumber}` })).toBeVisible();
+  await page.waitForLoadState("networkidle"); // buttons only respond once the page has hydrated
+  await page.getByRole("button", { name: "Cancel Order" }).click();
+  await page.getByLabel(/This was a test order/).check();
+  await page.getByRole("button", { name: "Yes, Cancel Order" }).click();
+  await expect(page.getByText("Test order", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  await admin.close();
+}
+
+test("checkout: place an order, pay with simulated M-Pesa, then cancel it as a test", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  let orderNumber: string | null = null;
+  let cancelled = false;
+  try {
+    await page.goto("/login");
+    await page.getByText("Shop as Grace Achieng").click();
+    await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+
+    await page.goto(PRODUCT);
+    await page.getByRole("button", { name: "Add to Cart" }).click();
+    await expect(page.getByRole("button", { name: "Added to Cart" })).toBeVisible();
+
+    await page.goto("/checkout");
+    await page.getByRole("button", { name: /Next: Your Details/ }).click();
+    await page.getByRole("button", { name: /Next: Delivery/ }).click();
+    await page.getByRole("button", { name: /Pick up in store/ }).click();
+    await page.getByRole("button", { name: /Next: Payment/ }).click();
+    await page.getByRole("radio", { name: /M-Pesa/ }).click();
+    const phone = page.getByLabel("M-Pesa phone number");
+    if (!(await phone.inputValue())) await phone.fill("0712345678");
+    await page.getByRole("button", { name: /Pay KES .* with M-Pesa/ }).click();
+
+    // Demo strip under the M-Pesa modal plays the customer's phone.
+    await page.getByRole("button", { name: "Approve" }).click();
+    const confirmed = page.getByRole("dialog").filter({ hasText: /SPK-\d+/ });
+    await expect(confirmed).toBeVisible({ timeout: 30_000 });
+    orderNumber = ((await confirmed.textContent()) ?? "").match(/SPK-\d+/)![0];
+
+    await page.goto(`/order/${orderNumber}`);
+    await expect(page.getByText(orderNumber).first()).toBeVisible();
+    await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
+
+    await cancelAsTest(browser, orderNumber);
+    cancelled = true;
+
+    // Grace's account no longer lists it.
+    await page.goto("/account");
+    await expect(page.getByText(orderNumber)).toHaveCount(0);
+  } finally {
+    // If a step after placing failed, still cancel the order so its stock is released.
+    if (orderNumber && !cancelled) await cancelAsTest(browser, orderNumber).catch(() => {});
+  }
+});

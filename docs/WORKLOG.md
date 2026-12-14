@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: End-to-end checkout test
+
+- PR: this PR, branch `claude/checkout-e2e-test`.
+- Changed:
+  - `tests/checkout.spec.ts`: Grace Achieng buys one item (store pickup, simulated M-Pesa approved from the demo strip). The test checks the confirmation and the order page, then the demo admin cancels the order with "This was a test order" (from #121). It also checks the order is gone from Grace's account, and cleans up even if a step fails.
+  - `playwright.config.ts`: the `site` project runs this file too.
+  - **`AGENTS.md` §10 rule 5 updated:** the checkout test is the one test allowed to place an order.
+- Why: Nicholas: payment is simulated, so a real test order is fine ("Go on").
+- Tested: the whole live suite (12 tests) passes against production. Orders SPK-1111 to SPK-1114 from the runs are all `cancelled` with `is_test = true`, and Grace got no cancellation notices. While I was building the test, SPK-1111 was left pending when a run failed; I cancelled it as a test.
+
 ## 2026-12-14: Claude: Test orders
 
 - PR: this PR, branch `claude/test-orders`.

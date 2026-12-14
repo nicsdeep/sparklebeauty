@@ -134,7 +134,8 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
   - `tests/source.spec.ts` checks rules on the code: tokens only, chevrons, Sparkles for AI.
   - `tests/site.spec.ts` has 11 read-only smoke tests of the live site, including 320, 390, 768 and 1280 px.
   - `.github/workflows/checks.yml` runs typecheck, lint and the source rules on every PR, and the smoke tests after every production deploy.
-  - Not yet covered: the full checkout and payment flow, which would place real orders and needs a test-data plan; staff screens beyond sign-in; and keyboard and screen-reader checks.
+  - Added 2026-12-14: `tests/checkout.spec.ts` covers the full checkout with simulated M-Pesa payment. The order it places is cancelled as a test order (`orders.is_test`).
+  - Not yet covered: staff screens beyond sign-in and the admin cancel, and keyboard and screen-reader checks.
 
 ### G10. Responsive test widths (§7). Low (process).
 

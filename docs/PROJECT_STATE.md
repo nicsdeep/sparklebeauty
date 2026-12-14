@@ -134,6 +134,7 @@ No chart library: charts are simple components in `components/admin/charts.tsx`.
     - demo admin sign-in.
 
     They never place orders.
+  - `tests/checkout.spec.ts`, run with `test:site`: the one test that places an order (decision 2026-12-14; payment is simulated). Grace Achieng adds an item, goes through the checkout steps with store pickup, and pays with the simulated M-Pesa prompt. The test checks the confirmation and the order page ("Paid"), then the demo admin cancels the order as a test, and the test checks it's gone from Grace's account. If a step fails after the order is placed, the test still cancels it.
   - CI (`.github/workflows/checks.yml`): every PR and push to `main` runs typecheck, lint and `test:source`. After each push to `main`, a job waits for the "Vercel" commit status to show success, then runs `test:site` against https://sparklebeauty.vercel.app. Vercel reports deploys as commit statuses, not GitHub deployment events.
 - Database performance: the Supabase advisor tool isn't available to agents, so the equivalent checks are run with SQL. They cover unindexed foreign keys, RLS policies that re-evaluate `auth.uid()` per row, multiple permissive policies, and duplicate indexes. All were clean on 2026-11-03 after the index above.
 

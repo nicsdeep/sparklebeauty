@@ -15,6 +15,6 @@ export default defineConfig({
   },
   projects: [
     { name: "source", testMatch: /source\.spec\.ts/ },
-    { name: "site", testMatch: /site\.spec\.ts/, use: { browserName: "chromium" } },
+    { name: "site", testMatch: /(site|checkout)\.spec\.ts/, use: { browserName: "chromium" } },
   ],
 });
