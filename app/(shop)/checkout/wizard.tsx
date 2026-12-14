@@ -89,20 +89,20 @@ export function CheckoutWizard({ profile, addresses }: {
         <div>
           <h1 className="text-[34px] font-extrabold tracking-tight sm:text-[40px]" style={{ color: NAVY }}>Checkout</h1>
           <span className="mt-1 block h-1 w-16 rounded-full" style={{ background: PINK }} aria-hidden />
-          <p className="mt-3 text-[16px] text-[#4B5563]">Complete your order in a few simple steps.</p>
-          <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-[#4B5563]">
-            <ShieldCheck className="size-4 text-[#E6007E]" aria-hidden /> Secure checkout · M-Pesa · Card · Cash on delivery
+          <p className="mt-3 text-[16px] text-ink-muted">Complete your order in a few simple steps.</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-muted">
+            <ShieldCheck className="size-4 text-brand-600" aria-hidden /> Secure checkout · M-Pesa · Card · Cash on delivery
           </p>
         </div>
         <ol className="grid flex-1 grid-cols-5 lg:max-w-[640px]" aria-label="Checkout steps">
           {STEPS.map((s, i) => (
             <li key={s.id} className="relative flex flex-col items-center gap-2 text-center" aria-current={s.id === step ? "step" : undefined}>
-              {i > 0 && <span aria-hidden className={cx("absolute right-1/2 top-[19px] h-0.5 w-full", i <= stepIndex ? "bg-[#E6007E]" : "bg-[#E5E7EB]")} />}
+              {i > 0 && <span aria-hidden className={cx("absolute right-1/2 top-[19px] h-0.5 w-full", i <= stepIndex ? "bg-brand-600" : "bg-line")} />}
               <span className={cx("relative z-10 flex size-10 items-center justify-center rounded-full text-[15px] font-bold",
-                i < stepIndex ? "bg-[#E6007E] text-white" : i === stepIndex ? "bg-[#E6007E] text-white ring-[5px] ring-[#FCE7F3]" : "border-2 border-[#E5E7EB] bg-white text-[#6B7280]")}>
+                i < stepIndex ? "bg-brand-600 text-white" : i === stepIndex ? "bg-brand-600 text-white ring-[5px] ring-brand-100" : "border-2 border-line bg-white text-ink-muted")}>
                 {i < stepIndex ? <Check className="size-5" strokeWidth={3} /> : i + 1}
               </span>
-              <span className={cx("text-[12px] sm:text-[15px]", i === stepIndex ? "font-bold text-[#111827]" : "text-[#4B5563]")}>{s.label}</span>
+              <span className={cx("text-[12px] sm:text-[15px]", i === stepIndex ? "font-bold text-ink" : "text-ink-muted")}>{s.label}</span>
             </li>
           ))}
         </ol>
@@ -134,11 +134,11 @@ export function CheckoutWizard({ profile, addresses }: {
         </div>
 
         {step !== "confirmation" && (
-          <aside className="h-fit space-y-4 rounded-3xl border border-[#F1E8EE] bg-white p-5 shadow-[0_6px_24px_-16px_rgba(15,23,56,0.18)] sm:p-6 lg:sticky lg:top-36">
+          <aside className="h-fit space-y-4 rounded-3xl border border-line bg-white p-5 shadow-[0_6px_24px_-16px_rgba(15,23,56,0.18)] sm:p-6 lg:sticky lg:top-36">
             <h2 className="flex items-center gap-3 text-[22px] font-bold" style={{ color: NAVY }}>
-              <span className="grid size-11 place-items-center rounded-xl bg-[#FDF2F8]"><FileText className="size-6" style={{ color: PINK }} strokeWidth={1.75} /></span> Order summary
+              <span className="grid size-11 place-items-center rounded-xl bg-brand-50"><FileText className="size-6" style={{ color: PINK }} strokeWidth={1.75} /></span> Order summary
             </h2>
-            <ul className="space-y-2 border-b border-[#EEF0F3] pb-3 text-[15px] text-[#111827]">
+            <ul className="space-y-2 border-b border-line pb-3 text-[15px] text-ink">
               {cart.items.map((i) => (
                 <li key={i.variantId} className="flex justify-between gap-3">
                   <span>{i.quantity} × {i.name}{i.variantName ? ` (${i.variantName})` : ""}</span>
@@ -146,18 +146,18 @@ export function CheckoutWizard({ profile, addresses }: {
                 </li>
               ))}
             </ul>
-            <dl className="space-y-2 text-[16px] text-[#111827]">
+            <dl className="space-y-2 text-[16px] text-ink">
               <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{kes(cart.subtotal)}</dd></div>
-              {discount > 0 && <div className="flex justify-between text-[#15803D]"><dt>Discount ({state.promoCode})</dt><dd className="tabular-nums">-{kes(discount)}</dd></div>}
+              {discount > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount ({state.promoCode})</dt><dd className="tabular-nums">-{kes(discount)}</dd></div>}
               <div className="flex justify-between"><dt>Delivery</dt><dd className="tabular-nums">{stepIndex < 2 ? "Next step" : fee ? kes(fee) : "Free"}</dd></div>
             </dl>
-            <div className="flex items-center justify-between rounded-full bg-[#FCE7F3] px-5 py-3.5">
+            <div className="flex items-center justify-between rounded-full bg-brand-100 px-5 py-3.5">
               <span className="text-[20px] font-extrabold" style={{ color: NAVY }}>Total</span>
               <span className="text-[22px] font-extrabold tabular-nums" style={{ color: NAVY }}>{kes(placed?.total ?? total)}</span>
             </div>
-            {store.vat_registered && vat.tax > 0 && <p className="-mt-2 text-right text-sm text-[#6B7280] tabular-nums">Includes VAT: {kes(vat.tax)}</p>}
+            {store.vat_registered && vat.tax > 0 && <p className="-mt-2 text-right text-sm text-ink-muted tabular-nums">Includes VAT: {kes(vat.tax)}</p>}
             {!placed && <SavingsNudge value={stepIndex < 2 ? { ...nudges, delivery: null } : nudges} />}
-            <div className="grid grid-cols-3 divide-x divide-[#F1E8EE] pt-1 text-center text-[12px] font-medium text-[#374151] sm:text-[13px]">
+            <div className="grid grid-cols-3 divide-x divide-line pt-1 text-center text-[12px] font-medium text-ink sm:text-[13px]">
               {[{ Icon: ShieldCheck, text: "Secure Checkout" }, { Icon: Truck, text: "Reliable Delivery" }, { Icon: CreditCard, text: "Multiple Payment Options" }].map(({ Icon, text }) => (
                 <span key={text} className="flex flex-col items-center gap-1 px-1"><Icon className="size-6" style={{ color: PINK }} strokeWidth={1.75} />{text}</span>
               ))}
@@ -169,27 +169,27 @@ export function CheckoutWizard({ profile, addresses }: {
   );
 }
 
-const PINK = "#E6007E";
-const NAVY = "#0F1738";
+const PINK = "var(--color-brand-600)";
+const NAVY = "var(--color-navy)";
 
 function StepCard({ title, subtitle, Icon, children, footer }: { title: string; subtitle?: string; Icon: LucideIcon; children: ReactNode; footer: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-[#F1E8EE] bg-white p-5 shadow-[0_6px_24px_-16px_rgba(15,23,56,0.18)] sm:p-7">
+    <section className="rounded-3xl border border-line bg-white p-5 shadow-[0_6px_24px_-16px_rgba(15,23,56,0.18)] sm:p-7">
       <div className="flex items-center gap-4">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#FDF2F8]"><Icon className="size-7" style={{ color: PINK }} strokeWidth={1.75} /></span>
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-50"><Icon className="size-7" style={{ color: PINK }} strokeWidth={1.75} /></span>
         <div>
           <h2 className="text-[22px] font-bold sm:text-[26px]" style={{ color: NAVY }}>{title}</h2>
-          {subtitle && <p className="text-[15px] text-[#4B5563]">{subtitle}</p>}
+          {subtitle && <p className="text-[15px] text-ink-muted">{subtitle}</p>}
         </div>
       </div>
       <div className="mt-6 space-y-4">{children}</div>
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#EEF0F3] pt-5">{footer}</div>
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-5">{footer}</div>
     </section>
   );
 }
 
 const BackButton = ({ onClick, label = "Back" }: { onClick: () => void; label?: string }) => (
-  <button type="button" onClick={onClick} className="inline-flex items-center gap-2 text-[16px] font-semibold text-[#111827] hover:underline"><ChevronLeft className="size-4" aria-hidden />{label}</button>
+  <button type="button" onClick={onClick} className="inline-flex items-center gap-2 text-[16px] font-semibold text-ink hover:underline"><ChevronLeft className="size-4" aria-hidden />{label}</button>
 );
 
 /** Primary step action: Sparkle pink, rounded. */
@@ -209,24 +209,24 @@ function CartStep({ onBack, onNext }: { onBack: () => void; onNext: () => void }
           const p = priceOf(i);
           const label = ruleLabel(p.rule, p.minQty);
           return (
-            <li key={i.variantId} className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#F5E1EC] bg-[#FFFBFD] p-3 sm:flex-nowrap sm:p-4">
+            <li key={i.variantId} className="flex flex-wrap items-center gap-4 rounded-2xl border border-brand-100 bg-brand-50 p-3 sm:flex-nowrap sm:p-4">
               <div className="w-20 shrink-0 sm:w-24"><ProductImage category={i.category} name={i.name} image={i.image} size="sm" className="rounded-xl" /></div>
               <div className="min-w-0 flex-1">
                 <p className="text-[17px] font-bold" style={{ color: NAVY }}>{i.name}</p>
-                {i.variantName && <p className="text-[14px] text-[#6B7280]">{i.variantName}</p>}
+                {i.variantName && <p className="text-[14px] text-ink-muted">{i.variantName}</p>}
                 {p.available !== null && i.quantity > p.available
                   ? <p className="mt-1 text-[14px] font-semibold text-rose-fg">Only {p.available} available</p>
-                  : <p className="mt-1 flex items-center gap-1.5 text-[14px] font-semibold text-[#15803D]"><CircleCheck className="size-4" /> In stock – Ready to ship</p>}
-                {label && <p className="mt-1.5 inline-flex rounded-full bg-[#E8F7EC] px-2.5 py-0.5 text-[12px] font-semibold text-[#15803D]">{label}</p>}
+                  : <p className="mt-1 flex items-center gap-1.5 text-[14px] font-semibold text-mint-fg"><CircleCheck className="size-4" /> In stock – Ready to ship</p>}
+                {label && <p className="mt-1.5 inline-flex rounded-full bg-mint-bg px-2.5 py-0.5 text-[12px] font-semibold text-mint-fg">{label}</p>}
               </div>
               <div className="flex w-full items-center justify-between gap-4 sm:w-auto">
-                <div className="flex items-center rounded-xl border border-[#E5E7EB] bg-white">
+                <div className="flex items-center rounded-xl border border-line bg-white">
                   <button type="button" className="p-2.5 disabled:opacity-40" onClick={() => setQuantity(i.variantId, i.quantity - 1)} disabled={i.quantity <= 1} aria-label={`Decrease ${i.name}`}><Minus className="size-4" /></button>
                   <span className="w-8 text-center font-semibold">{i.quantity}</span>
                   <button type="button" className="p-2.5 disabled:opacity-40" onClick={() => setQuantity(i.variantId, i.quantity + 1)} disabled={(p.available !== null && i.quantity >= p.available) || i.quantity >= MAX_LINE_QTY} aria-label={`Increase ${i.name}`}><Plus className="size-4" /></button>
                 </div>
                 <span className="min-w-24 text-right text-[17px] font-bold tabular-nums" style={{ color: NAVY }}>{kes(p.unit * i.quantity)}</span>
-                <button type="button" onClick={() => remove(i.variantId)} className="flex flex-col items-center text-[12px] text-[#6B7280] hover:text-rose-fg" aria-label={`Remove ${i.name}`}><Trash2 className="size-[18px]" />Remove</button>
+                <button type="button" onClick={() => remove(i.variantId)} className="flex flex-col items-center text-[12px] text-ink-muted hover:text-rose-fg" aria-label={`Remove ${i.name}`}><Trash2 className="size-[18px]" />Remove</button>
               </div>
             </li>
           );
@@ -254,7 +254,7 @@ function SignInStep({ onBack }: { onBack: () => void }) {
 function IconInput({ Icon, onChange, ...props }: { Icon: LucideIcon; onChange: (value: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange">) {
   return (
     <span className="relative block">
-      <Icon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#6B7280]" strokeWidth={1.75} />
+      <Icon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" strokeWidth={1.75} />
       <input {...props} onChange={(e) => onChange(e.target.value)} className={cx(inputClass, "pl-12")} />
     </span>
   );
@@ -304,9 +304,9 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
             { id: "pickup", Icon: Store, title: "Pick up in store", text: `Free · ${store.address}` },
           ] as const).map(({ id, Icon, title, text }) => (
             <button type="button" key={id} onClick={() => set({ method: id })} aria-pressed={d.method === id}
-              className={cx("flex gap-3.5 rounded-2xl border-2 p-4 text-left transition", d.method === id ? "border-[#E6007E] bg-[#FDF2F8]" : "border-[#EEF0F3] bg-white hover:border-[#F9A8D4]")}>
+              className={cx("flex gap-3.5 rounded-2xl border-2 p-4 text-left transition", d.method === id ? "border-brand-600 bg-brand-50" : "border-line bg-white hover:border-brand-200")}>
               <Icon className="mt-0.5 size-6 shrink-0" style={{ color: PINK }} strokeWidth={1.75} />
-              <span><span className="block text-[17px] font-bold" style={{ color: NAVY }}>{title}</span><span className="block text-[14px] text-[#4B5563]">{text}</span></span>
+              <span><span className="block text-[17px] font-bold" style={{ color: NAVY }}>{title}</span><span className="block text-[14px] text-ink-muted">{text}</span></span>
             </button>
           ))}
         </div>
@@ -318,7 +318,7 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
                 <div className="flex flex-wrap gap-2">
                   {addresses.map((a) => (
                     <button type="button" key={a.id} onClick={() => set({ address_line1: a.address_line1, address_line2: a.address_line2 ?? "", city: a.city, county: a.county ?? "", save: false })}
-                      className={cx("rounded-xl border-2 px-4 py-2 text-left text-[15px]", d.address_line1 === a.address_line1 ? "border-[#E6007E] bg-[#FDF2F8]" : "border-[#EEF0F3]")}>
+                      className={cx("rounded-xl border-2 px-4 py-2 text-left text-[15px]", d.address_line1 === a.address_line1 ? "border-brand-600 bg-brand-50" : "border-line")}>
                       <strong>{a.label}</strong> · {a.address_line1}, {a.city}
                     </button>
                   ))}
@@ -423,10 +423,10 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
         <div className="grid gap-3" role="radiogroup" aria-label="Payment method">
           {options.map(({ id, Icon, title, text }) => (
             <button type="button" key={id} onClick={() => !placed && setMethod(id)} disabled={!!placed && id !== lockedMethod} role="radio" aria-checked={lockedMethod === id}
-              className={cx("flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition disabled:opacity-40", lockedMethod === id ? "border-[#E6007E] bg-[#FDF2F8]" : "border-[#EEF0F3] bg-white hover:border-[#F9A8D4]")}>
-              <Icon className="size-7 shrink-0 text-[#374151]" strokeWidth={1.5} />
-              <span className="flex-1"><span className="block text-[17px] font-bold" style={{ color: NAVY }}>{title}</span><span className="block text-[14px] text-[#4B5563]">{text}</span></span>
-              <span className={cx("grid size-6 shrink-0 place-items-center rounded-full border-2", lockedMethod === id ? "border-[#E6007E]" : "border-[#C4C8CF]")} aria-hidden>
+              className={cx("flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition disabled:opacity-40", lockedMethod === id ? "border-brand-600 bg-brand-50" : "border-line bg-white hover:border-brand-200")}>
+              <Icon className="size-7 shrink-0 text-ink" strokeWidth={1.5} />
+              <span className="flex-1"><span className="block text-[17px] font-bold" style={{ color: NAVY }}>{title}</span><span className="block text-[14px] text-ink-muted">{text}</span></span>
+              <span className={cx("grid size-6 shrink-0 place-items-center rounded-full border-2", lockedMethod === id ? "border-brand-600" : "border-line")} aria-hidden>
                 {lockedMethod === id && <span className="size-3 rounded-full" style={{ background: PINK }} />}
               </span>
             </button>

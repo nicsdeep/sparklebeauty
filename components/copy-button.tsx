@@ -23,7 +23,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
 
   return (
     <button type="button" onClick={copy} aria-label={label} title={copied ? "Copied" : "Copy"}
-      className={cx("rounded-md p-1 text-[#E6007E] transition hover:bg-[#FDF2F8]", className)}>
+      className={cx("rounded-md p-1 text-brand-600 transition hover:bg-brand-50", className)}>
       {copied ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
       <span className="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>
     </button>

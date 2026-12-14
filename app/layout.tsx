@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   description: "Wigs, braids, extensions, cosmetics, skincare and perfumes. Shop online or visit us in Kware, Pipeline, Nairobi.",
 };
 
+// The browser bar colour must be a literal; it is --color-brand-600 in app/globals.css.
 export const viewport: Viewport = { themeColor: "#d0237a" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

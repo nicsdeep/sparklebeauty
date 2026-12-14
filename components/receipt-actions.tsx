@@ -65,7 +65,7 @@ export function ReceiptActions({ receipt, store, phone = "", className }: { rece
         <div className="flex gap-2">
           <input value={to} onChange={(e) => setTo(e.target.value)} className={cx(inputClass, "h-10")} placeholder="Customer WhatsApp number" inputMode="tel" aria-label="Customer WhatsApp number" />
           <a href={validTo ? whatsappHref(to, receiptMessage(receipt, store, link)) : undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!validTo}
-            className={cx("inline-flex h-10 items-center whitespace-nowrap rounded-full bg-[#25D366] px-4 text-sm font-semibold text-white", !validTo && "pointer-events-none opacity-40")}>
+            className={cx("inline-flex h-10 items-center whitespace-nowrap rounded-full bg-whatsapp px-4 text-sm font-semibold text-white", !validTo && "pointer-events-none opacity-40")}>
             Send on WhatsApp</a>
         </div>
       )}

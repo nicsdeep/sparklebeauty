@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: All colours from tokens (audit G6)
+
+- PR: this PR, branch `claude/colour-tokens`.
+- Changed:
+  - About 650 hard-coded hex colours in 16 `.tsx` files now use tokens: the cart, checkout, order, track, receipt, invoice, M-Pesa and order-confirmed modals, footer, WhatsApp button and savings nudge.
+  - New tokens in `app/globals.css`: `navy`, `mint-solid`, and the third-party marks `whatsapp`, `mpesa`, `mpesa-red`, `visa`, `mastercard-red` and `mastercard-yellow`.
+  - The mockup pink `#E6007E` and grey scale now follow the brand palette.
+  - Inline styles and SVG fills use `var(--color-…)`.
+- Why: Nicholas: "fix the hard-coded colours" (ALL_SYSTEMS.md §3 and §15).
+- Rule for every agent: use tokens, never hex values in components. This is covered by `AGENTS.md` §10 rule 4 and the constitution §3, and the new test suite checks it (`tests/`).
+- Tested: typecheck and lint clean. Before and after screenshots of order, track, receipt, cart, checkout and home (footer) at 390 px, compared after deploy.
+
 ## 2026-12-14: Claude: Shop category tiles fit 320 px phones
 
 - PR: this PR, branch `claude/shop-tiles-320`.

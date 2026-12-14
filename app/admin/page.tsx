@@ -86,7 +86,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header with the banner's "Glow · Slay · Sparkle" artwork fading in from the right. */}
-      <div className="relative -mx-4 -mt-6 overflow-hidden bg-gradient-to-r from-surface via-brand-50 to-[#fdcddb] px-4 pb-8 pt-8 lg:-mx-8 lg:px-8">
+      <div className="relative -mx-4 -mt-6 overflow-hidden bg-gradient-to-r from-surface via-brand-50 to-brand-200 px-4 pb-8 pt-8 lg:-mx-8 lg:px-8">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/admin-dashboard-art.jpg" alt="" aria-hidden width={1000} height={280}
           className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[52%] object-cover object-right xl:block"
