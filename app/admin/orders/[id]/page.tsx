@@ -35,6 +35,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
       <BackLink fallback="/admin/orders" label="Orders" />
       <div className="mb-6 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Order {order.order_number}</h1>
+        {order.is_test && <Badge tone="amber">Test order</Badge>}
         <StatusBadge status={status} />
         <Badge tone={channelMeta(order.channel).tone}>{channelMeta(order.channel).label}</Badge>
         {order.tier?.code === "wholesale" && <Badge tone="info">Wholesale</Badge>}

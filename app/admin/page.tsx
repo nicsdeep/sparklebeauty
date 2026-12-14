@@ -37,7 +37,7 @@ export default async function DashboardPage() {
     loadSales(30),
     loadStock(),
     supabase.from("orders").select("id, order_number, customer_name, customer_id, channel, status, total_amount, created_at, order_items(quantity)")
-      .order("created_at", { ascending: false }).limit(5),
+      .eq("is_test", false).order("created_at", { ascending: false }).limit(5),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()),
   ]);

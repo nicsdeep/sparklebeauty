@@ -32,9 +32,10 @@ export async function setDeliveryEstimate(orderId: string, at: string | null): P
   return { ok: true, data: undefined };
 }
 
-export async function cancelOrder(orderId: string, reason: string): Promise<ActionResult> {
+/** `isTest`: a test order (e.g. the checkout smoke test): no customer notification, left out of order lists. */
+export async function cancelOrder(orderId: string, reason: string, isTest = false): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId, p_reason: reason || null });
+  const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId, p_reason: reason || null, p_is_test: isTest });
   if (error) return fail(error);
   revalidatePath("/admin", "layout");
   return { ok: true, data: undefined };

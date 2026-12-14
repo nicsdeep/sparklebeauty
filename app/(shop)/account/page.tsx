@@ -19,7 +19,7 @@ export default async function AccountPage() {
   const supabase = await createClient();
   const [orders, notifications, wishlist, addresses, loyalty] = await Promise.all([
     supabase.from("orders").select("id, order_number, status, channel, total_amount, created_at, order_items(quantity)")
-      .eq("customer_id", profile.id).order("created_at", { ascending: false }),
+      .eq("customer_id", profile.id).eq("is_test", false).order("created_at", { ascending: false }),
     supabase.from("notifications").select("id, title, body, link, read_at, created_at").eq("user_id", profile.id)
       .order("created_at", { ascending: false }).limit(8),
     supabase.from("wishlist_items").select("product:products(id, name, slug, image_urls, category:categories(slug), brand:brands(name)), wishlist:wishlists!inner(user_id)")

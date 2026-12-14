@@ -19,6 +19,7 @@ export function OrderActions({ orderId, status, canCancel, delivery, eta }: {
   const [estimate, setEstimate] = useState(toNairobiInput(eta));
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [isTest, setIsTest] = useState(false);
   const [pending, start] = useTransition();
   const label = NEXT_ACTION[status];
   // Set when dispatching, and can be corrected while the rider is out.
@@ -68,8 +69,12 @@ export function OrderActions({ orderId, status, canCancel, delivery, eta }: {
       {confirmCancel && (
         <div className="space-y-2 rounded-xl bg-rose-bg p-3">
           <p className="text-sm text-rose-fg">Cancel this order? Reserved stock goes back on sale{status === "pending" ? "" : " and any payment is marked refunded"}.</p>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={isTest} onChange={(e) => setIsTest(e.target.checked)} />
+            <span>This was a test order <span className="block text-ink-muted">The customer isn&apos;t notified, and it&apos;s left out of order lists.</span></span>
+          </label>
           <div className="flex gap-2">
-            <Button variant="danger" size="sm" disabled={pending} onClick={() => run(() => cancelOrder(orderId, note || "Cancelled by staff"))}>Yes, Cancel Order</Button>
+            <Button variant="danger" size="sm" disabled={pending} onClick={() => run(() => cancelOrder(orderId, note || (isTest ? "Test order" : "Cancelled by staff"), isTest))}>Yes, Cancel Order</Button>
             <Button variant="ghost" size="sm" onClick={() => setConfirmCancel(false)}>Keep Order</Button>
           </div>
         </div>

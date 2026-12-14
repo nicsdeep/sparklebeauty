@@ -18,7 +18,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const [{ data: c }, { data: orders }, { data: addresses }, { data: notes }, { data: loyalty }, { data: biz }, sales] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
     supabase.from("orders").select("id, order_number, status, channel, total_amount, created_at, order_items(product_name, quantity, line_total)")
-      .eq("customer_id", id).order("created_at", { ascending: false }),
+      .eq("customer_id", id).eq("is_test", false).order("created_at", { ascending: false }),
     supabase.from("customer_addresses").select("*").eq("user_id", id).order("is_default", { ascending: false }),
     supabase.from("customer_notes").select("id, note, created_at, by:profiles!customer_notes_created_by_fkey(full_name)").eq("customer_id", id).order("created_at", { ascending: false }),
     supabase.from("loyalty_transactions").select("id, points, reason, created_at").eq("customer_id", id).order("created_at", { ascending: false }).limit(5),
