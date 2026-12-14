@@ -281,7 +281,7 @@ Main navigation may include:
 - [x] Promotions
 - [x] Loyalty
 - [x] Reports
-- [x] AI Insights
+- [x] Suggestions (rule-based, labelled as such; renamed from "AI Insights" on 2026-12-14 because no AI is involved. §13 applies once a real AI feature is built.)
 - [x] Staff
 - [x] Settings
 

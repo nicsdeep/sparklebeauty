@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 const DEMOS = [
   { account: "customer", Icon: ShoppingBag, title: "Shop as Grace Achieng", text: "Customer · grace.achieng@example.com" },
-  { account: "admin", Icon: LayoutDashboard, title: "Sparkle Admin", text: "Dashboard, orders, CRM, reports, AI" },
+  { account: "admin", Icon: LayoutDashboard, title: "Sparkle Admin", text: "Dashboard, orders, CRM, reports, suggestions" },
   { account: "cashier", Icon: Store, title: "Shop cashier", text: "Point of sale (POS)" },
 ] as const;
 

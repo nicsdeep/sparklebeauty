@@ -2,7 +2,7 @@ import { BackLink } from "@/components/admin/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cake, Mail, MessageCircle, Phone, Tag, PackageCheck } from "lucide-react";
-import { AiCard, Badge, Card, CardHeader, StatusBadge, buttonClass } from "@/components/ui";
+import { SuggestionCard, Badge, Card, CardHeader, StatusBadge, buttonClass } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, kes, channelMeta } from "@/lib/format";
 import { whatsappHref } from "@/lib/store";
@@ -103,7 +103,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </ul>
         </Card>
         <div className="space-y-6">
-          {insight && <AiCard title="Customer insight">{insight}</AiCard>}
+          {insight && <SuggestionCard title="Customer insight">{insight}</SuggestionCard>}
           <Card>
             <CardHeader title="Preferred products" />
             <ul className="divide-y divide-line">

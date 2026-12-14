@@ -31,7 +31,7 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 | Instant updates (§8) | `lib/live.ts` live subscriptions. Payments are confirmed by the provider (M-Pesa modal waits for the order status), never optimistically. |
 | Security (§12) | RLS on every table, `guard_profile_privileges`, service-role key server-only (`AGENTS.md` §6). |
 | No fabricated social proof (§11, §17) | Decision 2026-12-09: reviews, ratings and sold counts are real only (`product_sold_counts`). The 74 demo products stay hidden. |
-| AI labelled (§11) | Admin "AI Insights" and `AiCard` use the Sparkles icon, the AI palette and "Nothing changes until you choose an action". |
+| AI labelled honestly (§11) | There are no AI features. The rule-based admin "Suggestions" page says "no AI" and "Nothing changes until you choose an action". The AI palette and Sparkles icon are kept for a real AI feature (2026-12-14, G11). |
 
 ## Gaps and conflicts
 
@@ -148,7 +148,13 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 
 - **Evidence:** `lib/insights.ts` is rule-based (no model), but the admin page is titled "AI Insights".
 - **Proposed fix:** say plainly that the suggestions come from rules ("Smart suggestions" or a short note), or keep the label if Nicholas sees rules as AI for staff. Either way, record the decision.
-- **Status:** open.
+- **Status:** closed 2026-12-14 (Nicholas: "Rename AI Insights so it doesn't claim to be AI").
+  - The page and menu item are now "Suggestions", with a Lightbulb icon. The page says the suggestions come "from simple rules (no AI)".
+  - `AiCard` is now `SuggestionCard`, in the info (blue) palette, headed "Suggestion · …".
+  - The purple AI tokens (`--color-ai-*`) and the Sparkles icon are unused, kept for a real AI feature.
+  - The demo admin login line says "suggestions", not "AI".
+  - `tests/source.spec.ts` fails if anything is called "AI Insights"/"AI Suggestion", uses the AI palette, or uses Sparkles.
+  - The `/admin/insights` URL is unchanged, so existing links and bookmarks still work.
 
 ### G12. Category stock photos for products without photos (§6 cards, §14). Low (already mitigated).
 

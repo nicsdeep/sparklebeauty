@@ -1,6 +1,6 @@
 import { dayKey, fullName, GROUP_LABEL, stockState, type Sale, type StockRow } from "@/lib/sales-data";
 
-// Rule-based "AI" insights computed from live data. They only suggest; any change
+// Rule-based suggestions computed from live data (no AI; shown on the admin Suggestions page). They only suggest; any change
 // (restocking, promotions, messages) needs a person to click an action.
 
 export type StockInsight = {

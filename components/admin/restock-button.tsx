@@ -5,8 +5,8 @@ import { Button, cx } from "@/components/ui";
 import { adjustStock } from "@/app/admin/actions";
 import { safeAction } from "@/lib/safe-action";
 
-/** Receive or remove stock for one variant. Used on the inventory page and by AI restock suggestions. */
-export function RestockButton({ variantId, suggested, label, tone = "brand" }: { variantId: string; suggested?: number; label?: string; tone?: "brand" | "ai" }) {
+/** Receive or remove stock for one variant. Used on the inventory page and by the restock suggestions. */
+export function RestockButton({ variantId, suggested, label, tone = "brand" }: { variantId: string; suggested?: number; label?: string; tone?: "brand" | "info" }) {
   const [open, setOpen] = useState(false);
   const [qty, setQty] = useState(String(suggested ?? 10));
   const [msg, setMsg] = useState<string | null>(null);
@@ -24,7 +24,7 @@ export function RestockButton({ variantId, suggested, label, tone = "brand" }: {
     return (
       <span className="inline-flex items-center gap-2">
         <button onClick={() => { setOpen(true); setMsg(null); }}
-          className={cx("rounded-full px-3 py-1.5 text-sm font-semibold", tone === "ai" ? "border border-ai-line bg-white text-ai-fg hover:bg-ai-bg" : "border border-line bg-white hover:bg-surface")}>
+          className={cx("rounded-full px-3 py-1.5 text-sm font-semibold", tone === "info" ? "border border-info-fg/30 bg-white text-info-fg hover:bg-info-bg" : "border border-line bg-white hover:bg-surface")}>
           {label ?? "Adjust"}
         </button>
         {msg && <span className="text-sm text-mint-fg">{msg}</span>}
