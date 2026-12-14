@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-14: Claude: Test orders
+
+- PR: this PR, branch `claude/test-orders`.
+- Changed:
+  - Migration `20261214120000_test_orders.sql`: `orders.is_test`; `cancel_order(…, p_is_test)`.
+  - Admin order page: the cancel confirmation has a "This was a test order" checkbox, and test orders show a "Test order" badge.
+  - `cancelOrder(orderId, reason, isTest)` in `app/admin/actions.ts`.
+  - Admin Orders, the dashboard's recent orders, the admin customer page and the shopper's account leave test orders out.
+- Why: Nicholas agreed the checkout smoke test may place real orders, since payment is simulated. They need to be cancelled and kept out of lists and notifications. The test itself comes in the next PR.
+- Tested: the migration ran on the live database in a rolled-back transaction, as the admin. A pending order became cancelled with `is_test = true`, the customer's notification count was unchanged (17), and reserved stock dropped from 45 to 35. The column didn't exist afterwards. Typecheck, lint and source tests are clean.
+- Migration: apply after merge.
+
 ## 2026-12-14: Claude: Steadier smoke tests, faster CI
 
 - PR: this PR, branch `claude/ci-smoke-stable`.

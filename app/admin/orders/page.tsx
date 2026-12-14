@@ -20,7 +20,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   let query = supabase.from("orders")
     .select("id, order_number, customer_name, customer_phone, channel, status, payment_status, total_amount, created_at, tier:pricing_tiers(code), order_items(quantity)")
-    .order("created_at", { ascending: false }).limit(200);
+    .eq("is_test", false).order("created_at", { ascending: false }).limit(200);
   if (tab.statuses) query = query.in("status", tab.statuses);
   if (sp.channel === "online" || sp.channel === "pos" || sp.channel === "wholesale") query = query.eq("channel", sp.channel);
   if (sp.q) query = query.or(`order_number.ilike.%${sp.q.replace(/[%,()]/g, "")}%,customer_name.ilike.%${sp.q.replace(/[%,()]/g, "")}%`);
