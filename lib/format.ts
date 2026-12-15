@@ -50,8 +50,8 @@ export const STATUS_META: Record<OrderStatus, { label: string; tone: Tone }> = {
   out_for_delivery: { label: "Out for delivery", tone: "info" },
 };
 
-/** Button label for moving an order to its next lifecycle step. */
-export const NEXT_ACTION: Partial<Record<OrderStatus, string>> = {
+/** Button label for moving an order to its next lifecycle step (see nextAction). */
+const NEXT_ACTION: Partial<Record<OrderStatus, string>> = {
   pending: "Confirm Order",
   confirmed: "Mark as Paid",
   paid: "Start Processing",
@@ -60,6 +60,15 @@ export const NEXT_ACTION: Partial<Record<OrderStatus, string>> = {
   dispatched: "Mark as Delivered",
   delivered: "Complete Order",
 };
+
+/**
+ * The button for an order's next step. An order paid at checkout skips "Confirm Order" and
+ * "Mark as Paid" (advance_order() does the same), so its first step is "Start Processing".
+ */
+export function nextAction(status: OrderStatus, paid: boolean): string | undefined {
+  if (paid && (status === "pending" || status === "confirmed")) return NEXT_ACTION.paid;
+  return NEXT_ACTION[status];
+}
 
 export type Channel = "online" | "pos" | "wholesale";
 
