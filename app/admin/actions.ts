@@ -399,7 +399,7 @@ export type ProductInput = {
   product: {
     name: string; category_slug: string; brand: string; description: string; images: string[]; is_featured: boolean; is_active: boolean;
     benefits: string[]; how_to_use: string; ingredients: string; option_type: string; hair_texture: string; hair_type: string;
-    /** KRA eTIMS tax type (B = VAT 16%). Saved to products.tax_type after the product itself. */
+    /** KRA eTIMS tax type (B = VAT 16%). Saved with the product, in the same database call. */
     tax_type: TaxType;
   };
   /** option2: the second part of a two-part option (colour_length, colour_size); barcode is optional. */
@@ -411,8 +411,6 @@ export async function createProduct(input: ProductInput): Promise<ActionResult<{
   const { data: slug, error } = await supabase.rpc("admin_create_product", { p_product: input.product, p_variants: input.variants });
   if (error) return fail(error);
   const { data } = await supabase.from("products").select("id").eq("slug", slug as string).single();
-  const { error: taxError } = await supabase.from("products").update({ tax_type: input.product.tax_type }).eq("id", data!.id);
-  if (taxError) return fail(taxError);
   revalidatePath("/", "layout");
   return { ok: true, data: { id: data!.id } };
 }
@@ -469,8 +467,6 @@ export async function updateProduct(id: string, input: ProductInput, previousPho
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_update_product", { p_id: id, p_product: input.product, p_variants: input.variants });
   if (error) return fail(error);
-  const { error: taxError } = await supabase.from("products").update({ tax_type: input.product.tax_type }).eq("id", id);
-  if (taxError) return fail(taxError);
   const removed = previousPhotos.filter((u) => !input.product.images.includes(u) && u.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL + PHOTO_PREFIX))
     .map((u) => decodeURIComponent(u.slice((process.env.NEXT_PUBLIC_SUPABASE_URL + PHOTO_PREFIX).length)));
   if (removed.length) await supabase.storage.from("product-images").remove(removed);

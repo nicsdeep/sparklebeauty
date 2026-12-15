@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-15: Claude: Saving a product is one step (tax type included)
+
+- PR: this PR, branch `claude/product-save-one-step`. Migration `20261215100000_product_save_tax_type.sql`, applied right after merge.
+- Why: a known issue. `createProduct` and `updateProduct` (`app/admin/actions.ts`) saved the product, then set `products.tax_type` in a second request, so a failure in between left the default VAT type and showed an error.
+- Changed: `admin_create_product()` and `admin_update_product()` save the tax type too (copied from the live definitions, otherwise unchanged); the second request is removed. Known issue removed from PROJECT_STATE.
+- Tested: on the live database as the demo admin, in a transaction that rolled back: created with type E, edited to A, edited without a type (kept A). No test product was left behind.
+
 ## 2026-12-15: Claude: Shop filter smoke test reads only visible text
 
 - PR: this PR, branch `claude/pager-test-visible`.

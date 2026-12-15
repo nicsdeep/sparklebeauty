@@ -208,7 +208,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261215092000`)
+## Database (as of migration `20261215100000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -271,6 +271,7 @@ Migrations, in order:
 40. `20261215090000_shop_search.sql`: `shop_search(...)` filters, sorts and pages the Shop in the database and returns one page of product ids, the total and the filter options. It uses the same rules as before: one option must pass every option filter; search words can be in option details; products with their own photo come first except in price sorts. The Shop page, related products and admin search use it through `searchShop()` (`lib/catalog.ts`).
 41. `20261215091000_admin_stock_alert_counts.sql`: `admin_stock_alert_counts()` (staff only) counts out-of-stock and low-stock rows for the admin bell, instead of every admin page reading all stock rows.
 42. `20261215092000_admin_product_search.sql`: `admin_product_search(...)` (staff only) does Admin → Products' search, filters, sort, paging and summary cards in the database (`loadProductList()`, `app/admin/products/list-data.ts`).
+43. `20261215100000_product_save_tax_type.sql`: `admin_create_product()` and `admin_update_product()` also save `products.tax_type` (from `p_product.tax_type`; default 'B' on create, unchanged on edit when missing), so saving a product is one step.
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -395,7 +396,6 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 - **Constitution gaps:** the compliance audit against `ALL_SYSTEMS.md` (2026-12-14) lists the open gaps and conflicts in `docs/ALL_SYSTEMS_AUDIT.md`. Remediation waits for Nicholas's approval.
 - **Saving when the server can't be reached:** every browser call to a server action goes through `safeAction()` (`lib/safe-action.ts`; now a shared rule, `AGENTS.md` §10), so a request that never completes (connection dropped, or a page from before a deploy) shows "Couldn't reach the server…" instead of a blank "Application error" page. Forms submit with `keepValues()` instead of `<form action>`, because React's form actions clear typed fields after every submit, even a failed one. Still open:
   - turning on Vercel Skew Protection, if the plan allows it, would also stop the after-deploy case.
-- **Adding a product saves in two steps:** `createProduct` (`app/admin/actions.ts`) calls `admin_create_product()`, then sets `products.tax_type` with a separate update. If the second step fails, the product exists with the default VAT type and the admin sees an error. Fix by passing the tax type into the database function in a migration.
 - **The catalogue is Sparkle's real product list, with DEMO STOCK** (imported 2026-11-11 from the UltimatePOS export, `scripts/migration/`):
   - 1,686 products and 3,595 variants;
   - every variant has **10 units of demo stock at Main Store**: not real quantities, so replace them with a stock count before go-live;
