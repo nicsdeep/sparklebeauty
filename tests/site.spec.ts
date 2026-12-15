@@ -81,7 +81,9 @@ test("product cards without a photo show a drawn tile, not a stock photo", async
 test("phone breadcrumb is a single link up to the category", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(PRODUCT);
-  const visible = await page.locator('nav[aria-label="Breadcrumb"] > *').evaluateAll((els) =>
+  // While the page streams in, a hidden copy of the breadcrumb can still be in the page: read the shown one.
+  await page.waitForLoadState("networkidle");
+  const visible = await page.locator('nav[aria-label="Breadcrumb"]:visible').first().locator("> *").evaluateAll((els) =>
     els.filter((el) => getComputedStyle(el).display !== "none").map((el) => el.textContent?.trim()));
   expect(visible).toEqual(["Skincare"]);
 });
