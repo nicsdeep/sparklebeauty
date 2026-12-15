@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-15: Claude: Breadcrumb smoke test reads only the shown breadcrumb
+
+- PR: this PR, branch `claude/breadcrumb-test-visible`.
+- Why: the post-deploy run for #126 failed "phone breadcrumb is a single link up to the category" with ["Skincare", "Skincare"]: while the page streams in, a hidden copy of the breadcrumb can still be in the page (as with New Arrivals, fixed in #120). Production showed one breadcrumb in 5 of 5 runs.
+- Changed: `tests/site.spec.ts` waits for the page to settle and reads the visible breadcrumb only. Test only; no app change.
+- Tested: the test passes 3 of 3 against production.
+
 ## 2026-12-15: Claude: Variant filters, variant search and variant photos in quick add (from Codex PR #71)
 
 - PR: this PR, branch `claude/variant-filters-search`. Carries over the fixes from Codex's PR #71 ("Improve storefront variant selection and filtering"), which conflicted with `main`; #71 is closed once this merges.
