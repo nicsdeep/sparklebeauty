@@ -3,13 +3,15 @@
 import { useState, useTransition } from "react";
 import { Button, Field, inputClass } from "@/components/ui";
 import { advanceOrder, cancelOrder, setDeliveryEstimate } from "../../actions";
-import { NEXT_ACTION, type OrderStatus } from "@/lib/format";
+import { nextAction, type OrderStatus } from "@/lib/format";
 // The estimate is entered and shown in Nairobi time, whatever the device's timezone.
 import { fromNairobiInput, toNairobiInput } from "@/lib/nairobi-time";
 import { safeAction } from "@/lib/safe-action";
 
-export function OrderActions({ orderId, status, canCancel, delivery, eta }: {
+export function OrderActions({ orderId, status, paid, canCancel, delivery, eta }: {
   orderId: string; status: OrderStatus; canCancel: boolean;
+  /** Already paid (at checkout or by staff): the confirm and payment steps are skipped. */
+  paid: boolean;
   /** Delivered by rider (not collected at the shop). */
   delivery: boolean;
   /** Estimated delivery shown on the customer's tracking page. */
@@ -21,7 +23,7 @@ export function OrderActions({ orderId, status, canCancel, delivery, eta }: {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [isTest, setIsTest] = useState(false);
   const [pending, start] = useTransition();
-  const label = NEXT_ACTION[status];
+  const label = nextAction(status, paid);
   // Set when dispatching, and can be corrected while the rider is out.
   const showEstimate = delivery && (status === "packed" || status === "dispatched");
   const estimateIso = estimate ? fromNairobiInput(estimate) : null;

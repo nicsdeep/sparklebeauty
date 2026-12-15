@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-15: Claude: Fewer clicks per order; delivered orders complete themselves
+
+- PR: this PR, branch `claude/order-flow-automation`. Migration `20261215120000_order_flow_automation.sql`, applied right after merge.
+- Why: Nicholas asked to simplify the admin workflows and automate. A paid online order took 7 clicks, two of which ("Confirm Order", "Mark as Paid") recorded nothing new. Two orders delivered in October were never marked complete, so their customers never got loyalty points.
+- Changed: `advance_order()` skips the confirm and paid steps for an order already paid; the logic moved to `advance_order_as()` (internal). New `complete_delivered_orders()`, hourly by pg_cron, completes orders delivered 3+ days ago. Admin order page: `nextAction(status, paid)` in `lib/format.ts` gives the button label ("Start Processing" for a paid pending order). Cash orders are unchanged.
+- Tested: on the live database as the demo admin, in a transaction that rolled back: a paid pending order went to processing in one click; the job completed the 2 old delivered orders and awarded points (100 → 199). Typecheck, lint and source tests pass.
+
 ## 2026-12-15: Claude: Test orders' invoices are never sent to KRA
 
 - PR: this PR, branch `claude/test-order-invoices`. Migration `20261215110000_test_order_invoices.sql`, applied right after merge.
