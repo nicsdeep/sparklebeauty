@@ -16,6 +16,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <BackLink fallback="/admin/invoices" label="Invoices" />
         <InvoiceActions bundles={[bundle]} />
       </div>
+      {bundle.invoice.is_test && (
+        <p className="rounded-xl bg-amber-bg px-4 py-3 text-[15px] text-amber-fg" role="status">
+          Test order: this document is never sent to KRA eTIMS and isn&apos;t in the invoice list.
+        </p>
+      )}
       <InvoiceDocument bundle={bundle} />
     </div>
   );

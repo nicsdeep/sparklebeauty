@@ -18,14 +18,15 @@ const TABS = [
 export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  let query = supabase.from("invoices").select(INVOICE_SELECT).order("issued_at", { ascending: false }).limit(200);
+  // Test orders' documents (invoices.is_test) are left out: they are never sent to KRA.
+  let query = supabase.from("invoices").select(INVOICE_SELECT).eq("is_test", false).order("issued_at", { ascending: false }).limit(200);
   if (sp.tab === "waiting") query = query.neq("etims_status", "sent");
   if (sp.tab === "credit") query = query.eq("kind", "credit_note");
   const q = sp.q?.trim().replace(/[%,()*]/g, "");
   if (q) query = query.or(`invoice_number.ilike.%${q}%,buyer_name.ilike.%${q}%,buyer_kra_pin.ilike.%${q}%`);
   const [{ data }, { count: waiting }] = await Promise.all([
     query,
-    supabase.from("invoices").select("id", { count: "exact", head: true }).neq("etims_status", "sent"),
+    supabase.from("invoices").select("id", { count: "exact", head: true }).eq("is_test", false).neq("etims_status", "sent"),
   ]);
   const invoices = (data ?? []).map(toInvoice);
   const href = (tab: string) => `/admin/invoices${tab ? `?tab=${tab}` : ""}`;

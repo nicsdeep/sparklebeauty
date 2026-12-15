@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-15: Claude: Test orders' invoices are never sent to KRA
+
+- PR: this PR, branch `claude/test-order-invoices`. Migration `20261215110000_test_order_invoices.sql`, applied right after merge.
+- Why: found while reviewing the admin. The checkout smoke test (one order per deploy, cancelled as a test) left a real tax invoice and credit note each time: 26 of the 51 documents "waiting for eTIMS" were test documents and would have gone to KRA once eTIMS is connected.
+- Changed: `invoices.is_test`; `cancel_order(..., p_is_test => true)` marks the order's documents; the 26 existing ones are marked. Admin → Invoices leaves them out (list and waiting count); opening one shows "Test order: never sent to KRA". PROJECT_STATE's eTIMS note says the sender must skip them.
+- Tested: in a rolled-back transaction as the demo admin: backfill marked 26; cancelling a paid order as a test marked its invoice and the new credit note. Nothing was left changed.
+
 ## 2026-12-15: Claude: Saving a product is one step (tax type included)
 
 - PR: this PR, branch `claude/product-save-one-step`. Migration `20261215100000_product_save_tax_type.sql`, applied right after merge.

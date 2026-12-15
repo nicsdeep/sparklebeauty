@@ -36,6 +36,8 @@ export type Invoice = {
   etims_signature: string | null;
   etims_sent_at: string | null;
   etims_error: string | null;
+  /** A test order's invoice or credit note: never sent to KRA eTIMS, left out of the invoice list. */
+  is_test: boolean;
   order?: { order_number: string } | null;
   original?: { invoice_number: string } | null;
 };
@@ -71,6 +73,7 @@ export function toInvoice(r: Record<string, unknown>): Invoice {
       taxable: n(l.taxable), tax_rate: n(l.tax_rate), tax: n(l.tax), total: n(l.total) })),
     subtotal: n(row.subtotal), discount_amount: n(row.discount_amount), delivery_amount: n(row.delivery_amount),
     tax_amount: n(row.tax_amount), total_amount: n(row.total_amount), prices_include_vat: row.prices_include_vat === true,
+    is_test: row.is_test === true,
   };
 }
 
