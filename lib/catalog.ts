@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { chunks, fetchAll } from "@/lib/supabase/fetch-all";
+import { matchesSearch } from "@/lib/shop-filters";
 
 export type Variant = {
   id: string;
@@ -36,7 +37,7 @@ export type Product = {
   /** False when staff hid the product from the shop (only admin lists include these). */
   is_active: boolean;
   created_at: string;
-  /** First product photo, or null (the UI falls back to a category image). */
+  /** First product photo, or null (the UI then draws a "Photo coming soon" tile). */
   image: string | null;
   /** All product photos, in order (products.image_urls). */
   images: string[];
@@ -139,10 +140,7 @@ export async function listProducts(filters: ProductFilters = {}): Promise<Produc
     : await fetchAll((from, to) => build().order("is_featured", { ascending: false }).order("name").order("id").range(from, to));
   let products = (data ?? []).map(toProduct).filter((p) => p.variants.length > 0);
 
-  if (filters.q) {
-    const words = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
-    products = products.filter((p) => { const text = `${p.name} ${p.brand ?? ""} ${p.category.name} ${p.variants.map((v) => v.sku).join(" ")}`.toLowerCase(); return words.every((w) => text.includes(w)); });
-  }
+  if (filters.q) products = products.filter((p) => matchesSearch(p, filters.q!));
   if (filters.brand) products = products.filter((p) => p.brand === filters.brand);
   if (filters.offers) products = products.filter((p) => p.variants.some((v) => v.compare_at));
   if (filters.sort === "price-asc") products.sort((a, b) => a.variants[0].price - b.variants[0].price);

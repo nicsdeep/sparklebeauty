@@ -1,5 +1,16 @@
 # Sparkle work log
 
+## 2026-12-15: Claude: Variant filters, variant search and variant photos in quick add (from Codex PR #71)
+
+- PR: this PR, branch `claude/variant-filters-search`. Carries over the fixes from Codex's PR #71 ("Improve storefront variant selection and filtering"), which conflicted with `main`; #71 is closed once this merges.
+- Correction: the 2026-12-14 entry below says #71 was about photo placeholders and was replaced by the drawn tiles. That was wrong (it went by #71's branch name); #71 is these variant fixes.
+- Changed:
+  - `lib/shop-filters.ts`: one option has to pass every filter (stock, min and max price, offers). Before, "In stock" plus "under KES 500" matched a product whose cheap option was sold out and whose in-stock option cost more.
+  - `lib/shop-filters.ts` `matchesSearch()` (used by `listProducts()` in `lib/catalog.ts`): search also looks in each option's barcode, name, colour, shade, size and hair length, texture, type and style, so "angels 1/900" finds the colour.
+  - `components/shop/card-actions.tsx`: the quick-add sheet and the cart line use the chosen option's own photo (`Variant.image`), as the product page already did.
+- Left out of #71: the card's "Brand · Category" line, a "Multiple variants" line and the SKU in the quick-add sheet (visual changes nobody asked for). Nicholas can ask for them.
+- Tests: `tests/shop-filters.source.spec.ts` (new: same-option filters, search by option details); `tests/site.spec.ts` checks search by colour and the quick-add photo switching with the size.
+
 ## 2026-12-14: Claude: Drawn "Photo coming soon" tiles instead of repeated stock photos (audit G12)
 
 - PR: this PR, branch `claude/product-type-tiles`.
