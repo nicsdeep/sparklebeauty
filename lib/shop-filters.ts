@@ -24,6 +24,19 @@ export type Facets = {
 const variantValue = { color: (v: Variant) => v.color ?? v.shade, length: (v: Variant) => v.hair_length, size: (v: Variant) => v.size };
 type VariantKey = keyof typeof variantValue;
 
+/**
+ * Does the product match every word of a search? Words can be in its name, brand or category, or
+ * in any option's SKU, barcode, name, colour, shade, size or hair length, texture, type or style
+ * (e.g. "1B", "24 inch").
+ */
+export function matchesSearch(p: Product, q: string) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = [p.name, p.brand, p.category.name, ...p.variants.flatMap((v) =>
+    [v.sku, v.barcode, v.name, v.color, v.shade, v.size, v.hair_length, v.hair_texture, v.hair_type, v.hair_style])]
+    .filter(Boolean).join(" ").toLowerCase();
+  return words.every((w) => text.includes(w));
+}
+
 /** Variants of a product that match the colour/length/size filters (all variants when none is set). */
 function matchingVariants(p: Product, f: ShopQuery, skip?: VariantKey) {
   return p.variants.filter((v) => (Object.keys(variantValue) as VariantKey[]).every((k) => k === skip || !f[k] || variantValue[k](v) === f[k]));
@@ -31,13 +44,13 @@ function matchingVariants(p: Product, f: ShopQuery, skip?: VariantKey) {
 
 function matches(p: Product, f: ShopQuery, stock: Record<string, Stock>, skip?: FilterKey) {
   if (skip !== "brand" && f.brand && p.brand !== f.brand) return false;
-  if (skip !== "offers" && f.offers === "1" && !p.variants.some((v) => v.compare_at)) return false;
   const vs = matchingVariants(p, f, skip === "color" || skip === "length" || skip === "size" ? skip : undefined);
-  if (!vs.length) return false;
-  if (skip !== "stock" && f.stock === "in" && !vs.some((v) => stock[v.id]?.inStock)) return false;
-  if (skip !== "min" && f.min && !vs.some((v) => v.price >= Number(f.min))) return false;
-  if (skip !== "max" && f.max && !vs.some((v) => v.price <= Number(f.max))) return false;
-  return true;
+  // One option has to pass every filter: "in stock" and "under KES 500" mean one option that is both.
+  return vs.some((v) =>
+    (skip === "stock" || f.stock !== "in" || !!stock[v.id]?.inStock) &&
+    (skip === "min" || !f.min || v.price >= Number(f.min)) &&
+    (skip === "max" || !f.max || v.price <= Number(f.max)) &&
+    (skip === "offers" || f.offers !== "1" || !!v.compare_at));
 }
 
 /** Products matching every filter. (Search and category are applied by listProducts.) */

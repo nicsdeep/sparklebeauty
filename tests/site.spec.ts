@@ -94,3 +94,17 @@ test("demo admin can sign in and reach the dashboard", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin/);
   await expect(page.getByRole("navigation").getByRole("link", { name: "Suggestions" })).toBeVisible();
 });
+
+test("search finds an option's colour, and quick add shows the chosen size's photo", async ({ page }) => {
+  await page.goto("/shop?q=" + encodeURIComponent("angels 4x afro twist 1/900"));
+  await expect(page.locator("article:visible").first()).toBeVisible();
+  await page.goto("/shop?q=amara+baobab+lotion");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Choose options for Amara Baobab Lotion" }).first().click();
+  const sheet = page.getByRole("dialog");
+  const photo = sheet.locator("img").first();
+  await sheet.getByRole("button", { name: /^400 ml/ }).click();
+  const large = await photo.getAttribute("src");
+  await sheet.getByRole("button", { name: /^200 ml/ }).click();
+  await expect(photo).not.toHaveAttribute("src", large!);
+});
