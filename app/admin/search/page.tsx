@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LiveSearch } from "@/components/live-search";
 import { Card, CardHeader, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
-import { listProducts } from "@/lib/catalog";
+import { searchShop } from "@/lib/catalog";
 import { listCustomers } from "@/lib/customers";
 import { formatDateTime, kes } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +17,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     ? await Promise.all([
         supabase.from("orders").select("id, order_number, customer_name, status, total_amount, created_at")
           .or(`order_number.ilike.%${safe}%,customer_name.ilike.%${safe}%`).order("created_at", { ascending: false }).limit(10).then((r) => r.data ?? []),
-        listProducts({ q }).then((ps) => ps.slice(0, 10)),
+        searchShop({ q }, 0, 10).then((r) => r.products),
         listCustomers().then((cs) => cs.filter((c) => `${c.full_name} ${c.phone} ${c.email} ${c.business ?? ""}`.toLowerCase().includes(q.toLowerCase())).slice(0, 10)),
       ])
     : [[], [], []];

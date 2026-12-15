@@ -1,7 +1,6 @@
 import { AdminShell, type AdminAlert } from "@/components/admin/shell";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getStoreSettings } from "@/lib/store";
 import { mainWhatsapp } from "@/lib/store-types";
 import { telHref, whatsappHref } from "@/lib/store-types";
@@ -13,14 +12,13 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireStaff();
   const supabase = await createClient();
-  const [{ count: newOrders }, { data: levels }, store] = await Promise.all([
+  const [{ count: newOrders }, { data: stockCounts }, store] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    fetchAll((from, to) => supabase.from("inventory_levels").select("quantity, reserved, reorder_level").order("id").range(from, to)),
+    supabase.rpc("admin_stock_alert_counts").single<{ out_of_stock: number; low_stock: number }>(),
     getStoreSettings(),
   ]);
-  const rows = levels ?? [];
-  const out = rows.filter((l) => l.quantity - l.reserved <= 0).length;
-  const low = rows.filter((l) => l.quantity - l.reserved > 0 && l.quantity - l.reserved <= l.reorder_level).length;
+  const out = stockCounts?.out_of_stock ?? 0;
+  const low = stockCounts?.low_stock ?? 0;
 
   // The bell lists what needs someone's attention now; each line links to the list that resolves it.
   const alerts: AdminAlert[] = [

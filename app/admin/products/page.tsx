@@ -21,8 +21,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const sp = await searchParams;
   const filters: ProductListParams = { q: one(sp.q), category: one(sp.category), brand: one(sp.brand), stock: one(sp.stock), show: one(sp.show), sort: one(sp.sort) };
   const { page, size, from } = pageParams(sp);
-  const [{ rows, totals, brands }, cats] = await Promise.all([loadProductList(filters), getCategories()]);
-  const shown = rows.slice(from, from + size);
+  const [{ rows: shown, total, totals, brands }, cats] = await Promise.all([loadProductList(filters, from, size), getCategories()]);
   const parents = cats.filter((c) => !c.parent_id);
   const categoryOptions = parents.flatMap((c) => [
     { value: c.slug, label: c.name },
@@ -119,7 +118,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
             </tbody>
           </table>
         </div>
-        <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={rows.length} noun="products" /></div>
+        <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={total} noun="products" /></div>
       </Card>
     </div>
   );

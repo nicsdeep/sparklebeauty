@@ -5,12 +5,14 @@ import { Stat } from "@/components/admin/charts";
 import { RestockButton } from "@/components/admin/restock-button";
 import { loadStock, stockState } from "@/lib/sales-data";
 import { createClient } from "@/lib/supabase/server";
+import { pageParams } from "@/lib/pagination";
+import { Pagination } from "@/components/admin/list-controls";
 import { formatDateTime } from "@/lib/format";
 import { getStoreSettings } from "@/lib/store";
 
 export const metadata = { title: "Inventory" };
 
-export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string; page?: string; size?: string }> }) {
   const sp = await searchParams;
   const store = await getStoreSettings();
   const supabase = await createClient();
@@ -24,6 +26,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     .filter((r) => !q || `${r.product_name} ${r.variant_name ?? ""} ${r.sku}`.toLowerCase().includes(q))
     .filter((r) => sp.filter !== "low" || stockState(r) !== "ok")
     .sort((a, b) => ({ out: 0, low: 1, ok: 2 })[stockState(a)] - ({ out: 0, low: 1, ok: 2 })[stockState(b)] || a.product_name.localeCompare(b.product_name));
+  // One page of rows (UX doctrine §8): rendering all ~3,600 options made the page slow.
+  const { page, size, from } = pageParams(sp);
+  const shown = rows.slice(from, from + size);
   const low = stock.filter((r) => stockState(r) === "low").length;
   const out = stock.filter((r) => stockState(r) === "out").length;
 
@@ -49,7 +54,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <th className="px-3 py-3 text-right font-medium">Reserved</th><th className="px-3 py-3 text-right font-medium">Available</th><th className="px-3 py-3 text-right font-medium">Reorder at</th>
               <th className="px-3 py-3 font-medium">Status</th><th className="px-5 py-3 font-medium">Adjust</th></tr></thead>
             <tbody>
-              {rows.map((r) => {
+              {shown.map((r) => {
                 const st = stockState(r);
                 return (
                   <tr key={r.variant_id} className="border-b border-line last:border-0">
@@ -67,6 +72,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             </tbody>
           </table>
         </div>
+        {!rows.length && <p className="px-5 py-8 text-center text-ink-muted">No items match.</p>}
+        <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={rows.length} noun="items" /></div>
       </Card>
       <Card>
         <h2 className="border-b border-line px-5 py-4 font-semibold">Recent stock movements</h2>

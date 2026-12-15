@@ -2,7 +2,7 @@ import { cache } from "react";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { chunks, fetchAll } from "@/lib/supabase/fetch-all";
-import { matchesSearch } from "@/lib/shop-filters";
+import { toFacets, type Facets, type RawFacets, type ShopQuery } from "@/lib/shop-filters";
 
 export type Variant = {
   id: string;
@@ -106,7 +106,7 @@ export const getCategories = cache(async (): Promise<Category[]> => {
 });
 
 export type ProductFilters = {
-  category?: string; q?: string; offers?: boolean; brand?: string; sort?: string; featured?: boolean; limit?: number; includeHidden?: boolean;
+  category?: string; offers?: boolean; brand?: string; sort?: string; featured?: boolean; limit?: number; includeHidden?: boolean;
   /** Only products with at least one photo of their own (home page sections). */
   withPhoto?: boolean;
   /** Only these products (e.g. the best sellers). */
@@ -114,6 +114,10 @@ export type ProductFilters = {
 };
 
 export async function listProducts(filters: ProductFilters = {}): Promise<Product[]> {
+  // A long id list goes in several requests: the ids are part of the request's URL.
+  if (filters.ids && filters.ids.length > 150) {
+    return (await Promise.all(chunks(filters.ids, 150).map((ids) => listProducts({ ...filters, ids })))).flat();
+  }
   const supabase = await createClient();
   let categoryIds: string[] | null = null;
   if (filters.category) {
@@ -134,13 +138,12 @@ export async function listProducts(filters: ProductFilters = {}): Promise<Produc
 
   // A short list with nothing to filter in memory (home page sections) is limited in the database;
   // anything else reads every page (PostgREST returns at most 1,000 rows per request).
-  const inDb = filters.limit && !filters.q && !filters.brand && !filters.offers && (!filters.sort || filters.sort === "newest");
+  const inDb = filters.limit && !filters.brand && !filters.offers && (!filters.sort || filters.sort === "newest");
   const { data } = inDb
     ? await (filters.sort === "newest" ? build().order("created_at", { ascending: false }) : build().order("is_featured", { ascending: false }).order("name")).order("id").limit(filters.limit!)
     : await fetchAll((from, to) => build().order("is_featured", { ascending: false }).order("name").order("id").range(from, to));
   let products = (data ?? []).map(toProduct).filter((p) => p.variants.length > 0);
 
-  if (filters.q) products = products.filter((p) => matchesSearch(p, filters.q!));
   if (filters.brand) products = products.filter((p) => p.brand === filters.brand);
   if (filters.offers) products = products.filter((p) => p.variants.some((v) => v.compare_at));
   if (filters.sort === "price-asc") products.sort((a, b) => a.variants[0].price - b.variants[0].price);
@@ -155,6 +158,31 @@ export async function getProduct(slug: string): Promise<Product | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("products").select(PRODUCT_SELECT).eq("slug", slug).eq("is_active", true).maybeSingle();
   return data ? toProduct(data) : null;
+}
+
+/**
+ * One page of the Shop: the database (shop_search()) filters, sorts and pages the catalogue and
+ * works out the filter options; then only the products shown are read. `perPage` products from
+ * `offset`, the total, and the filter options.
+ */
+export async function searchShop(sp: ShopQuery, offset: number, perPage: number): Promise<{ products: Product[]; total: number; facets: Facets }> {
+  const supabase = await createClient();
+  const num = (v?: string) => (v && Number.isFinite(Number(v)) ? Number(v) : null);
+  const { data, error } = await supabase.rpc("shop_search", {
+    p_category: sp.category || null, p_q: sp.q?.trim() || null, p_brand: sp.brand || null,
+    p_color: sp.color || null, p_length: sp.length || null, p_size: sp.size || null,
+    p_min: num(sp.min), p_max: num(sp.max), p_in_stock: sp.stock === "in", p_offers: sp.offers === "1",
+    p_sort: sp.sort || null, p_offset: offset, p_limit: perPage,
+  });
+  if (error) throw new Error(`Shop search failed: ${error.message}`);
+  const result = data as RawFacets & { total: number; ids: string[] };
+  const rows = result.ids.length ? await listProducts({ ids: result.ids }) : [];
+  const byId = new Map(rows.map((p) => [p.id, p]));
+  return {
+    products: result.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p),
+    total: result.total,
+    facets: toFacets(result),
+  };
 }
 
 export type Review = { id: string; reviewer_name: string; rating: number; body: string; created_at: string };

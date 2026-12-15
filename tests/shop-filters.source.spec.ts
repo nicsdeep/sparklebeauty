@@ -1,38 +1,18 @@
 import { expect, test } from "@playwright/test";
-import type { Product, Stock, Variant } from "../lib/catalog";
-import { applyFilters, matchesSearch } from "../lib/shop-filters";
+import { toFacets } from "../lib/shop-filters";
 
-// Shop filtering and search, checked on the code (no browser, no database).
+// The Filter panel's options as the page shows them (matching runs in the database: shop_search()).
 
-const variant = (v: Partial<Variant>): Variant => ({
-  id: "v", sku: "SKU", barcode: null, name: null, color: null, shade: null, size: null, hair_length: null,
-  hair_texture: null, hair_type: null, hair_style: null, image: null, price: 0, compare_at: null, wholesale_price: null, ...v,
-});
-const product = (variants: Variant[], p: Partial<Product> = {}): Product => ({
-  id: "p", name: "Darling Braid", slug: "darling-braid", description: null, rating: 0, review_count: 0, is_featured: false,
-  is_active: true, created_at: "2026-12-01", image: null, images: [], benefits: [], how_to_use: null, ingredients: null,
-  category: { slug: "braids", name: "Braids", parentSlug: "hair" }, brand: "Darling", variants, ...p,
-});
-const stock = (ids: string[]): Record<string, Stock> =>
-  Object.fromEntries(ids.map((id) => [id, { available: 5, inStock: true, low: false }]));
-
-// A cheap option that is sold out, and a dear one in stock.
-const twoSizes = product([variant({ id: "small", size: "200 ml", price: 300 }), variant({ id: "large", size: "400 ml", price: 900 })]);
-
-test("filters must all be met by the same option", () => {
-  expect(applyFilters([twoSizes], { stock: "in", max: "500" }, stock(["large"]))).toEqual([]);
-  expect(applyFilters([twoSizes], { stock: "in", max: "1000" }, stock(["large"]))).toHaveLength(1);
-  expect(applyFilters([twoSizes], { max: "500" }, stock(["large"]))).toHaveLength(1);
-  const offerOnSmall = product([variant({ id: "small", price: 300, compare_at: 400 }), variant({ id: "large", price: 900 })]);
-  expect(applyFilters([offerOnSmall], { offers: "1", stock: "in" }, stock(["large"]))).toEqual([]);
-  expect(applyFilters([offerOnSmall], { offers: "1", stock: "in" }, stock(["small"]))).toHaveLength(1);
-});
-
-test("search finds words in any option's details", () => {
-  const braid = product([variant({ sku: "DAR-1", color: "1B", hair_length: "24 inch", hair_texture: "Kinky" })]);
-  expect(matchesSearch(braid, "darling 1b")).toBe(true);
-  expect(matchesSearch(braid, "24 inch")).toBe(true);
-  expect(matchesSearch(braid, "kinky braids")).toBe(true);
-  expect(matchesSearch(braid, "dar-1")).toBe(true);
-  expect(matchesSearch(braid, "darling 30")).toBe(false);
+test("filter options are in natural order, and lengths aren't offered as sizes", () => {
+  const f = toFacets({
+    brands: [{ value: "Lush", count: 2 }, { value: "Angels", count: 5 }],
+    colors: ["27", "1B", "2", "10"], lengths: ['24"', '8"', '16"'], sizes: ["400 ml", '22"', "50 ml"],
+    price_min: 150, price_max: 2500,
+  });
+  expect(f.brands.map((b) => b.value)).toEqual(["Angels", "Lush"]);
+  expect(f.colors).toEqual(["1B", "2", "10", "27"]);
+  expect(f.lengths).toEqual(['8"', '16"', '24"']);
+  expect(f.sizes).toEqual(["50 ml", "400 ml"]);
+  expect(f.priceRange).toEqual([150, 2500]);
+  expect(toFacets({ brands: [], colors: [], lengths: [], sizes: [], price_min: null, price_max: null }).priceRange).toEqual([0, 0]);
 });

@@ -6,10 +6,9 @@ import { CARDS_PER_PAGE, ProductGrid } from "@/components/shop/product-card";
 import { ActiveFilters, FilterButton, FilterPanel, MoreCategories, SortMenu, type ShopCategory } from "@/components/shop/shop-controls";
 import { Pagination } from "@/components/admin/list-controls";
 import { EmptyState, cx } from "@/components/ui";
-import { getCategories, getStock, getWishlistIds, listProducts } from "@/lib/catalog";
-import { applyFilters, facets as facetsOf, type ShopQuery } from "@/lib/shop-filters";
+import { getCategories, getStock, getWishlistIds, searchShop } from "@/lib/catalog";
+import type { ShopQuery } from "@/lib/shop-filters";
 import { pageParams } from "@/lib/pagination";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Shop" };
 
@@ -41,27 +40,16 @@ const QUICK = 4;
  */
 export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopQuery> }) {
   const sp = await searchParams;
-  const [categories, allProducts, wishlist] = await Promise.all([
-    getCategories(),
-    listProducts({ category: sp.category, q: sp.q, sort: sp.sort }),
-    getWishlistIds(),
-  ]);
-  let base = allProducts;
-  if (sp.sort === "bestselling") {
-    const supabase = await createClient();
-    const { data } = await supabase.rpc("popular_product_ids", { p_limit: 48 });
-    const rank = new Map(((data ?? []) as string[]).map((id, index) => [id, index]));
-    base = allProducts.filter((product) => rank.has(product.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
-  }
-  const stock = await getStock(base.flatMap((p) => p.variants.map((v) => v.id)));
-  // Products with their own photo come first (a stable sort keeps each sort's order within both
-  // groups), so "View all" from a home section opens with the same products the section showed.
-  const filtered = applyFilters(base, sp, stock);
-  const products = sp.sort?.startsWith("price-") ? filtered : [...filtered].sort((a, b) => Number(!a.image) - Number(!b.image));
-  const facets = facetsOf(base, sp, stock);
   const { page } = pageParams({ page: sp.page });
   const size = CARDS_PER_PAGE;
-  const shown = products.slice((page - 1) * size, page * size);
+  // The database filters, sorts and pages (best sellers first for ?sort=bestselling; products with
+  // their own photo first except in price sorts), so the page reads only the products it shows.
+  const [categories, { products: shown, total, facets }, wishlist] = await Promise.all([
+    getCategories(),
+    searchShop(sp, (page - 1) * size, size),
+    getWishlistIds(),
+  ]);
+  const stock = await getStock(shown.flatMap((p) => p.variants.map((v) => v.id)));
 
   const tree: ShopCategory[] = categories.filter((c) => !c.parent_id)
     .map((c) => ({ slug: c.slug, name: TILE[c.slug]?.label ?? c.name, children: categories.filter((ch) => ch.parent_id === c.id).map((ch) => ({ slug: ch.slug, name: ch.name })) }));
@@ -76,7 +64,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   return (
     <div className="-mt-2 md:mt-0">
       <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl">{title}</h1>
-      <p className="mt-0.5 text-ink-muted">{products.length} product{products.length === 1 ? "" : "s"}</p>
+      <p className="mt-0.5 text-ink-muted">{total} product{total === 1 ? "" : "s"}</p>
 
       <SearchSuggest scope="shop" live id="search" placeholder="Search products, brands, categories..." defaultValue={sp.q ?? ""}
         className="mt-3 max-w-2xl" inputClassName="h-12 rounded-full border border-line bg-white text-[16px] shadow-[0_1px_6px_-2px_rgba(31,26,29,0.08)] focus:border-brand-500 [&::-webkit-search-cancel-button]:hidden" />
@@ -108,9 +96,9 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         </aside>
         <div id="products" className="min-w-0 scroll-mt-36">
           <div className="flex items-center gap-3">
-            <FilterButton categories={tree} facets={facets} total={products.length} />
+            <FilterButton categories={tree} facets={facets} total={total} />
             <span className="hidden h-6 w-px bg-line sm:block lg:hidden" aria-hidden />
-            <p className="hidden text-sm text-ink-muted lg:block">{products.length} product{products.length === 1 ? "" : "s"}</p>
+            <p className="hidden text-sm text-ink-muted lg:block">{total} product{total === 1 ? "" : "s"}</p>
             <div className="ml-auto min-w-0"><SortMenu /></div>
           </div>
           <div className="mt-2.5 empty:hidden"><ActiveFilters categoryNames={categoryNames} /></div>
@@ -124,7 +112,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               </EmptyState>
             )}
           </div>
-          {products.length > size && <div className="mt-6"><Pagination page={page} size={size} total={products.length} noun="products" anchor="products" /></div>}
+          {total > size && <div className="mt-6"><Pagination page={page} size={size} total={total} noun="products" anchor="products" /></div>}
         </div>
       </div>
     </div>
