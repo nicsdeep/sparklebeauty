@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-15: Claude: Shop filter smoke test reads only visible text
+
+- PR: this PR, branch `claude/pager-test-visible`.
+- Why: after #128 deployed, the new test "shop filters run in the database…" found "Showing 1–9 of 112 products" twice (a hidden streamed copy) and failed in strict mode. The site was fine; every other live test passed.
+- Changed: `tests/site.spec.ts` reads only the visible count and pager text. Passes 3 of 3 against production.
+
 ## 2026-12-15: Claude: Speed: the Shop and Admin Products filter and page in the database
 
 - PR: this PR, branch `claude/shop-search-in-db`. Migrations `20261215090000_shop_search.sql`, `20261215091000_admin_stock_alert_counts.sql` and `20261215092000_admin_product_search.sql`, applied right after merge.
