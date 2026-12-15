@@ -1,12 +1,23 @@
 import Link from "next/link";
 import { Card, PageHeader } from "@/components/ui";
-import { getCategories, listProducts } from "@/lib/catalog";
+import { getCategories } from "@/lib/catalog";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Categories" };
 
 export default async function CategoriesPage() {
-  const [categories, products] = await Promise.all([getCategories(), listProducts()]);
-  const count = (slug: string) => products.filter((p) => p.category.slug === slug || p.category.parentSlug === slug).length;
+  const supabase = await createClient();
+  // Only each shop product's category (a product counts when it has an option for sale).
+  const [categories, { data: rows }] = await Promise.all([
+    getCategories(),
+    fetchAll((from, to) => supabase.from("products").select("category_id, product_variants!inner(id)")
+      .eq("is_active", true).eq("product_variants.is_active", true).limit(1, { foreignTable: "product_variants" }).order("id").range(from, to)),
+  ]);
+  const perCategory = new Map<string, number>();
+  for (const r of rows ?? []) perCategory.set(r.category_id, (perCategory.get(r.category_id) ?? 0) + 1);
+  const count = (slug: string) => categories.filter((c) => c.slug === slug || categories.find((p) => p.id === c.parent_id)?.slug === slug)
+    .reduce((n, c) => n + (perCategory.get(c.id) ?? 0), 0);
   const top = categories.filter((c) => !c.parent_id);
 
   return (

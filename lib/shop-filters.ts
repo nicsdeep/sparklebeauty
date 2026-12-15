@@ -1,7 +1,7 @@
-// Shop filters: which products match the URL filters, and which filter values to offer.
-// Values come from the products themselves (UX doctrine §24) and depend on each other (§25):
-// each facet offers only values that exist among products matching the *other* active filters.
-import type { Product, Stock, Variant } from "@/lib/catalog";
+// Shop filters: the URL parameters and the filter options. Matching, sorting and paging run in the
+// database (shop_search(), via searchShop() in lib/catalog.ts). Filter values come from the products
+// themselves (UX doctrine §24) and depend on each other (§25): each filter offers only values that
+// exist among products matching the *other* active filters.
 
 /** URL parameters of the shop page. */
 export type ShopQuery = {
@@ -21,59 +21,23 @@ export type Facets = {
   priceRange: [number, number];
 };
 
-const variantValue = { color: (v: Variant) => v.color ?? v.shade, length: (v: Variant) => v.hair_length, size: (v: Variant) => v.size };
-type VariantKey = keyof typeof variantValue;
-
-/**
- * Does the product match every word of a search? Words can be in its name, brand or category, or
- * in any option's SKU, barcode, name, colour, shade, size or hair length, texture, type or style
- * (e.g. "1B", "24 inch").
- */
-export function matchesSearch(p: Product, q: string) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const text = [p.name, p.brand, p.category.name, ...p.variants.flatMap((v) =>
-    [v.sku, v.barcode, v.name, v.color, v.shade, v.size, v.hair_length, v.hair_texture, v.hair_type, v.hair_style])]
-    .filter(Boolean).join(" ").toLowerCase();
-  return words.every((w) => text.includes(w));
-}
-
-/** Variants of a product that match the colour/length/size filters (all variants when none is set). */
-function matchingVariants(p: Product, f: ShopQuery, skip?: VariantKey) {
-  return p.variants.filter((v) => (Object.keys(variantValue) as VariantKey[]).every((k) => k === skip || !f[k] || variantValue[k](v) === f[k]));
-}
-
-function matches(p: Product, f: ShopQuery, stock: Record<string, Stock>, skip?: FilterKey) {
-  if (skip !== "brand" && f.brand && p.brand !== f.brand) return false;
-  const vs = matchingVariants(p, f, skip === "color" || skip === "length" || skip === "size" ? skip : undefined);
-  // One option has to pass every filter: "in stock" and "under KES 500" mean one option that is both.
-  return vs.some((v) =>
-    (skip === "stock" || f.stock !== "in" || !!stock[v.id]?.inStock) &&
-    (skip === "min" || !f.min || v.price >= Number(f.min)) &&
-    (skip === "max" || !f.max || v.price <= Number(f.max)) &&
-    (skip === "offers" || f.offers !== "1" || !!v.compare_at));
-}
-
-/** Products matching every filter. (Search and category are applied by listProducts.) */
-export function applyFilters(products: Product[], f: ShopQuery, stock: Record<string, Stock>) {
-  return products.filter((p) => matches(p, f, stock));
-}
+/** Filter options as shop_search() returns them (sql: supabase/migrations/20261215090000_shop_search.sql). */
+export type RawFacets = {
+  brands: { value: string; count: number }[]; colors: string[]; lengths: string[]; sizes: string[];
+  price_min: number | null; price_max: number | null;
+};
 
 const sortNatural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 
-export function facets(products: Product[], f: ShopQuery, stock: Record<string, Stock>): Facets {
-  const values = (key: VariantKey) =>
-    [...new Set(products.filter((p) => matches(p, f, stock, key)).flatMap((p) => matchingVariants(p, f, key).map(variantValue[key])))]
-      .filter((x): x is string => !!x).sort(sortNatural);
-  const brandCounts = new Map<string, number>();
-  for (const p of products) if (p.brand && matches(p, f, stock, "brand")) brandCounts.set(p.brand, (brandCounts.get(p.brand) ?? 0) + 1);
-  const prices = products.flatMap((p) => p.variants.map((v) => v.price));
+/** The Filter panel's options, in natural order ("2" before "10"). */
+export function toFacets(raw: RawFacets): Facets {
   return {
-    brands: [...brandCounts].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value)),
-    colors: values("color"),
-    lengths: values("length"),
+    brands: [...raw.brands].sort((a, b) => a.value.localeCompare(b.value)),
+    colors: [...raw.colors].sort(sortNatural),
+    lengths: [...raw.lengths].sort(sortNatural),
     // Sizes that are really lengths (22") belong to the Length filter.
-    sizes: values("size").filter((s) => !/^\d+"$/.test(s)),
-    priceRange: prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0],
+    sizes: raw.sizes.filter((s) => !/^\d+"$/.test(s)).sort(sortNatural),
+    priceRange: [Number(raw.price_min ?? 0), Number(raw.price_max ?? 0)],
   };
 }
 

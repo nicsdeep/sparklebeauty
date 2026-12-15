@@ -110,3 +110,16 @@ test("search finds an option's colour, and quick add shows the chosen size's pho
   await sheet.getByRole("button", { name: /^200 ml/ }).click();
   await expect(photo).not.toHaveAttribute("src", large!);
 });
+
+test("shop filters run in the database: a price filter holds on every card, and the count matches the pages", async ({ page }) => {
+  await page.goto("/shop?category=braids&max=300");
+  const cards = page.locator("article:visible");
+  await expect(cards.first()).toBeVisible();
+  const total = Number((await page.getByText(/^\d+ products?$/).first().textContent())!.split(" ")[0]);
+  expect(total).toBeGreaterThan(9);
+  for (const text of await cards.allTextContents()) {
+    const price = Number(text.match(/KES\s*([\d,]+)/)![1].replace(/,/g, ""));
+    expect(price).toBeLessThanOrEqual(300);
+  }
+  await expect(page.getByText(new RegExp(`^Showing 1\\D9 of ${total} products$`))).toBeVisible();
+});

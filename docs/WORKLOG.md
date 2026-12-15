@@ -1,5 +1,19 @@
 # Sparkle work log
 
+## 2026-12-15: Claude: Speed: the Shop and Admin Products filter and page in the database
+
+- PR: this PR, branch `claude/shop-search-in-db`. Migrations `20261215090000_shop_search.sql`, `20261215091000_admin_stock_alert_counts.sql` and `20261215092000_admin_product_search.sql`, applied right after merge.
+- Why: Nicholas: "start the speed work". Every Shop page read all 1,640 products with options, prices and stock to show 9. Every admin page, and every background prefetch of one, read all 3,595 stock rows for the bell. Admin Products read the whole catalogue to show 20 rows, each product page read its whole category for "related products", and Inventory drew all 3,595 rows.
+- Changed:
+  - `shop_search()` does the Shop's filters, sort, paging and filter options; `searchShop()` in `lib/catalog.ts` reads only the products shown. The rules are unchanged; before merging, 17 Shop URLs (filters, search, every sort, pages) gave the same totals and the same products in the same order as production.
+  - `lib/shop-filters.ts` keeps the URL types and `toFacets()`; the in-app matching (`applyFilters`, `facets`, `matchesSearch`) is deleted. `listProducts()` no longer searches; admin search and related products use `searchShop()`.
+  - `admin_stock_alert_counts()` gives the bell's two counts (`app/admin/layout.tsx`).
+  - `admin_product_search()` does Admin → Products' search, filters, sorts, paging and summary cards (`app/admin/products/list-data.ts`); the CSV export uses the same function for all rows. `listProducts({ ids })` splits long id lists into requests of 150.
+  - Categories counts products from a slim query; Inventory shows one page of rows (UX doctrine §8).
+  - Tests: `tests/shop-filters.source.spec.ts` now tests `toFacets()`; `tests/site.spec.ts` checks a price filter holds on every card and the count matches the pager.
+- Decision recorded: real M-Pesa, a card provider, the stock count and KRA eTIMS wait until Nicholas says the domain is ready.
+- Docs: PROJECT_STATE migrations, functions, known issues (shop filtering item removed; photo notes updated for the drawn tiles).
+
 ## 2026-12-15: Claude: Breadcrumb smoke test reads only the shown breadcrumb
 
 - PR: this PR, branch `claude/breadcrumb-test-visible`.

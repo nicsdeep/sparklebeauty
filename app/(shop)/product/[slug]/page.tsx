@@ -10,7 +10,7 @@ import { ProductTabs, type ProductTab } from "@/components/shop/product-tabs";
 import { ReviewForm } from "@/components/shop/review-form";
 import { ShareButton } from "@/components/shop/share-button";
 import { ViewAll } from "@/components/shop/view-all";
-import { getProduct, getReviews, getStock, getWishlistIds, listProducts, reviewEligibility, soldLabel, type Review } from "@/lib/catalog";
+import { getProduct, getReviews, getStock, getWishlistIds, reviewEligibility, searchShop, soldLabel, type Review } from "@/lib/catalog";
 import { getUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
@@ -44,13 +44,13 @@ export default async function ProductPage({ params }: Params) {
     getWishlistIds(),
     getReviews(product.id),
     reviewEligibility(product.id, user?.id ?? null),
-    listProducts({ category: product.category.slug }),
+    searchShop({ category: product.category.slug }, 0, CARDS_PER_PAGE + 1).then((r) => r.products),
     soldLabel(product.id),
   ]);
   // Same category first, topped up from the parent department (e.g. other hair) if needed.
   let related = sameCategory.filter((p) => p.id !== product.id);
   if (related.length < CARDS_PER_PAGE && product.category.parentSlug) {
-    const more = await listProducts({ category: product.category.parentSlug });
+    const { products: more } = await searchShop({ category: product.category.parentSlug }, 0, 2 * CARDS_PER_PAGE + 1);
     related = [...related, ...more.filter((p) => p.id !== product.id && !related.some((r) => r.id === p.id))];
   }
   related = related.slice(0, CARDS_PER_PAGE);

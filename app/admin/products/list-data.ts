@@ -1,41 +1,29 @@
 import { getStock, listProducts, productStock, type Product, type Stock } from "@/lib/catalog";
+import { createClient } from "@/lib/supabase/server";
 
-// The admin product list and its CSV export read the same filtered, sorted rows.
+// The admin product list and its CSV export read the same filtered, sorted rows. The database
+// (admin_product_search()) filters, sorts, pages and counts the summary cards; only the products
+// shown are read.
 
 export type ProductListParams = { q?: string; category?: string; brand?: string; stock?: string; show?: string; sort?: string };
 
-export async function loadProductList(sp: ProductListParams) {
-  const all = await listProducts({ includeHidden: true });
-  const stock = await getStock(all.flatMap((p) => p.variants.map((v) => v.id)));
-  const withStock = all.map((p) => ({ p, s: productStock(p, stock), state: stockState(productStock(p, stock)) }));
+type Totals = { products: number; addedLast30: number; low: number; out: number; featured: number; hidden: number };
 
-  // Totals for the summary cards, across every product (not the current filter).
-  const since = Date.now() - 30 * 86400000;
-  const totals = {
-    products: all.length,
-    addedLast30: all.filter((p) => new Date(p.created_at).getTime() >= since).length,
-    low: withStock.filter((r) => r.state === "low").length,
-    out: withStock.filter((r) => r.state === "out").length,
-    featured: all.filter((p) => p.is_featured).length,
-    hidden: all.filter((p) => !p.is_active).length,
-  };
-
-  const words = (sp.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  let rows = withStock.filter(({ p, state }) =>
-    (!sp.category || p.category.slug === sp.category || p.category.parentSlug === sp.category)
-    && (!sp.brand || p.brand === sp.brand)
-    && (!sp.stock || state === sp.stock)
-    && (!sp.show || (sp.show === "featured" ? p.is_featured : sp.show === "hidden" ? !p.is_active : p.is_active))
-    && words.every((w) => `${p.name} ${p.brand ?? ""} ${p.category.name} ${p.variants.map((v) => `${v.sku} ${v.name ?? ""}`).join(" ")}`.toLowerCase().includes(w)));
-
-  const min = (p: Product) => Math.min(...p.variants.map((v) => v.price));
-  if (sp.sort === "name") rows = rows.sort((a, b) => a.p.name.localeCompare(b.p.name));
-  if (sp.sort === "price-asc") rows = rows.sort((a, b) => min(a.p) - min(b.p));
-  if (sp.sort === "price-desc") rows = rows.sort((a, b) => min(b.p) - min(a.p));
-  if (sp.sort === "stock") rows = rows.sort((a, b) => a.s.available - b.s.available);
-  if (sp.sort === "newest") rows = rows.sort((a, b) => b.p.created_at.localeCompare(a.p.created_at));
-  const brands = [...new Set(all.map((p) => p.brand).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b));
-  return { rows, totals, stock, brands };
+/** `limit` products from `offset` (the CSV export asks for all of them). */
+export async function loadProductList(sp: ProductListParams, offset = 0, limit = 5000) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_product_search", {
+    p_q: sp.q?.trim() || null, p_category: sp.category || null, p_brand: sp.brand || null,
+    p_stock: sp.stock || null, p_show: sp.show || null, p_sort: sp.sort || null, p_offset: offset, p_limit: limit,
+  });
+  if (error) throw new Error(`Product list failed: ${error.message}`);
+  const result = data as { total: number; ids: string[]; totals: Totals; brands: string[] };
+  const products = result.ids.length ? await listProducts({ ids: result.ids, includeHidden: true }) : [];
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const shown = result.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p);
+  const stock = await getStock(shown.flatMap((p) => p.variants.map((v) => v.id)));
+  const rows = shown.map((p) => ({ p, s: productStock(p, stock), state: stockState(productStock(p, stock)) }));
+  return { rows, total: result.total, totals: result.totals, stock, brands: [...result.brands].sort((a, b) => a.localeCompare(b)) };
 }
 
 export function stockState(s: Stock) {
