@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { ShopBackLink } from "@/components/shop/shop-back-link";
 import type { Metadata } from "next";
-import { Bell, CalendarDays, Check, ChevronLeft, CreditCard, Download, Headphones, Heart, LayoutGrid, LogOut, MapPin, Printer, Settings, ShoppingBag, Star, Truck, X } from "lucide-react";
+import { Bell, CalendarDays, Check, CreditCard, Download, Headphones, Heart, LayoutGrid, LogOut, MapPin, Printer, Settings, ShoppingBag, Star, Truck, X } from "lucide-react";
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { CopyButton } from "@/components/copy-button";
 import { ProductImage } from "@/components/shop/product-image";
@@ -88,7 +89,7 @@ export default async function OrderPage({ params }: Params) {
       </aside>
 
       <div className="min-w-0">
-        <Link href="/account#orders" className="inline-flex items-center gap-2 text-[15px] font-medium text-ink hover:underline"><ChevronLeft className="size-4" aria-hidden />Back to Orders</Link>
+        <ShopBackLink fallback="/account#orders" label="Back to Orders" className="inline-flex items-center gap-2 text-[15px] font-medium text-ink hover:underline" />
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-[30px] font-extrabold tracking-tight sm:text-[36px]" style={{ color: NAVY }}>Order Details</h1>

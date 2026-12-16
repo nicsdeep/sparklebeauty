@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 // Storefront Back navigation: Back returns to the shop page the customer came from (browser
-// history, so filters and scroll come back). Someone who opened the page directly goes home.
+// history, so filters and scroll come back). Someone who opened the page directly goes to the
+// page's parent (home by default).
 
 const KEY = "sparkle-shop-trail";
 const read = (): string[] => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? "[]"); } catch { return []; } };
@@ -25,7 +26,11 @@ export function ShopTrail() {
   return null;
 }
 
-export function ShopBackLink() {
+/**
+ * Back to the page the customer came from in this tab; opened directly (an SMS or email link),
+ * it goes to `fallback` and says `label` ("Back to shop" by default).
+ */
+export function ShopBackLink({ fallback = "/", label = "Back to shop", className }: { fallback?: string; label?: string; className?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const [hasPrev, setHasPrev] = useState(false);
@@ -35,9 +40,9 @@ export function ShopBackLink() {
     setHasPrev(at >= 0);
   }, [pathname]);
   return (
-    <Link href="/" onClick={(e) => { if (hasPrev) { e.preventDefault(); router.back(); } }}
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
-      <ChevronLeft className="size-4" aria-hidden />{hasPrev ? "Back" : "Back to shop"}
+    <Link href={fallback} onClick={(e) => { if (hasPrev) { e.preventDefault(); router.back(); } }}
+      className={className ?? "inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"}>
+      <ChevronLeft className="size-4" aria-hidden />{hasPrev ? "Back" : label}
     </Link>
   );
 }
