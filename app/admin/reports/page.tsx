@@ -32,6 +32,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     p.qty += l.quantity; p.revenue += l.line_total;
     products.set(name, p);
   }
+  // Busy hours at the shop till (Nairobi time), to plan staffing.
+  const hours = new Map<number, number>();
+  for (const s of sales.filter((x) => x.channel === "pos")) {
+    const h = Number(new Date(s.created_at).toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Nairobi" }));
+    hours.set(h, (hours.get(h) ?? 0) + s.total);
+  }
 
   return (
     <div className="space-y-6">
@@ -57,6 +63,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <Card><CardHeader title="Retail vs wholesale" /><div className="p-5"><SplitBar parts={[{ label: "Retail", value: tally((s) => s.tier).find(([c]) => c === "retail")?.[1] ?? 0 }, { label: "Wholesale", value: tally((s) => s.tier).find(([c]) => c === "wholesale")?.[1] ?? 0 }]} /></div></Card>
         </div>
       </div>
+      <Card><CardHeader title="Shop sales by hour" subtitle="Till sales, Nairobi time" /><div className="p-5"><HBars rows={[...hours.entries()].sort((a, b) => a[0] - b[0]).map(([h, v]) => ({ label: `${String(h).padStart(2, "0")}:00`, value: v }))} /></div></Card>
       <Card>
         <CardHeader title="Top products" />
         <div className="overflow-x-auto">

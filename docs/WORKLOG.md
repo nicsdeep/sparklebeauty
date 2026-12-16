@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-16: Claude: Simpler admin menu (two duplicate pages removed)
+
+- PR: this PR, branch `claude/admin-menu-simplify`.
+- Why: Nicholas asked to simplify the admin workflows ("delete what isn't needed"). The menu had 15 flat links; two pages repeated others.
+- Changed: `components/admin/shell.tsx` groups the menu into Sell, Catalogue, Customers and Money. Deleted `app/admin/retail` (retail totals, online vs shop, recent orders: all on Reports, Dashboard and Orders) and `app/admin/categories` (read-only counts; Products has a category filter). "Shop sales by hour" moved to Reports. `next.config.ts` redirects the old URLs. The top-bar alert now says "N new orders waiting" (paid orders no longer need confirming, PR #132).
+- Tested: typecheck, lint, source tests. The admin smoke test now checks the menu has no Retail link and both old URLs redirect; run against production after deploy.
+
 ## 2026-12-15: Claude: Fewer clicks per order; delivered orders complete themselves
 
 - PR: this PR, branch `claude/order-flow-automation`. Migration `20261215120000_order_flow_automation.sql`, applied right after merge.
