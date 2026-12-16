@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-16: Claude: Next.js 15.5.31; production npm audit clean
+
+- PR: this PR, branch `claude/next-upgrade`.
+- Why: a known issue. `npm audit` reported advisories in Next.js's dependencies (postcss high, semver/minimatch moderate).
+- Changed: `next` and `eslint-config-next` 15.5.28 → 15.5.31, `npm audit fix` (no forced upgrades), and an `overrides` entry pinning `postcss` to ^8.5.32 (Next 15 bundles 8.4.31; the fix is only in Next 16). Fixed the one lint warning (`components/shop/product-gallery.tsx`: `photos` in `useMemo`). Known issue removed; the override is recorded under Stack.
+- Tested: `npm audit --omit=dev` 0 vulnerabilities; typecheck, lint (0 warnings), source tests; Vercel preview build; site smoke tests after deploy.
+
 ## 2026-12-16: Claude: Checkout county from a list; Nairobi fee by county
 
 - PR: this PR, branch `claude/checkout-county-list`. Migration `20261216090000_delivery_fee_by_county.sql`, applied right after merge.

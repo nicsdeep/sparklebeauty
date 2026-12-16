@@ -122,6 +122,7 @@ No chart library: charts are simple components in `components/admin/charts.tsx`.
 - `npm run typecheck`: TypeScript.
 - `npm run lint`: ESLint 9 with the Next.js rules (`eslint-config-next`, core web vitals and TypeScript), in `eslint.config.mjs`. `next build` also runs it, so a lint error fails the Vercel build. Dev dependencies `eslint`, `eslint-config-next` and `@eslint/eslintrc` were added for this (2026-11-03).
 - Tests (Playwright, `playwright.config.ts`, `tests/`; added 2026-12-14). The dev dependency `@playwright/test` is pinned to 1.63.0 to match the browser installed in agent sessions.
+- `package.json` `overrides` pins `postcss` to ^8.5.32 (2026-12-16): Next.js 15 bundles postcss 8.4.31, which has a high-rated advisory fixed only in Next 16. postcss runs only at build time and 8.5 is the same major. Remove the override when moving to Next 16. `npm audit --omit=dev` reports 0.
   - `npm run test:source` (`tests/source.spec.ts`): rules from `ALL_SYSTEMS.md` checked on the code: no hex colours in components, chevrons rather than arrows for navigation, Sparkles only for AI, and the product-kind guesses for photo-less products. `tests/shop-filters.source.spec.ts` checks the shop filters (one option must pass every filter) and search by option details. No browser needed.
   - `npm run test:site` (`tests/site.spec.ts`): read-only smoke tests against `BASE_URL` (default production):
     - no sideways scrolling at 320, 390, 768 and 1280 px;
@@ -420,7 +421,6 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
   - compliance: designer-named refills, skin-lightening products, supplements, and 5 likely prescription steroid creams.
 
   Staff also need to review the 153 Blocker rows (duplicate old SKUs, below-cost prices, duplicates, no category, non-products) and the uncertain groupings. Stock comes from a count at go-live, and images are a later step.
-- **`npm audit` (production): 2 advisories inside Next.js's own dependencies.** They are a `postcss` copy bundled with `next`, rated high, and `minimatch`, rated moderate. npm's only fix is a forced major upgrade, so they are left for a planned Next.js upgrade. The other dev-only advisories come from ESLint tooling and don't ship to the site.
 - **`brands.featured_rank` is unused** since the Shop page's brand row was removed (2026-12-02). Drop it in a migration, or use it again if a featured-brands spot comes back.
 - **Policy pages need Sparkle to confirm some terms.** An amber "to be confirmed by Sparkle" tag (`ToConfirm` in `components/shop/policy-page.tsx`) marks each unconfirmed clause on `/delivery`, `/shipping-policy`, `/returns`, `/terms`, `/privacy` and `/faqs`:
   - delivery times and failed deliveries;
