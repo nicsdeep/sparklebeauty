@@ -97,6 +97,19 @@ test("demo admin can sign in and reach the dashboard", async ({ page }) => {
   await expect(page.getByRole("navigation").getByRole("link", { name: "Suggestions" })).toBeVisible();
 });
 
+test("admin orders, invoices and customers lists are paged", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  for (const [path, noun] of [["/admin/orders", "orders"], ["/admin/invoices", "documents"], ["/admin/customers", "customers"]]) {
+    await page.goto(`${path}?size=10`);
+    const pager = page.getByText(new RegExp(`^Showing 1–\\d+ of \\d+ ${noun}$`)).filter({ visible: true });
+    await expect(pager).toBeVisible();
+    const [, shown, total] = (await pager.innerText()).match(/1–(\d+) of (\d+)/)!.map(Number);
+    expect(shown).toBe(Math.min(10, total));
+  }
+});
+
 test("search finds an option's colour, and quick add shows the chosen size's photo", async ({ page }) => {
   await page.goto("/shop?q=" + encodeURIComponent("angels 4x afro twist 1/900"));
   await expect(page.locator("article:visible").first()).toBeVisible();
