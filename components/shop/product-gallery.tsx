@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { cx } from "@/components/ui";
 import { sized } from "@/lib/images";
@@ -16,7 +16,7 @@ import { useSelectedVariant } from "@/components/shop/selected-variant";
  */
 export function ProductGallery({ images, category, name, variantImages = {} }:
   { images: string[]; category: string; name: string; variantImages?: Record<string, string> }) {
-  const photos = [...new Set([...images, ...Object.values(variantImages)])];
+  const photos = useMemo(() => [...new Set([...images, ...Object.values(variantImages)])], [images, variantImages]);
   const { variantId } = useSelectedVariant();
   const chosen = variantImages[variantId];
   const [index, setIndex] = useState(() => Math.max(0, chosen ? photos.indexOf(chosen) : 0));
