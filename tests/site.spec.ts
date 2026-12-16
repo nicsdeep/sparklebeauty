@@ -94,7 +94,15 @@ test("demo admin can sign in and reach the dashboard", async ({ page }) => {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin/);
-  await expect(page.getByRole("navigation").getByRole("link", { name: "Suggestions" })).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "Admin" }).filter({ visible: true }).first();
+  await expect(menu.getByRole("link", { name: "Suggestions" })).toBeVisible();
+  // Retail and Categories were removed (they repeated Reports and Products); old links still land.
+  await expect(menu.getByRole("link", { name: "Retail" })).toHaveCount(0);
+  await page.goto("/admin/retail");
+  await expect(page).toHaveURL(/\/admin\/reports/);
+  await expect(page.getByText("Shop sales by hour").filter({ visible: true })).toBeVisible();
+  await page.goto("/admin/categories");
+  await expect(page).toHaveURL(/\/admin\/products/);
 });
 
 test("admin orders, invoices and customers lists are paged", async ({ page }) => {

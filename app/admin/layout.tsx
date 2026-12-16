@@ -22,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // The bell lists what needs someone's attention now; each line links to the list that resolves it.
   const alerts: AdminAlert[] = [
-    ...(newOrders ? [{ text: `${plural(newOrders, "new order", "new orders")} to confirm`, href: "/admin/orders?tab=new", tone: "brand" as const }] : []),
+    ...(newOrders ? [{ text: `${plural(newOrders, "new order", "new orders")} waiting`, href: "/admin/orders?tab=new", tone: "brand" as const }] : []),
     ...(out ? [{ text: `${plural(out, "item is", "items are")} out of stock`, href: "/admin/inventory?filter=low", tone: "rose" as const }] : []),
     ...(low ? [{ text: `${plural(low, "item is", "items are")} running low`, href: "/admin/inventory?filter=low", tone: "amber" as const }] : []),
   ];

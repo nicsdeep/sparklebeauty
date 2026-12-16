@@ -5,8 +5,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, FolderTree, Gift, Headset, LayoutDashboard, LogOut, Menu, Package,
-  Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Tags, Users, X,
+  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Gift, Headset, LayoutDashboard, LogOut, Menu, Package,
+  Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
 import { NavTrail } from "@/components/admin/back-link";
@@ -16,22 +16,29 @@ import { cx } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
 import { ActionForm } from "@/components/action-form";
 
-const LINKS = [
-  { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
-  { href: "/admin/orders", label: "Orders", Icon: ShoppingCart },
-  { href: "/admin/pos", label: "POS", Icon: Store },
-  { href: "/admin/invoices", label: "Invoices", Icon: ReceiptText },
-  { href: "/admin/products", label: "Products", Icon: Package },
-  { href: "/admin/categories", label: "Categories", Icon: FolderTree },
-  { href: "/admin/inventory", label: "Inventory", Icon: Boxes },
-  { href: "/admin/customers", label: "Customers", Icon: Users },
-  { href: "/admin/retail", label: "Retail", Icon: Tags },
-  { href: "/admin/wholesale", label: "Wholesale", Icon: Briefcase },
-  { href: "/admin/promotions", label: "Promotions", Icon: Percent },
-  { href: "/admin/loyalty", label: "Loyalty", Icon: Gift },
-  { href: "/admin/reports", label: "Reports", Icon: BarChart3 },
-  { href: "/admin/insights", label: "Suggestions", Icon: Lightbulb },
-  { href: "/admin/settings", label: "Settings", Icon: Settings },
+// Grouped by the job staff are doing, so the menu reads as a few short lists.
+const SECTIONS: { title?: string; links: { href: string; label: string; Icon: typeof Package }[] }[] = [
+  { links: [{ href: "/admin", label: "Dashboard", Icon: LayoutDashboard }] },
+  { title: "Sell", links: [
+    { href: "/admin/orders", label: "Orders", Icon: ShoppingCart },
+    { href: "/admin/pos", label: "POS", Icon: Store },
+  ] },
+  { title: "Catalogue", links: [
+    { href: "/admin/products", label: "Products", Icon: Package },
+    { href: "/admin/inventory", label: "Inventory", Icon: Boxes },
+  ] },
+  { title: "Customers", links: [
+    { href: "/admin/customers", label: "Customers", Icon: Users },
+    { href: "/admin/wholesale", label: "Wholesale", Icon: Briefcase },
+    { href: "/admin/loyalty", label: "Loyalty", Icon: Gift },
+    { href: "/admin/promotions", label: "Promotions", Icon: Percent },
+  ] },
+  { title: "Money", links: [
+    { href: "/admin/reports", label: "Reports", Icon: BarChart3 },
+    { href: "/admin/invoices", label: "Invoices", Icon: ReceiptText },
+    { href: "/admin/insights", label: "Suggestions", Icon: Lightbulb },
+  ] },
+  { links: [{ href: "/admin/settings", label: "Settings", Icon: Settings }] },
 ];
 
 export type AdminAlert = { text: string; href: string; tone: "brand" | "amber" | "rose" };
@@ -89,23 +96,28 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   const badge = (href: string) => (href === "/admin/orders" && newOrders > 0 ? { n: newOrders, tone: "brand" } : href === "/admin/inventory" && lowStock > 0 ? { n: lowStock, tone: "amber" } : null);
 
   const nav = (mini: boolean) => (
-    <nav className="space-y-1" aria-label="Admin">
-      {LINKS.map(({ href, label, Icon }) => {
-        const on = active(href);
-        const b = badge(href);
-        return (
-          <Link key={href} href={href} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
-            className={cx("relative flex items-center gap-3.5 rounded-xl py-3 text-[15px] font-medium transition-colors", mini ? "justify-center px-0" : "px-4",
-              on ? "bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgba(208,35,122,0.6)]" : "text-ink hover:bg-brand-50")}>
-            <Icon className="size-5 shrink-0" strokeWidth={1.8} />
-            {!mini && <span className="flex-1">{label}</span>}
-            {b && (mini
-              ? <span className={cx("absolute right-2 top-2 size-2.5 rounded-full", b.tone === "brand" ? "bg-brand-600" : "bg-amber-fg")} aria-label={`${b.n} need attention`} />
-              : <span className={cx("grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-xs font-bold",
-                  b.tone === "brand" ? (on ? "bg-white text-brand-700" : "bg-brand-600 text-white") : "bg-amber-bg text-amber-fg")}>{b.n}</span>)}
-          </Link>
-        );
-      })}
+    <nav aria-label="Admin">
+      {SECTIONS.map(({ title, links }, si) => (
+        <div key={si} className={cx("space-y-1", si > 0 && (mini || !title ? "mt-2 border-t border-line pt-2" : "mt-4"))}>
+          {title && !mini && <p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</p>}
+          {links.map(({ href, label, Icon }) => {
+            const on = active(href);
+            const b = badge(href);
+            return (
+              <Link key={href} href={href} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
+                className={cx("relative flex items-center gap-3.5 rounded-xl py-3 text-[15px] font-medium transition-colors", mini ? "justify-center px-0" : "px-4",
+                  on ? "bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgba(208,35,122,0.6)]" : "text-ink hover:bg-brand-50")}>
+                <Icon className="size-5 shrink-0" strokeWidth={1.8} />
+                {!mini && <span className="flex-1">{label}</span>}
+                {b && (mini
+                  ? <span className={cx("absolute right-2 top-2 size-2.5 rounded-full", b.tone === "brand" ? "bg-brand-600" : "bg-amber-fg")} aria-label={`${b.n} need attention`} />
+                  : <span className={cx("grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-xs font-bold",
+                      b.tone === "brand" ? (on ? "bg-white text-brand-700" : "bg-brand-600 text-white") : "bg-amber-bg text-amber-fg")}>{b.n}</span>)}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 
