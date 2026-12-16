@@ -118,6 +118,23 @@ test("admin orders, invoices and customers lists are paged", async ({ page }) =>
   }
 });
 
+test("POS customer picker works from the keyboard", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/pos");
+  const picker = page.getByRole("button", { name: /Walk-in Customer/ }).filter({ visible: true }).first();
+  await picker.click();
+  const find = page.getByRole("combobox", { name: "Find customer" });
+  await find.fill("Grace");
+  // Typing highlights the first match; up goes to Walk-in, down comes back; Enter picks it.
+  await find.press("ArrowUp");
+  await find.press("ArrowDown");
+  await find.press("Enter");
+  await expect(page.getByRole("combobox", { name: "Find customer" })).toHaveCount(0);
+  await expect(page.getByText("Grace Achieng").filter({ visible: true }).first()).toBeVisible();
+});
+
 test("search finds an option's colour, and quick add shows the chosen size's photo", async ({ page }) => {
   await page.goto("/shop?q=" + encodeURIComponent("angels 4x afro twist 1/900"));
   await expect(page.locator("article:visible").first()).toBeVisible();

@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-16: Claude: POS customer picker works from the keyboard
+
+- PR: this PR, branch `claude/pos-customer-keys`.
+- Why: UX doctrine §22/§35 gap: the picker searched as you typed but needed the mouse to choose.
+- Changed: `app/admin/pos/terminal.tsx`: arrow keys move the highlight (Walk-in first, then matches), Enter picks, Escape closes; typing highlights the first match. Combobox/listbox roles for screen readers. Known issue updated.
+- Tested: typecheck, lint, source tests. New smoke test "POS customer picker works from the keyboard" (selects a customer in the till; nothing is saved), run against production after deploy.
+
 ## 2026-12-16: Claude: Next.js 15.5.31; production npm audit clean
 
 - PR: this PR, branch `claude/next-upgrade`.
