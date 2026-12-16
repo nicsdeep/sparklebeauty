@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-16: Claude: Checkout county from a list; Nairobi fee by county
+
+- PR: this PR, branch `claude/checkout-county-list`. Migration `20261216090000_delivery_fee_by_county.sql`, applied right after merge.
+- Why: county and town were free text, and `delivery_fee()` charged the Nairobi fee only when the town was typed exactly "Nairobi": "Westlands" or "Nairobi CBD" paid the rest-of-Kenya fee. Saved addresses already held towns as counties ("Eldoret", "Thika"). UX doctrine §22 gap.
+- Changed: new `lib/kenya.ts` (47 counties, with big towns as search hints). Checkout's County is the shared `Combobox`, required for delivery; a saved address whose county isn't one of the 47 asks the customer to choose. `delivery_fee()` and its mirror `deliveryFee()` (`lib/format.ts`) use the county too. PROJECT_STATE: the "wholesale prices are public" known issue is rewritten: they are the 10+ price already shown to every visitor, so nothing was changed.
+- Tested: `delivery_fee()` on the live database in a rolled-back transaction (Westlands/Nairobi 300, Mombasa 500, town "Nairobi" 300, pickup 0). Typecheck, lint, source tests. The checkout smoke test now types "Eldoret" in County and expects Uasin Gishu (before choosing pickup, as before).
+
 ## 2026-12-16: Claude: Admin Orders, Invoices and Customers are paged
 
 - PR: this PR, branch `claude/admin-list-paging`.
