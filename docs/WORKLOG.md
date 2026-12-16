@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-16: Claude: Shop order pages go Back the way the customer came
+
+- PR: this PR, branch `claude/shop-back-links`.
+- Why: UX doctrine §4 gap. The order page's "Back to Orders" always went to My Account, even when the customer came from checkout or the Track Order page; Track Order's "Back" always went to the order page.
+- Changed: `ShopBackLink` (`components/shop/shop-back-link.tsx`) takes an optional `fallback`, `label` and `className`; the order page and Track Order page use it. Opened from an SMS or email link (no history in the tab), they still go to My Account → Orders and to the order. Known issue updated.
+- Tested: typecheck, lint, source tests; site smoke tests after deploy.
+
 ## 2026-12-16: Claude: POS customer picker works from the keyboard
 
 - PR: this PR, branch `claude/pos-customer-keys`.
