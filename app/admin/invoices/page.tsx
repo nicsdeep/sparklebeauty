@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { CircleAlert } from "lucide-react";
 import { LiveSearch } from "@/components/live-search";
+import { Pagination } from "@/components/admin/list-controls";
 import { Badge, Card, EmptyState, PageHeader, cx } from "@/components/ui";
 import { formatDateTime, kes } from "@/lib/format";
 import { ETIMS_META, INVOICE_SELECT, toInvoice } from "@/lib/invoices";
+import { pageParams } from "@/lib/pagination";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Invoices" };
@@ -15,16 +17,18 @@ const TABS = [
 ];
 
 /** Tax invoices and credit notes, issued automatically when orders are paid or refunded. */
-export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; page?: string; size?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
   // Test orders' documents (invoices.is_test) are left out: they are never sent to KRA.
-  let query = supabase.from("invoices").select(INVOICE_SELECT).eq("is_test", false).order("issued_at", { ascending: false }).limit(200);
+  const { page, size, from, to } = pageParams(sp);
+  let query = supabase.from("invoices").select(INVOICE_SELECT, { count: "exact" }).eq("is_test", false)
+    .order("issued_at", { ascending: false }).order("id").range(from, to);
   if (sp.tab === "waiting") query = query.neq("etims_status", "sent");
   if (sp.tab === "credit") query = query.eq("kind", "credit_note");
   const q = sp.q?.trim().replace(/[%,()*]/g, "");
   if (q) query = query.or(`invoice_number.ilike.%${q}%,buyer_name.ilike.%${q}%,buyer_kra_pin.ilike.%${q}%`);
-  const [{ data }, { count: waiting }] = await Promise.all([
+  const [{ data, count }, { count: waiting }] = await Promise.all([
     query,
     supabase.from("invoices").select("id", { count: "exact", head: true }).eq("is_test", false).neq("etims_status", "sent"),
   ]);
@@ -69,6 +73,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
               ))}
             </tbody>
           </table>
+          {!!count && <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={count} noun="documents" /></div>}
         </Card>
       ) : (
         <EmptyState title={q ? "No matching invoices" : "No invoices yet"}>Invoices are issued automatically when an order is paid: a till sale, an online payment or cash on delivery.</EmptyState>

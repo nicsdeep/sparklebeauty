@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-16: Claude: Admin Orders, Invoices and Customers are paged
+
+- PR: this PR, branch `claude/admin-list-paging`.
+- Why: a known issue (UX doctrine §8). Orders and Invoices stopped at 200 rows, so older ones couldn't be reached without searching; Customers drew every customer at once.
+- Changed: `app/admin/orders/page.tsx` and `app/admin/invoices/page.tsx` read one page with an exact count (`range()`), with the shared `Pagination` (10, 20 or 50 per page). Changing tab or channel goes back to page 1. `app/admin/customers/page.tsx` shows one page of the sorted list and an empty message. Known issue narrowed in PROJECT_STATE.
+- Tested: typecheck, lint, source tests. New smoke test "admin orders, invoices and customers lists are paged", run against production after deploy.
 ## 2026-12-16: Claude: Simpler admin menu (two duplicate pages removed)
 
 - PR: this PR, branch `claude/admin-menu-simplify`.

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { LiveSearch } from "@/components/live-search";
+import { Pagination } from "@/components/admin/list-controls";
 import { Badge, Card, EmptyState, PageHeader, PaymentBadge, StatusBadge, cx } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, kes, channelMeta } from "@/lib/format";
+import { pageParams } from "@/lib/pagination";
 
 export const metadata = { title: "Orders" };
 
@@ -14,20 +16,21 @@ const TABS = [
   { id: "cancelled", label: "Cancelled", statuses: ["cancelled", "refunded"] },
 ];
 
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ tab?: string; channel?: string; q?: string }> }) {
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ tab?: string; channel?: string; q?: string; page?: string; size?: string }> }) {
   const sp = await searchParams;
   const tab = TABS.find((t) => t.id === sp.tab) ?? TABS[0];
+  const { page, size, from, to } = pageParams(sp);
   const supabase = await createClient();
   let query = supabase.from("orders")
-    .select("id, order_number, customer_name, customer_phone, channel, status, payment_status, total_amount, created_at, tier:pricing_tiers(code), order_items(quantity)")
-    .eq("is_test", false).order("created_at", { ascending: false }).limit(200);
+    .select("id, order_number, customer_name, customer_phone, channel, status, payment_status, total_amount, created_at, tier:pricing_tiers(code), order_items(quantity)", { count: "exact" })
+    .eq("is_test", false).order("created_at", { ascending: false }).order("id").range(from, to);
   if (tab.statuses) query = query.in("status", tab.statuses);
   if (sp.channel === "online" || sp.channel === "pos" || sp.channel === "wholesale") query = query.eq("channel", sp.channel);
   if (sp.q) query = query.or(`order_number.ilike.%${sp.q.replace(/[%,()]/g, "")}%,customer_name.ilike.%${sp.q.replace(/[%,()]/g, "")}%`);
-  const { data: orders } = await query;
+  const { data: orders, count } = await query;
 
   const link = (patch: Record<string, string | undefined>) => {
-    const p = new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][]);
+    const p = new URLSearchParams(Object.entries({ ...sp, page: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
     return `/admin/orders${p.toString() ? `?${p}` : ""}`;
   };
 
@@ -73,6 +76,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </table>
           </div>
         ) : <div className="p-5"><EmptyState title="No orders match" /></div>}
+        {!!count && <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={count} noun="orders" /></div>}
       </Card>
     </div>
   );
