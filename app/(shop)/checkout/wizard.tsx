@@ -14,6 +14,10 @@ import { ruleLabel } from "@/lib/pricing";
 import { useCheckoutState, type CheckoutState } from "@/lib/checkout-state";
 import { deliverySummary } from "@/lib/store-types";
 import { deliveryFee, kes, type PaymentMethod } from "@/lib/format";
+import { Combobox } from "@/components/combobox";
+import { KENYA_COUNTIES, knownCounty } from "@/lib/kenya";
+
+const COUNTY_OPTIONS = KENYA_COUNTIES.map((c) => ({ value: c.name, label: c.name, hint: c.towns }));
 import { payOrder, placeOrder } from "../actions";
 import { demoSignIn } from "@/app/login/actions";
 import { useStore } from "@/components/store-provider";
@@ -57,7 +61,7 @@ export function CheckoutWizard({ profile, addresses }: {
     if (!state.contact) update({ contact: { full_name: profile.full_name, phone: profile.phone, email: profile.email } });
     if (!state.delivery) {
       const a = addresses.find((x) => x.is_default) ?? addresses[0];
-      update({ delivery: a ? { ...EMPTY_DELIVERY, address_line1: a.address_line1, address_line2: a.address_line2 ?? "", city: a.city, county: a.county ?? "", save: false } : EMPTY_DELIVERY });
+      update({ delivery: a ? { ...EMPTY_DELIVERY, address_line1: a.address_line1, address_line2: a.address_line2 ?? "", city: a.city, county: knownCounty(a.county), save: false } : EMPTY_DELIVERY });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, profile]);
@@ -293,7 +297,7 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
   const store = useStore();
   const [d, setD] = useState(initial);
   const set = (patch: Partial<typeof d>) => { const next = { ...d, ...patch }; setD(next); onChange(next); };
-  const valid = d.method === "pickup" || (d.address_line1.trim() && d.city.trim());
+  const valid = d.method === "pickup" || (d.address_line1.trim() && d.city.trim() && knownCounty(d.county));
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (valid) onNext(d); }}>
       <StepCard Icon={Truck} title="Delivery" subtitle="Choose how you'd like to receive your order."
@@ -317,7 +321,7 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
                 <p className="mb-2 text-sm font-semibold">Saved addresses</p>
                 <div className="flex flex-wrap gap-2">
                   {addresses.map((a) => (
-                    <button type="button" key={a.id} onClick={() => set({ address_line1: a.address_line1, address_line2: a.address_line2 ?? "", city: a.city, county: a.county ?? "", save: false })}
+                    <button type="button" key={a.id} onClick={() => set({ address_line1: a.address_line1, address_line2: a.address_line2 ?? "", city: a.city, county: knownCounty(a.county), save: false })}
                       className={cx("rounded-xl border-2 px-4 py-2 text-left text-[15px]", d.address_line1 === a.address_line1 ? "border-brand-600 bg-brand-50" : "border-line")}>
                       <strong>{a.label}</strong> · {a.address_line1}, {a.city}
                     </button>
@@ -329,7 +333,8 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
             <Field label="Building, floor or landmark (optional)"><input className={inputClass} value={d.address_line2} onChange={(e) => set({ address_line2: e.target.value })} /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Town / city"><input className={inputClass} value={d.city} onChange={(e) => set({ city: e.target.value })} required /></Field>
-              <Field label="County"><input className={inputClass} value={d.county} onChange={(e) => set({ county: e.target.value })} /></Field>
+              <Combobox variant="form" label="County" required value={d.county} onChange={(v) => set({ county: v })} allLabel="Choose county"
+                placeholder="Type a county or town…" options={COUNTY_OPTIONS} />
             </div>
             <Field label="Delivery notes (optional)"><input className={inputClass} value={d.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="e.g. Call when at the gate" /></Field>
             <label className="flex items-center gap-2 text-[15px]">

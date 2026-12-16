@@ -34,7 +34,7 @@ export type Incentives = {
 
 export function incentives(
   lines: IncentiveLine[],
-  delivery?: { method: "delivery" | "pickup"; address: { city?: string; address_line1?: string; address_line2?: string }; amountAfterDiscount: number; rules: DeliveryRules },
+  delivery?: { method: "delivery" | "pickup"; address: { city?: string; county?: string; address_line1?: string; address_line2?: string }; amountAfterDiscount: number; rules: DeliveryRules },
 ): Incentives {
   let wholesale: WholesaleNudge | null = null;
   const wholesaleUnlocked: string[] = [];

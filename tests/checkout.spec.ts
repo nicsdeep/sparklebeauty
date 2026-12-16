@@ -41,6 +41,12 @@ test("checkout: place an order, pay with simulated M-Pesa, then cancel it as a t
     await page.goto("/checkout");
     await page.getByRole("button", { name: /Next: Your Details/ }).click();
     await page.getByRole("button", { name: /Next: Delivery/ }).click();
+    // County is picked from Kenya's 47 counties; typing a town finds its county.
+    await page.getByRole("button", { name: /Home delivery/ }).click();
+    await page.getByRole("button", { name: /^County/ }).click();
+    await page.getByRole("combobox", { name: "Search County" }).fill("Eldoret");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: /^County/ })).toContainText("Uasin Gishu");
     await page.getByRole("button", { name: /Pick up in store/ }).click();
     await page.getByRole("button", { name: /Next: Payment/ }).click();
     await page.getByRole("radio", { name: /M-Pesa/ }).click();

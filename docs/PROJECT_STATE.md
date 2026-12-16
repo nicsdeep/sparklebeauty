@@ -208,7 +208,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261215120000`)
+## Database (as of migration `20261216090000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -274,6 +274,7 @@ Migrations, in order:
 43. `20261215100000_product_save_tax_type.sql`: `admin_create_product()` and `admin_update_product()` also save `products.tax_type` (from `p_product.tax_type`; default 'B' on create, unchanged on edit when missing), so saving a product is one step.
 44. `20261215110000_test_order_invoices.sql`: `invoices.is_test`. A test order's invoice and credit note are test documents: `cancel_order(..., p_is_test => true)` marks them, the 26 existing ones were marked, and Admin → Invoices leaves them out. **The eTIMS sender must skip `is_test` documents.**
 45. `20261215120000_order_flow_automation.sql`: fewer order steps. An order already paid at checkout skips "Confirm Order" and "Mark as Paid" (its first step is "Start Processing"); unpaid cash orders keep both. `advance_order()` keeps the staff check and calls `advance_order_as()` (not callable by users), which `complete_delivered_orders()` also uses to complete orders delivered 3+ days ago, awarding their loyalty points. pg_cron runs it hourly (`complete-delivered-orders`, minute 17).
+46. `20261216090000_delivery_fee_by_county.sql`: `delivery_fee()` charges the Nairobi fee when the county is Nairobi (or the town is "Nairobi"), so "Westlands, Nairobi" no longer pays the rest-of-Kenya fee. Checkout picks the county from Kenya's 47 (`lib/kenya.ts`).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -323,7 +324,7 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 | `admin_list_users()` | admin | Work users (staff and admins), with active status and last sign-in |
 | `admin_save_staff_user(email, name, phone, role, password)` | admin | Creates a work user with a temporary password, or updates an existing account's role, phone or password. Admins can't remove their own admin role |
 | `admin_set_user_active(user_id, active)` | admin | Deactivate (blocks sign-in and ends sessions) or reactivate a user. Not allowed on yourself |
-| `delivery_fee(method, delivery, amount)` | anyone | The delivery rule, read from `store_settings`. `deliveryFee()` in `lib/format.ts` mirrors it for the cart estimate |
+| `delivery_fee(method, delivery, amount)` | anyone | The delivery rule, read from `store_settings`: Nairobi fee when the county (or town) is Nairobi, else the rest-of-Kenya fee. `deliveryFee()` in `lib/format.ts` mirrors it for the cart estimate |
 | `reset_demo()` | admin | Runs `demo_seed()`, `demo_images()`, `demo_kids_collection()` and `demo_product_details()` (none callable from the API) to restore the seeded state |
 | `admin_create_customer(name, phone, email, business, location)` | staff | Adds a customer without a password (they can't sign in yet). Rejects a duplicate phone (0712… and +254712… count as the same) or email. An optional business name creates a wholesale account |
 | `admin_create_product(product jsonb, variants jsonb)` | staff | Adds a product with 1–20 options, retail and wholesale prices (wholesale ≤ retail) and opening stock, recorded as a `purchase` stock movement. Makes the slug, SKUs and a new brand if needed. Returns the slug |
@@ -438,7 +439,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
   - **Searchable combobox not used everywhere yet (§22, §23, §35):** the shared `components/combobox.tsx` is used by the POS filters and the product form's category. Short fixed lists are fine as plain `<select>`s (tax type, discount type, staff role, page size, Recent Sales method and channel). Still to convert: the POS customer picker, which searches as you type but has no arrow-key navigation.
   - **1,000-row limit:** Supabase returns at most 1,000 rows per request. Any list that can be longer must use `fetchAll()` (`lib/supabase/fetch-all.ts`) with a stable order, or `chunks()` for long id lists. This now applies to the shop catalogue, search, stock, the till's VAT rates and price sheet, admin stock and the product form.
   - **Searching in the browser (§36):** the POS loads the whole catalogue into the till on purpose, so it can sell offline. The admin and shop header search (`components/search-suggest.tsx`) loads products, categories and customers once per tab. That's fine at today's size, but it needs to move to database search, debounced and with stale requests cancelled, before the catalogue or customer list grows into the thousands.
-  - **Checkout town/county (§22):** free-text inputs, not a searchable list of Kenyan counties and towns.
+  - **Checkout town (§22):** the county is a searchable list of Kenya's 47 counties (typing a big town such as Eldoret or Thika finds its county); the town itself is still typed, since there are too many to list.
 
 - **KRA eTIMS isn't connected yet.** Tax invoices and credit notes are issued and kept in order with `etims_status = 'pending'`; nothing is sent to KRA. Connecting needs Sparkle's eTIMS (OSCU) registration from KRA: the shop's KRA PIN, branch ID, device serial and communication key (server-only secret). Then a server job sends pending invoices (never `is_test` ones: test orders' documents) and stores KRA's reply (`etims_receipt_number`, `etims_signature`, `etims_internal_data`, `etims_sent_at`). Admin → Invoices shows how many are waiting.
 - **Orders from before VAT** (including the demo seed) have no VAT lines and no tax invoice. Reports and dashboard revenue use order totals, which now include VAT for new orders.
@@ -457,7 +458,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 - **Products without reviews** (e.g. newly added by staff) show "New arrival" on product cards instead of empty stars, and "No reviews yet" on their page. Ratings are never invented for real products.
 - **Seeded ratings:** `products.rating` and `review_count` for the demo catalogue are demo numbers from `demo_seed()`, not real reviews. Written reviews start empty, and real ones are added on top of these counts.
 - **Loyalty points can't be redeemed yet.** They are only earned and displayed.
-- **Wholesale prices are public:** `product_prices` is readable by everyone, including wholesale tiers.
+- **Wholesale prices are readable by everyone, on purpose:** `product_prices` includes the wholesale tier, which is the 10+ unit price the product page already shows every visitor ("Buy 10+ and pay …"). There are only two tiers, so nothing private is exposed. Negotiated prices (`customer_prices`) are readable only by that customer and staff. Revisit if a hidden tier is ever added (checked 2026-12-16).
 - **Work users are created directly in Supabase Auth by a database function:** this keeps the service-role key out of the app. There's no email invite or self-service password reset yet. Admins set a temporary password and share it privately.
 - **Unconfirmed contact channels:** no shop email has been confirmed (`store_settings.email` is empty). An admin can add one in Settings. The Facebook and Instagram links are set.
 - **Advisor warnings are expected:** Supabase advisors flag the `SECURITY DEFINER` functions callable by signed-in users (and `get_variant_stock` by `anon`). This is intentional; each one checks the caller.
