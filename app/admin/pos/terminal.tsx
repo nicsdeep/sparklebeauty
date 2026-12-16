@@ -88,6 +88,8 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   // Browsing
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerOpen, setCustomerOpen] = useState(false);
+  // Highlighted row in the customer list: 0 is Walk-in, then the matches (arrow keys move it).
+  const [customerActive, setCustomerActive] = useState(0);
   const [panel, setPanel] = useState<null | "suspend" | "manual" | "sync">(null);
   // Below the lg breakpoint the sale panel is a drawer opened from the bar at the bottom.
   const [cartOpen, setCartOpen] = useState(false);
@@ -517,7 +519,7 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
             <div className="mb-2 flex items-center justify-between"><p className="font-semibold">Customer</p>
               <a href="/admin/customers/new" target="_blank" className="text-sm font-semibold text-brand-700">New Customer ›</a></div>
             <div className="relative">
-              <button onClick={() => setCustomerOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-xl border border-line p-2.5 text-left hover:border-brand-200" aria-expanded={customerOpen}>
+              <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} className="flex w-full items-center gap-3 rounded-xl border border-line p-2.5 text-left hover:border-brand-200" aria-expanded={customerOpen}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><UserRound className="size-5" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{customer ? customer.business ?? customer.name : "Walk-in Customer"}</span>
@@ -529,11 +531,24 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
               {customerOpen && (
                 <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-line bg-white shadow-lg">
                   <div className="relative border-b border-line p-2"><Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
-                    <input autoFocus value={customerQuery} onChange={(e) => setCustomerQuery(e.target.value)} className={cx(inputClass, "h-10 pl-9")} placeholder="Search name, phone or business" aria-label="Find customer" /></div>
-                  <ul className="max-h-72 overflow-y-auto">
-                    <li><button onClick={() => pickCustomer(null)} className="w-full px-3 py-2.5 text-left font-semibold hover:bg-surface">Walk-in Customer</button></li>
-                    {matchingCustomers.map((c) => (
-                      <li key={c.id}><button onClick={() => pickCustomer(c)} className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-surface">
+                    <input autoFocus value={customerQuery} onChange={(e) => { setCustomerQuery(e.target.value); setCustomerActive(e.target.value.trim() ? 1 : 0); }}
+                      onKeyDown={(e) => {
+                        const last = matchingCustomers.length;
+                        if (e.key === "ArrowDown") { e.preventDefault(); setCustomerActive((i) => Math.min(i + 1, last)); }
+                        else if (e.key === "ArrowUp") { e.preventDefault(); setCustomerActive((i) => Math.max(i - 1, 0)); }
+                        else if (e.key === "Enter") { e.preventDefault(); pickCustomer(customerActive === 0 ? null : matchingCustomers[customerActive - 1] ?? null); }
+                        else if (e.key === "Escape") { e.preventDefault(); setCustomerOpen(false); }
+                      }}
+                      role="combobox" aria-expanded aria-controls="pos-customer-list" aria-activedescendant={`pos-customer-${customerActive}`}
+                      className={cx(inputClass, "h-10 pl-9")} placeholder="Search name, phone or business" aria-label="Find customer" autoComplete="off" /></div>
+                  <ul id="pos-customer-list" role="listbox" aria-label="Customers" className="max-h-72 overflow-y-auto">
+                    <li id="pos-customer-0" role="option" aria-selected={customerActive === 0} ref={(el) => { if (el && customerActive === 0) el.scrollIntoView({ block: "nearest" }); }}>
+                      <button tabIndex={-1} onClick={() => pickCustomer(null)} onMouseEnter={() => setCustomerActive(0)} className={cx("w-full px-3 py-2.5 text-left font-semibold", customerActive === 0 && "bg-surface")}>Walk-in Customer</button></li>
+                    {matchingCustomers.map((c, i) => (
+                      <li key={c.id} id={`pos-customer-${i + 1}`} role="option" aria-selected={customerActive === i + 1}
+                        ref={(el) => { if (el && customerActive === i + 1) el.scrollIntoView({ block: "nearest" }); }}>
+                        <button tabIndex={-1} onClick={() => pickCustomer(c)} onMouseEnter={() => setCustomerActive(i + 1)}
+                          className={cx("flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left", customerActive === i + 1 && "bg-surface")}>
                         <span><span className="font-semibold">{c.business ?? c.name}</span><span className="block text-sm text-ink-muted">{c.phone}</span></span>
                         {c.business && <Badge tone="teal">Wholesale</Badge>}
                       </button></li>
