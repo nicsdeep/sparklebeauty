@@ -24,7 +24,7 @@ export function AnnouncementsForm({ items }: { items: Announcement[] }) {
   return (
     <Card>
       <CardHeader title="Announcement bar"
-        subtitle="Short messages that rotate at the top of the shop, one at a time. Put *stars* around a phrase to highlight it; {free_threshold} shows the free-delivery amount." />
+        subtitle="Short messages that rotate at the top of the shop, one at a time. Put *stars* around a phrase to highlight it; {free_threshold} shows the free-delivery amount (free delivery is for Nairobi only, so say so)." />
       <div className="space-y-4 p-5">
         {rows.map((r, i) => (
           <div key={r.id ?? `new-${i}`} className="rounded-xl border border-line p-4">

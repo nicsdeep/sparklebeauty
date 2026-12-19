@@ -6,7 +6,7 @@ export type AnnouncementIcon = (typeof ANNOUNCEMENT_ICONS)[number];
 
 export type Announcement = {
   id: string;
-  /** Desktop wording. *phrase* is highlighted; {free_threshold} becomes the free-delivery amount. */
+  /** Desktop wording. *phrase* is highlighted; {free_threshold} becomes the free-delivery amount (Nairobi only). */
   text: string;
   /** Shorter wording for phones (falls back to `text`). */
   mobile_text: string | null;

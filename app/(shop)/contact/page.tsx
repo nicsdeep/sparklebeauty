@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Clock, Mail, MapPin, MessageCircle, Phone, Truck } from "lucide-react";
 import { ButtonLink, Card } from "@/components/ui";
-import { deliverySummary, mainWhatsapp } from "@/lib/store-types";
+import { deliveryPromise, deliverySummary } from "@/lib/store-types";
 import { getStoreSettings, telHref, whatsappHref } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Contact & delivery" };
 
 export default async function ContactPage() {
   const store = await getStoreSettings();
-  // One number on this page: the main WhatsApp contact, for WhatsApp and calls.
-  const mainPhone = mainWhatsapp(store);
+  // One number on this page: the shop's WhatsApp number, for WhatsApp and calls.
+  const mainPhone = store.whatsapp_number;
   return (
     <div className="mx-auto max-w-4xl">
       <h1 className="text-3xl font-bold tracking-tight">Contact us</h1>
@@ -47,7 +47,7 @@ export default async function ContactPage() {
         )}
         <Card className="flex gap-4 p-5">
           <span className="h-fit rounded-full bg-brand-50 p-3 text-brand-600"><Truck className="size-5" /></span>
-          <div><p className="font-semibold">Delivery</p><p className="text-ink-muted">Countrywide delivery: {deliverySummary(store)}. Free pickup at the shop.</p></div>
+          <div><p className="font-semibold">Delivery</p><p className="text-ink-muted">{deliveryPromise(store)}. Fees: {deliverySummary(store)}. Free pickup at the shop.</p></div>
         </Card>
       </div>
       <div className="mt-6 flex flex-wrap gap-3">

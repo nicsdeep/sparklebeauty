@@ -127,7 +127,7 @@ export default function CartPage() {
 
           <div className="grid gap-4 rounded-3xl bg-brand-50 px-5 py-4 sm:grid-cols-3 sm:divide-x sm:divide-brand-200">
             {[
-              { Icon: Truck, title: "Fast Delivery", text: `Within ${city}` },
+              { Icon: Truck, title: "Countrywide Delivery", text: `Free within Nairobi over ${kes(store.free_delivery_threshold)}` },
               { Icon: ShieldCheck, title: "Secure Checkout", text: "Your data is protected" },
               { Icon: Headphones, title: "Customer Support", text: "We're here to help" },
             ].map(({ Icon, title, text }) => (

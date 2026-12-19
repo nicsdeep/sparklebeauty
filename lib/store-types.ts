@@ -8,8 +8,8 @@ export type StoreSettings = {
   landmark: string | null;
   hours: string;
   phones: StorePhone[];
-  /** WhatsApp contacts customers can message (e.g. Support, Sales); the first is the main one. */
-  whatsapp_contacts: StorePhone[];
+  /** The shop's one WhatsApp number, used by every WhatsApp link customers see (and admin support). */
+  whatsapp_number: string | null;
   email: string | null;
   map_embed_url: string | null;
   directions_url: string | null;
@@ -29,24 +29,31 @@ export type StoreSettings = {
 
 const ksh = (n: number) => "KES " + Math.round(n).toLocaleString("en-KE");
 
-/** e.g. "Nairobi KES 300 · rest of Kenya KES 500 · free over KES 10,000 · free to Nairobi CBD" */
-export function deliverySummary(s: Pick<StoreSettings, "delivery_fee_nairobi" | "delivery_fee_other" | "free_delivery_threshold" | "free_delivery_areas">) {
+type DeliveryWording = Pick<StoreSettings, "delivery_fee_nairobi" | "delivery_fee_other" | "free_delivery_threshold" | "free_delivery_areas">;
+
+/**
+ * The delivery promise, the same everywhere (banner, home, product, cart, footer, policy pages):
+ * "Free delivery over KES 10,000 within Nairobi · Countrywide delivery available".
+ * Free delivery is for Nairobi only (public.delivery_fee()); the rest of Kenya pays the normal fee.
+ */
+export function deliveryPromise(s: Pick<StoreSettings, "free_delivery_threshold">) {
+  return `Free delivery over ${ksh(s.free_delivery_threshold)} within Nairobi · Countrywide delivery available`;
+}
+
+/** The fees: "Nairobi KES 300, free over KES 10,000 · rest of Kenya KES 500 · free to CBD (Nairobi)" */
+export function deliverySummary(s: DeliveryWording) {
   const parts = [
-    `Nairobi ${s.delivery_fee_nairobi ? ksh(s.delivery_fee_nairobi) : "free"}`,
+    s.delivery_fee_nairobi ? `Nairobi ${ksh(s.delivery_fee_nairobi)}, free over ${ksh(s.free_delivery_threshold)}` : "Nairobi free",
     `rest of Kenya ${s.delivery_fee_other ? ksh(s.delivery_fee_other) : "free"}`,
-    `free over ${ksh(s.free_delivery_threshold)}`,
   ];
   const areas = s.free_delivery_areas.filter((a) => a.trim());
-  if (areas.length) parts.push(`free to ${areas.join(", ")}`);
+  if (areas.length) parts.push(`free to ${areas.join(", ")} (Nairobi)`);
   return parts.join(" · ");
 }
 
-export const telHref =(phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
-/** wa.me link; accepts 07xx…, 2547xx… or +2547xx… */
-/** The main WhatsApp number: the first contact, shown on invoices, the contact page and the footer. */
-export const mainWhatsapp = (s: Pick<StoreSettings, "whatsapp_contacts">) => s.whatsapp_contacts[0]?.number ?? null;
-
+/** wa.me link; accepts 07xx…, 2547xx… or +2547xx… (0702 388 724 → wa.me/254702388724) */
 export function whatsappHref(phone: string, text?: string) {
   const digits = phone.replace(/\D/g, "");
   const intl = digits.startsWith("0") ? `254${digits.slice(1)}` : digits;

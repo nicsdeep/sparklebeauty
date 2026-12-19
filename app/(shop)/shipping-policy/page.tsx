@@ -18,8 +18,8 @@ export default async function ShippingPolicyPage() {
         <ul>
           <li>Nairobi: {kes(store.delivery_fee_nairobi)}</li>
           <li>Rest of Kenya: {kes(store.delivery_fee_other)}</li>
-          <li>Orders over {kes(store.free_delivery_threshold)} ship free.</li>
-          {areas.length > 0 && <li>Delivery to {areas.join(", ")} is free.</li>}
+          <li>Free delivery within Nairobi on orders over {kes(store.free_delivery_threshold)}. Outside Nairobi the normal charge applies, whatever the order value.</li>
+          {areas.length > 0 && <li>Delivery to {areas.join(", ")} (Nairobi) is free.</li>}
         </ul>
         <p>The shipping charge is shown at checkout and included in your order total before you pay. Prices are in Kenyan shillings (KES).</p>
       </Section>

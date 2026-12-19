@@ -11,7 +11,7 @@ export default async function FaqsPage() {
   const store = await getStoreSettings();
   const faqs: { q: string; a: React.ReactNode }[] = [
     { q: "Are your products original?", a: <>Yes. We sell original products from trusted brands.</> },
-    { q: "How much is delivery?", a: <>{kes(store.delivery_fee_nairobi)} within Nairobi and {kes(store.delivery_fee_other)} to the rest of Kenya. Orders over {kes(store.free_delivery_threshold)} ship free. See <Link href="/delivery">Delivery Information</Link>.</> },
+    { q: "How much is delivery?", a: <>{kes(store.delivery_fee_nairobi)} within Nairobi and {kes(store.delivery_fee_other)} to the rest of Kenya. Delivery within Nairobi is free on orders over {kes(store.free_delivery_threshold)}; we deliver countrywide. See <Link href="/delivery">Delivery Information</Link>.</> },
     { q: "How long does delivery take?", a: <ToConfirm>Usually the same or next day in Nairobi, and 1–3 working days elsewhere in Kenya.</ToConfirm> },
     { q: "How can I pay?", a: <>M-Pesa, Visa or Mastercard, or cash on delivery or at the shop where offered.</> },
     { q: "How do I track my order?", a: <>Open your order under <Link href="/account#orders">My orders</Link>, or use the link in your confirmation. It shows each step live, and the rider&apos;s estimated arrival once your order is on the way.</> },

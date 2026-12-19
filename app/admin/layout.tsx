@@ -2,7 +2,6 @@ import { AdminShell, type AdminAlert } from "@/components/admin/shell";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
-import { mainWhatsapp } from "@/lib/store-types";
 import { telHref, whatsappHref } from "@/lib/store-types";
 
 export const metadata = { title: { default: "Admin", template: "%s · Sparkle Admin" } };
@@ -26,7 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(out ? [{ text: `${plural(out, "item is", "items are")} out of stock`, href: "/admin/inventory?filter=low", tone: "rose" as const }] : []),
     ...(low ? [{ text: `${plural(low, "item is", "items are")} running low`, href: "/admin/inventory?filter=low", tone: "amber" as const }] : []),
   ];
-  const wa = mainWhatsapp(store);
+  const wa = store.whatsapp_number;
   const support = wa ? whatsappHref(wa, "Hi, I need help with the Sparkle admin.") : store.phones[0] ? telHref(store.phones[0].number) : null;
 
   return (

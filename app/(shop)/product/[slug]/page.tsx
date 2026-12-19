@@ -15,7 +15,7 @@ import { getUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
 import { getStoreSettings } from "@/lib/store";
-import { deliverySummary } from "@/lib/store-types";
+import { deliveryPromise, deliverySummary } from "@/lib/store-types";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -130,7 +130,7 @@ export default async function ProductPage({ params }: Params) {
           <div className="mt-6 grid gap-4 rounded-2xl bg-brand-50/70 p-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-brand-100 sm:p-5">
             <div className="flex gap-3 sm:pr-5">
               <Truck className="size-6 shrink-0 text-brand-600" aria-hidden />
-              <p className="text-sm leading-relaxed"><strong className="text-[15px]">Delivery</strong><br /><span className="text-ink-muted">{deliverySummary(store)}.</span></p>
+              <p className="text-sm leading-relaxed"><strong className="text-[15px]">Delivery</strong><br /><span className="text-ink-muted">{deliveryPromise(store)}. {deliverySummary(store)}.</span></p>
             </div>
             <div className="flex gap-3 sm:pl-5">
               <Store className="size-6 shrink-0 text-brand-600" aria-hidden />

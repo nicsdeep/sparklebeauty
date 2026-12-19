@@ -1,12 +1,13 @@
 import { breakFor, nextBreak, type PriceBreak } from "@/lib/pricing";
-import { deliveryFee, type DeliveryRules } from "@/lib/format";
+import { deliveryFee, inNairobi, type DeliveryRules } from "@/lib/format";
 
 // Shopping incentives, one rule for the website cart, checkout and POS (Nicholas, 2026-11-04):
 //  - Wholesale is per product: the pricing engine's quantity break (10+ units of that product).
 //    The cart total never triggers wholesale. Nudges come from the server's own price breaks,
 //    so a saving is only shown when the engine really has a cheaper price for more units.
-//  - Free delivery is the cart-value threshold in Settings (free_delivery_threshold), worked out
-//    by deliveryFee(), the same rule the database uses when the order is placed.
+//  - Free delivery is the cart-value threshold in Settings (free_delivery_threshold), within
+//    Nairobi only, worked out by deliveryFee(), the same rule the database uses when the order is
+//    placed. Outside Nairobi there is no free-delivery nudge.
 // Screens only display what this returns.
 
 /** available: units in stock (null when not known yet); a nudge never asks for more than that. */
@@ -29,7 +30,7 @@ export type Incentives = {
   /** Products already at their wholesale (quantity) price. */
   wholesaleUnlocked: string[];
   /** Free delivery: null when it doesn't apply (pickup, the POS, or an empty cart). */
-  delivery: { remaining: number; unlocked: boolean; progress: number; where: string | null } | null;
+  delivery: { remaining: number; unlocked: boolean; progress: number } | null;
 };
 
 export function incentives(
@@ -53,15 +54,13 @@ export function incentives(
   }
 
   let free: Incentives["delivery"] = null;
-  if (delivery && delivery.method === "delivery" && delivery.amountAfterDiscount > 0) {
+  if (delivery && delivery.method === "delivery" && delivery.amountAfterDiscount > 0 && inNairobi(delivery.address)) {
     const threshold = delivery.rules.free_delivery_threshold;
     const unlocked = deliveryFee("delivery", delivery.address, delivery.amountAfterDiscount, delivery.rules) === 0;
-    const city = delivery.address.city?.trim();
     free = {
       remaining: unlocked ? 0 : Math.max(0, Math.ceil(threshold - delivery.amountAfterDiscount)),
       unlocked,
       progress: unlocked ? 1 : Math.min(1, delivery.amountAfterDiscount / threshold),
-      where: city ? city.charAt(0).toUpperCase() + city.slice(1) : null,
     };
   }
   return { wholesale, wholesaleUnlocked, delivery: free };

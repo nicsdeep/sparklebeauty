@@ -104,17 +104,26 @@ export function maskPhone(phone: string) {
 
 export type DeliveryRules = Pick<StoreSettings, "delivery_fee_nairobi" | "delivery_fee_other" | "free_delivery_threshold" | "free_delivery_areas">;
 
-/** Mirrors public.delivery_fee(), which sets the real fee when the order is placed. */
+/** A Nairobi address: the county (picked at checkout) or the town is Nairobi. */
+export function inNairobi(address: { city?: string; county?: string }) {
+  return [address.county, address.city].some((x) => x?.trim().toLowerCase() === "nairobi");
+}
+
+/**
+ * Mirrors public.delivery_fee(), which sets the real fee when the order is placed. Free delivery
+ * (over the threshold, or to a free area) is for Nairobi only; the rest of Kenya pays its fee.
+ */
 export function deliveryFee(
   method: "delivery" | "pickup",
   address: { city?: string; county?: string; address_line1?: string; address_line2?: string },
   amountAfterDiscount: number,
   rules: DeliveryRules,
 ) {
-  if (method === "pickup" || amountAfterDiscount === 0 || amountAfterDiscount >= rules.free_delivery_threshold) return 0;
+  if (method === "pickup" || amountAfterDiscount === 0) return 0;
+  if (!inNairobi(address)) return rules.delivery_fee_other;
+  if (amountAfterDiscount >= rules.free_delivery_threshold) return 0;
   const where = [address.address_line1, address.address_line2, address.city].filter(Boolean).join(" ").toLowerCase();
   if (rules.free_delivery_areas.some((a) => a.trim() && where.includes(a.trim().toLowerCase()))) return 0;
-  const nairobi = [address.county, address.city].some((x) => x?.trim().toLowerCase() === "nairobi");
-  return nairobi ? rules.delivery_fee_nairobi : rules.delivery_fee_other;
+  return rules.delivery_fee_nairobi;
 }
 export const POINTS_PER_KES = 100;

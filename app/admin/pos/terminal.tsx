@@ -454,37 +454,41 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   const paymentProblem = !online && !allCash ? "Offline: only cash can be taken."
     : pay.overCharged ? "M-Pesa, card and bank add up to more than the total."
     : tenders.some((t) => t.method === "mpesa" && t.reference.trim() && !isMpesaCode(t.reference)) ? "An M-Pesa code is 10 letters and numbers, e.g. SGH7K2LMQP."
-    : promptTenders.some((t) => t.phone.replace(/\D/g, "").length < 9) ? "Enter the customer's M-Pesa number, or the M-Pesa code if they already paid."
+    : promptTenders.some((t) => t.phone.replace(/\D/g, "").length < 9) ? "Enter the M-Pesa number, or the code if already paid."
     : null;
   const canCharge = priced.length > 0 && !pending && allConfirmed && pay.balance === 0 && !paymentProblem;
   const conflicts = queue.filter((s) => s.status === "conflict").length;
   const waiting = queue.filter((s) => s.status === "pending").length;
 
   return (
-    <div className="space-y-4">
-      {/* Till header: connection and time */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="flex items-center gap-3 text-2xl font-bold"><span className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white"><ShoppingCart className="size-5" /></span>Point of Sale</h1>
-        <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-semibold">
-          {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
-          {online ? "Online" : "Offline"}
-          <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-            {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
-          </span>
-        </button>
-        <span className="ml-auto flex items-center gap-2 text-sm text-ink-muted"><Clock className="size-4" />
-          {now.toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })} · {now.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}
-        </span>
-      </div>
-      {!online && (
-        <p className="flex items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg" role="status">
-          <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this till and sent when the connection returns. Stock shown is the last known count, not live.
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
+    // Desktop: a full-screen workspace (screen height below the admin header, no page scroll).
+    <div className="lg:flex lg:h-[calc(100dvh-6.5rem-1px)] lg:flex-col">
+      {/* Desktop: products on the left; the sale fills the screen height on the right, with its
+          totals and payment always in view and only the cart scrolling. Phones: stacked, with the
+          sale in a bottom sheet. */}
+      <div className="grid grid-cols-1 gap-5 pb-20 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-4 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
         {/* Products */}
-        <section className="min-w-0 space-y-4">
+        <section className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto lg:pr-1">
+        {/* Till header: connection and time */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="flex items-center gap-3 text-2xl font-bold"><span className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white"><ShoppingCart className="size-5" /></span>Point of Sale</h1>
+          <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-semibold">
+            {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
+            {online ? "Online" : "Offline"}
+            <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
+              {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
+            </span>
+          </button>
+          <span className="ml-auto flex items-center gap-2 text-sm text-ink-muted"><Clock className="size-4" />
+            {now.toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })} · {now.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}
+          </span>
+        </div>
+        {!online && (
+          <p className="flex items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg" role="status">
+            <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this till and sent when the connection returns. Stock shown is the last known count, not live.
+          </p>
+        )}
+
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={newSale}><Plus className="size-4" /> New Sale</Button>
             <Link href="/admin/pos/sales" className={cx(buttonClass({ variant: "ghost" }), "border border-line bg-white")}><History className="size-4" /> Recent Sales</Link>
@@ -503,6 +507,12 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
                 <Icon className="size-4" strokeWidth={1.7} />{label}<kbd className="rounded bg-surface px-1 text-[10px] text-ink-muted">{key}</kbd>
               </button>
             ))}
+            {([["Reprint Last Receipt", Printer], ["Resend Last Receipt", Mail]] as const).map(([label, Icon]) => (
+              <button key={label} onClick={() => lastReceipt && setReceipt(lastReceipt)} disabled={!lastReceipt}
+                className="hidden items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-ink/30 disabled:opacity-40 lg:flex">
+                <Icon className="size-4" strokeWidth={1.7} />{label}
+              </button>
+            ))}
           </div>
         </section>
 
@@ -510,20 +520,21 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
         {cartOpen && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setCartOpen(false)} aria-hidden />}
         <section aria-label="Current sale" className={cx("h-fit space-y-4 border border-line bg-white p-4",
           "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[92vh] max-lg:overflow-y-auto max-lg:rounded-t-3xl max-lg:shadow-2xl",
-          "lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:rounded-2xl", !cartOpen && "max-lg:hidden")}>
+          "lg:flex lg:h-full lg:flex-col lg:gap-3 lg:space-y-0 lg:[@media(max-height:720px)]:gap-2 lg:overflow-y-auto lg:rounded-2xl", !cartOpen && "max-lg:hidden")}>
           <div className="flex items-center justify-between lg:hidden">
             <p className="text-lg font-bold">Current sale</p>
             <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface"><X className="size-5" /></button>
           </div>
-          <div>
-            <div className="mb-2 flex items-center justify-between"><p className="font-semibold">Customer</p>
+          <div className="lg:shrink-0">
+            {/* Short laptop screens: the picker itself names the customer; F5 adds a new one. */}
+            <div className="mb-2 flex items-center justify-between lg:mb-1.5 lg:[@media(max-height:720px)]:hidden"><p className="font-semibold">Customer</p>
               <a href="/admin/customers/new" target="_blank" className="text-sm font-semibold text-brand-700">New Customer ›</a></div>
             <div className="relative">
-              <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} className="flex w-full items-center gap-3 rounded-xl border border-line p-2.5 text-left hover:border-brand-200" aria-expanded={customerOpen}>
+              <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} className="flex w-full items-center gap-3 rounded-xl border border-line p-2.5 text-left hover:border-brand-200 lg:py-2" aria-expanded={customerOpen}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><UserRound className="size-5" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{customer ? customer.business ?? customer.name : "Walk-in Customer"}</span>
-                  <span className="block truncate text-sm text-ink-muted">{customer ? `${customer.business ? `${customer.name} · ` : ""}${customer.phone}${customer.business ? "" : ` · ${customer.points} pts`}` : "Retail price"}</span>
+                  <span className="block truncate text-sm text-ink-muted">{customer ? `${customer.business ? `${customer.name} · Wholesale prices` : `${customer.phone} · ${customer.points} pts · retail, wholesale at ${threshold}+`}` : `Retail price · wholesale at ${threshold}+ units of a product`}</span>
                 </span>
                 {customer?.business && <Badge tone="teal">Wholesale</Badge>}
                 <ChevronDown className="size-5 text-ink-muted" />
@@ -557,21 +568,18 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
                 </div>
               )}
             </div>
-            <p className={cx("mt-2 rounded-xl px-3 py-2 text-xs font-medium", customer?.business ? "bg-teal-bg text-teal-fg" : "bg-amber-bg text-amber-fg")}>
-              {customer?.business ? `Wholesale pricing active for ${customer.business}.`
-                : `Retail pricing applied. Wholesale price applies automatically at ${threshold}+ units of a product, or select a wholesale customer.`}
-            </p>
           </div>
 
+          <div className="space-y-4 lg:flex lg:min-h-[7.5rem] lg:flex-1 lg:flex-col lg:space-y-3">
           {resumed && (
-            <p className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+            <p className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm lg:shrink-0">
               <PauseCircle className="size-4 shrink-0 text-ink-muted" />
               <span className="min-w-0 flex-1">Resumed <strong>{resumed.reference}</strong>: its stock stays held until you take payment.</span>
             </p>
           )}
-          <div className="rounded-xl bg-surface/70">
+          <div className="rounded-xl bg-surface/70 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
             <div className="flex items-center justify-between px-3 pt-3"><p className="font-semibold">Cart ({units} item{units === 1 ? "" : "s"})</p></div>
-            <ul className="max-h-96 divide-y divide-line overflow-y-auto px-3">
+            <ul className="max-h-96 divide-y divide-line overflow-y-auto px-3 lg:max-h-none lg:min-h-0 lg:flex-1">
               {priced.map((l) => {
                 const label = ruleLabel(l.price.rule, l.price.minQty);
                 return (
@@ -600,20 +608,21 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
               {!lines.length && <li className="py-8 text-center text-sm text-ink-muted">Tap a product or scan a barcode to start a sale.</li>}
             </ul>
           </div>
+          </div>
 
-          <label className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
+          <div className="space-y-4 lg:shrink-0 lg:space-y-3 lg:border-t lg:border-line lg:pt-3">
+
+          <label className="flex items-center gap-3 rounded-xl border border-line px-3 py-2 lg:border-0 lg:p-0">
             <BadgePercent className="size-5 text-ink-muted" /><span className="flex-1 text-sm">Discount (%)</span>
             <input ref={discountRef} value={discountPct} onChange={(e) => setDiscountPct(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} inputMode="decimal"
-              className="h-9 w-20 rounded-lg border border-line bg-white px-2 text-right" placeholder="0" aria-label="Discount percent" />
+              className="h-9 w-20 rounded-lg border border-line bg-white px-2 text-right lg:h-8" placeholder="0" aria-label="Discount percent" />
             <span className="w-20 text-right text-sm">{kes(discount)}</span>
           </label>
 
           <dl className="space-y-1.5 text-[15px]">
-            <div className="flex justify-between"><dt>Subtotal ({units} item{units === 1 ? "" : "s"})</dt><dd>{kes(subtotal)}</dd></div>
-            <div className="flex justify-between"><dt>Discount</dt><dd>{kes(discount)}</dd></div>
-            <div className="flex items-end justify-between pt-1"><dt className="text-xl font-bold">Total</dt>
+            {discount > 0 && <div className="flex justify-between"><dt>Subtotal ({units} item{units === 1 ? "" : "s"})</dt><dd>{kes(subtotal)}</dd></div>}
+            <div className="flex items-end justify-between pt-1"><dt className="text-xl font-bold">Total{store.vat_registered && vat.tax > 0 && <span className="block text-sm font-normal text-ink-muted">Includes VAT {kes(vat.tax)}</span>}</dt>
               <dd className={cx("text-3xl font-extrabold text-brand-600 transition-opacity", allConfirmed ? "" : "opacity-60")}>{kes(total)}</dd></div>
-            {store.vat_registered && vat.tax > 0 && <div className="flex justify-between text-sm text-ink-muted"><dt>Includes VAT</dt><dd>{kes(vat.tax)}</dd></div>}
           </dl>
           {(nudges.wholesale || nudges.wholesaleUnlocked.length > 0) && (
             <div className="space-y-1 text-xs" aria-live="polite">
@@ -632,10 +641,10 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
           {mpesaSent && needsPrompt && (
             <p className="rounded-xl bg-mint-bg p-3 text-sm text-mint-fg">M-Pesa request sent to <strong>{promptTenders.map((t) => maskPhone(t.phone)).join(", ")}</strong> for <strong>{kes(promptAmount)}</strong>. Ask the customer to enter their PIN.</p>
           )}
-          {priced.length > 0 && paymentProblem && <p className="text-sm text-amber-fg">{paymentProblem}</p>}
+          {priced.length > 0 && paymentProblem && <p className="text-sm text-amber-fg lg:text-xs">{paymentProblem}</p>}
           {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
           <div className="grid grid-cols-[auto_auto_1fr] gap-2">
-            <Button variant="ghost" size="lg" className="border border-line px-4" disabled={!lines.length || pending} onClick={resetSale}><Trash2 className="size-4" /> Clear</Button>
+            <Button variant="ghost" size="lg" className="border border-line px-3.5" disabled={!lines.length || pending} onClick={resetSale} aria-label="Clear sale" title="Clear sale"><Trash2 className="size-5" /></Button>
             <Button variant="ghost" size="lg" className="border border-line px-4" disabled={!lines.length || pending || !online} onClick={() => setPanel("suspend")}
               title={online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"}><PauseCircle className="size-4" /> Suspend</Button>
             <Button size="lg" className="text-base" disabled={!canCharge} onClick={charge}>
@@ -645,9 +654,10 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
             </Button>
           </div>
           {!allConfirmed && priced.length > 0 && <p className="-mt-2 text-center text-xs text-ink-muted">Confirming prices and stock…</p>}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:hidden">
             <Button variant="ghost" className="border border-line" disabled={!lastReceipt} onClick={() => lastReceipt && setReceipt(lastReceipt)}><Printer className="size-4" /> Reprint Last Receipt</Button>
             <Button variant="ghost" className="border border-line" disabled={!lastReceipt} onClick={() => lastReceipt && setReceipt(lastReceipt)}><Mail className="size-4" /> Resend Last Receipt</Button>
+          </div>
           </div>
         </section>
       </div>
@@ -723,7 +733,7 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, 
   const split = tenders.length > 1;
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between lg:mb-1.5">
         <p className="font-semibold">Payment</p>
         {!split && online && hasItems && <button onClick={() => onAdd(tenders[0].method === "cash" ? "mpesa" : "cash")} className="text-sm font-semibold text-brand-700">Split payment</button>}
       </div>
@@ -743,9 +753,9 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, 
                 return (
                   <button key={m} role="radio" aria-checked={t.method === m} disabled={disabled} onClick={() => onUpdate(t.id, { method: m, reference: "" })}
                     title={disabled ? "Needs a connection" : undefined}
-                    className={cx("flex flex-col items-center gap-1 rounded-xl border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40", split ? "py-2" : "py-3",
+                    className={cx("flex flex-col items-center gap-1 rounded-xl border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 lg:flex-row lg:justify-center lg:gap-1.5 lg:py-2.5", split ? "py-2" : "py-3",
                       t.method === m ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line hover:border-brand-200")}>
-                    <Icon className={split ? "size-5" : "size-6"} strokeWidth={1.7} /> {SHORT_LABEL[m]}
+                    <Icon className={split ? "size-5" : "size-6 lg:size-5"} strokeWidth={1.7} /> {SHORT_LABEL[m]}
                   </button>
                 );
               })}

@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-19: Claude: One WhatsApp number, Nairobi-only free delivery, full-screen POS
+
+- PR: this PR, branch `claude/whatsapp-delivery-pos`. Migrations `20261219090000_one_whatsapp_number_nairobi_free_delivery.sql` (applied right after merge) and `20261219091000_drop_whatsapp_contacts.sql` (applied once the deploy was live).
+- Why: Nicholas, 2026-12-19: use only 0702 388 724 for WhatsApp (the admin "Contact support" went to 0797 468 963); free delivery over KES 10,000 is within Nairobi only, with countrywide delivery; the desktop POS was squeezed into a narrow centred column with Pay below the fold.
+- WhatsApp: `store_settings.whatsapp_number` replaces the `whatsapp_contacts` list. The floating button opens that chat directly (the "who to chat with" picker is gone); footer, contact page, invoices (HTML and PDF) and admin support use it. Admin → Settings has one "WhatsApp number" field.
+- Delivery: `delivery_fee()` and `deliveryFee()` give free delivery (threshold or free area) to Nairobi addresses only. New `deliveryPromise()` is the one sentence used by the home trust strip, footer, product page, contact and delivery pages; `deliverySummary()` lists the fees with "free over" under Nairobi; shipping policy and FAQ say "within Nairobi"; the announcement row is reworded; the cart nudge says "free Nairobi delivery" and doesn't appear outside Nairobi; the cart tile says "Countrywide Delivery".
+- POS (`app/admin/pos/terminal.tsx`, `components/admin/shell.tsx`): on `/admin/pos` the admin main area is full width and the menu starts as icons (the menu button opens it). On desktop the till is a screen-high workspace: products scroll on the left; the sale panel fills the height with the customer at the top, the cart scrolling in the middle and discount, total, payment and Clear/Suspend/Pay pinned at the bottom. Removed duplicates: the separate pricing note (now in the customer line), the Discount line (shown on the discount row), Subtotal unless there's a discount; Reprint/Resend move to the left toolbar on desktop. Phones unchanged.
+- Rule added to `AGENTS.md` §10 (6): one WhatsApp number and one delivery sentence.
+- Tested: migrations on the live database in a rolled-back transaction (Nairobi 5,000 → 300; Nairobi 15,000 → free; Westlands/Nairobi 15,000 → free; Mombasa 15,000 → 500; "Mombasa CBD" 500 → 500; Nairobi CBD 500 → free; pickup free; WhatsApp 0702 388 724; announcement updated). POS screenshots locally at 1366×768, 1366×650, 1920×1080 and 390×844: Pay visible without scrolling on all desktop sizes. Typecheck, lint, source tests. New smoke test checks every wa.me link on home, contact, delivery and FAQs is 254702388724 and every "free delivery" names Nairobi.
+
 ## 2026-12-16: Claude: Shop order pages go Back the way the customer came
 
 - PR: this PR, branch `claude/shop-back-links`.
