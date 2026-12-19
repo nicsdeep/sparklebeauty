@@ -1,8 +1,4 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
-import { whatsappHref, type StorePhone } from "@/lib/store-types";
+import { whatsappHref } from "@/lib/store-types";
 import { WhatsAppLogo } from "@/components/shop/social-icons";
 
 /** Four-point sparkle, as in the Sparkle brand. */
@@ -15,62 +11,22 @@ function Sparkle({ className, style }: { className?: string; style?: React.CSSPr
 }
 
 /**
- * Floating WhatsApp button: the WhatsApp logo on a light Sparkle pink-to-blue, with twinkling sparkles. With one WhatsApp contact it opens that chat; with
- * several (e.g. Support, Sales, Admin, set in Admin → Settings) the customer picks who to message.
+ * Floating WhatsApp button: the WhatsApp logo on a light Sparkle pink-to-blue, with twinkling
+ * sparkles. Opens a chat with the shop's one WhatsApp number (store_settings.whatsapp_number).
  */
-export function WhatsAppChat({ contacts, storeName }: { contacts: StorePhone[]; storeName: string }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
-  }, [open]);
-  if (!contacts.length) return null;
-
-  const message = `Hi ${storeName}, I'd like help with…`;
-  const button = "sparkle-glow relative grid size-14 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-logo-blue text-white ring-4 ring-white/80 transition hover:scale-105";
-  // Small sparkles around the button, twinkling one after another.
-  const sparkles = (
-    <>
-      <Sparkle className="sparkle-twinkle absolute -left-1.5 -top-1 size-4 text-brand-500" />
-      <Sparkle className="sparkle-twinkle absolute -right-2 top-1 size-3 text-logo-blue" style={{ animationDelay: "0.8s" }} />
-      <Sparkle className="sparkle-twinkle absolute -bottom-1 -left-2 size-3 text-brand-500" style={{ animationDelay: "1.6s" }} />
-    </>
-  );
+export function WhatsAppChat({ number, storeName }: { number: string | null; storeName: string }) {
+  if (!number) return null;
   return (
-    <div ref={box} className="fixed bottom-20 right-4 z-30 md:bottom-6">
-      {contacts.length === 1 ? (
-        <a href={whatsappHref(contacts[0].number, message)} target="_blank" rel="noopener" className={button} aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp">
-          <WhatsAppLogo className="size-8" />{sparkles}
-        </a>
-      ) : (
-        <>
-          {open && (
-            <div className="absolute bottom-full right-0 mb-3 w-72 overflow-hidden rounded-2xl border border-line bg-white shadow-xl" role="dialog" aria-label="Choose who to chat with">
-              <p className="flex items-center gap-2 bg-gradient-to-r from-brand-500 to-logo-blue px-4 py-3 text-sm font-semibold text-white"><Sparkle className="size-4" /> Who would you like to chat with?</p>
-              <ul>
-                {contacts.map((c) => (
-                  <li key={c.number}>
-                    <a href={whatsappHref(c.number, message)} target="_blank" rel="noopener" onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-brand-50">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-logo-blue text-white"><WhatsAppLogo className="size-5" /></span>
-                      <span><span className="block font-semibold">{c.label}</span><span className="text-sm text-ink-muted">{c.number}</span></span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <button onClick={() => setOpen((o) => !o)} className={button} aria-expanded={open} aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp">
-            {open ? <X className="size-7" /> : <WhatsAppLogo className="size-8" />}{sparkles}
-          </button>
-        </>
-      )}
+    <div className="fixed bottom-20 right-4 z-30 md:bottom-6">
+      <a href={whatsappHref(number, `Hi ${storeName}, I'd like help with…`)} target="_blank" rel="noopener"
+        className="sparkle-glow relative grid size-14 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-logo-blue text-white ring-4 ring-white/80 transition hover:scale-105"
+        aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp">
+        <WhatsAppLogo className="size-8" />
+        {/* Small sparkles around the button, twinkling one after another. */}
+        <Sparkle className="sparkle-twinkle absolute -left-1.5 -top-1 size-4 text-brand-500" />
+        <Sparkle className="sparkle-twinkle absolute -right-2 top-1 size-3 text-logo-blue" style={{ animationDelay: "0.8s" }} />
+        <Sparkle className="sparkle-twinkle absolute -bottom-1 -left-2 size-3 text-brand-500" style={{ animationDelay: "1.6s" }} />
+      </a>
     </div>
   );
 }

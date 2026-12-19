@@ -13,7 +13,7 @@ const ICONS = { truck: Truck, "badge-check": BadgeCheck, sparkles: Star, "map-pi
 const EVERY_MS = 4500;
 const FADE_MS = 450;
 
-/** "Free delivery over *KES 10,000*" → the starred phrase as a soft white pill. */
+/** "Free delivery over *KES 10,000* within Nairobi" → the starred phrase as a soft white pill. */
 function Rich({ text }: { text: string }) {
   return (
     <>

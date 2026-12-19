@@ -72,6 +72,10 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // The POS till uses the whole screen: the menu starts as icons there (the menu button opens it).
+  const till = pathname === "/admin/pos";
+  const [tillMenu, setTillMenu] = useState(false);
+  const mini = till ? !tillMenu : collapsed;
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
   const bellRef = useDismiss(bell, () => setBell(false));
@@ -84,6 +88,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
 
   function toggleMenu() {
     if (window.matchMedia("(min-width: 1024px)").matches) {
+      if (till) { setTillMenu((o) => !o); return; }
       setCollapsed((c) => {
         try { localStorage.setItem("sparkle-admin-collapsed", c ? "0" : "1"); } catch { /* storage unavailable */ }
         return !c;
@@ -131,12 +136,12 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
 
   return (
     <div className="min-h-screen bg-surface">
-      <aside className={cx("no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] lg:flex", collapsed ? "w-20 p-3" : "w-64 p-4")}>
-        <div className={cx("mb-6 pt-1", collapsed ? "flex justify-center" : "px-2")}>
-          {collapsed ? <Logo href="/admin" size="sm" /> : <Logo href="/admin" size="md" />}
+      <aside className={cx("no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] lg:flex", mini ? "w-20 p-3" : "w-64 p-4")}>
+        <div className={cx("mb-6 pt-1", mini ? "flex justify-center" : "px-2")}>
+          {mini ? <Logo href="/admin" size="sm" /> : <Logo href="/admin" size="md" />}
         </div>
-        <div className="flex-1 overflow-y-auto">{nav(collapsed)}</div>
-        {support(collapsed)}
+        <div className="flex-1 overflow-y-auto">{nav(mini)}</div>
+        {support(mini)}
       </aside>
 
       {drawer && (
@@ -151,9 +156,9 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         </div>
       )}
 
-      <div className={cx("transition-[padding]", collapsed ? "lg:pl-20" : "lg:pl-64")}>
+      <div className={cx("transition-[padding]", mini ? "lg:pl-20" : "lg:pl-64")}>
         <header className="no-print sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:px-8">
-          <button onClick={toggleMenu} className="rounded-full p-2 hover:bg-surface" aria-label={collapsed ? "Expand menu" : "Menu"}><Menu className="size-6" /></button>
+          <button onClick={toggleMenu} className="rounded-full p-2 hover:bg-surface" aria-label={mini ? "Expand menu" : "Menu"}><Menu className="size-6" /></button>
           <SearchSuggest scope="admin" placeholder="Search orders, products, customers…" className="hidden max-w-md flex-1 sm:block"
             inputClassName="h-11 rounded-xl border border-line bg-surface text-[15px] focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100" />
           <Link href="/admin/search" className="rounded-full p-2 hover:bg-surface sm:hidden" aria-label="Search"><Search className="size-5" /></Link>
@@ -203,7 +208,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         </header>
         <LiveRefresh staff />
         <Suspense><NavTrail /></Suspense>
-        <main className="mx-auto max-w-[1440px] px-4 py-6 lg:px-8">{children}</main>
+        <main className={till ? "px-4 py-4 lg:px-5" : "mx-auto max-w-[1440px] px-4 py-6 lg:px-8"}>{children}</main>
       </div>
     </div>
   );

@@ -7,6 +7,8 @@ import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/cata
 import { CATEGORY_IMAGES, sized } from "@/lib/images";
 import { getHeroBanner } from "@/lib/hero";
 import { createClient } from "@/lib/supabase/server";
+import { getStoreSettings } from "@/lib/store";
+import { deliveryPromise } from "@/lib/store-types";
 
 // Home page (Nicholas's mobile designs, 2026-12-02): Hero → Shop by Category → New Arrivals →
 // Popular Now → a small trust strip; the footer follows from the layout.
@@ -20,10 +22,6 @@ const CATEGORIES = [
   { slug: "skincare", name: "Skincare" },
   { slug: "perfumes", name: "Perfumes" },
   { slug: "accessories", name: "Accessories" },
-];
-const TRUST = [
-  { Icon: Truck, text: "Fast Kenya Delivery" },
-  { Icon: ShieldCheck, text: "Secure Checkout" },
 ];
 
 function SectionHeader({ id, title, href, label }: { id: string; title: string; href: string; label: string }) {
@@ -52,13 +50,18 @@ async function categoryPhotos(): Promise<Record<string, string>> {
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const [hero, photos, newest, wishlist, { data: popularIds }] = await Promise.all([
+  const [hero, photos, newest, wishlist, { data: popularIds }, store] = await Promise.all([
     getHeroBanner(),
     categoryPhotos(),
     listProducts({ sort: "newest", withPhoto: true, limit: CARDS_PER_PAGE }),
     getWishlistIds(),
     supabase.rpc("popular_product_ids", { p_limit: 24 }),
+    getStoreSettings(),
   ]);
+  const trust = [
+    { Icon: Truck, text: deliveryPromise(store) },
+    { Icon: ShieldCheck, text: "Secure Checkout" },
+  ];
   // Best sellers with their own photo, in sales order, not repeating New Arrivals.
   const ids = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id));
   const ranked = ids.length ? await listProducts({ ids, withPhoto: true }) : [];
@@ -103,7 +106,7 @@ export default async function HomePage() {
       )}
 
       <section aria-label="Why shop with Sparkle" className="grid grid-cols-2 divide-x divide-brand-200 rounded-2xl bg-brand-50/70 py-4">
-        {TRUST.map(({ Icon, text }) => (
+        {trust.map(({ Icon, text }) => (
           <p key={text} className="flex flex-col items-center gap-1.5 px-2 text-center text-xs font-semibold leading-tight sm:flex-row sm:justify-center sm:text-sm">
             <Icon className="size-6 shrink-0 text-ink" strokeWidth={1.6} aria-hidden />{text}
           </p>

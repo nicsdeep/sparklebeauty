@@ -27,7 +27,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <ShopTrail />
         <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 md:pb-12">{children}</main>
         <ShopFooter store={store} />
-        <WhatsAppChat contacts={store.whatsapp_contacts} storeName={store.name} />
+        <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />
       </CartProvider>
     </StoreProvider>
   );

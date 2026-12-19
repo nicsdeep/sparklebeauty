@@ -15,15 +15,14 @@ export function SavingsNudge({ value, className }: { value: Incentives; classNam
   const approaching = (delivery && !delivery.unlocked) || wholesale;
   if (!approaching && !anyUnlocked) return null;
 
-  const where = delivery?.where ? ` ${delivery.where}` : "";
-  const unlockedText = [wholesaleUnlocked.length > 0 && "Wholesale pricing", deliveryUnlocked && `free${where} delivery`].filter(Boolean).join(" + ");
+  const unlockedText = [wholesaleUnlocked.length > 0 && "Wholesale pricing", deliveryUnlocked && "free Nairobi delivery"].filter(Boolean).join(" + ");
 
   return (
     <div className={cx("space-y-2.5 rounded-2xl px-4 py-3.5 text-[14px]", approaching ? "bg-brand-50 text-brand-700" : "bg-mint-bg text-mint-fg", className)} aria-live="polite">
       {delivery && !delivery.unlocked && (
         <div>
           <p className="flex items-start gap-2.5"><Truck className="mt-0.5 size-5 shrink-0 text-brand-600" />
-            <span>Add <strong>{kes(delivery.remaining)}</strong> more for <strong>free{where} delivery</strong>.</span></p>
+            <span>Add <strong>{kes(delivery.remaining)}</strong> more for <strong>free Nairobi delivery</strong>.</span></p>
           <div className="ml-[30px] mt-2 h-1.5 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(delivery.progress * 100)} aria-label="Progress to free delivery">
             <div className="h-full rounded-full bg-brand-600 transition-[width] duration-300" style={{ width: `${delivery.progress * 100}%` }} />
           </div>

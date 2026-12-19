@@ -135,6 +135,18 @@ test("POS customer picker works from the keyboard", async ({ page }) => {
   await expect(page.getByText("Grace Achieng").filter({ visible: true }).first()).toBeVisible();
 });
 
+test("one WhatsApp number everywhere, and free delivery is said to be Nairobi only", async ({ page }) => {
+  for (const path of ["/", "/contact", "/delivery", "/faqs"]) {
+    await page.goto(path);
+    const links = await page.locator('a[href*="wa.me/"]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+    expect(links.length).toBeGreaterThan(0);
+    for (const href of links) expect(href).toContain("wa.me/254702388724");
+    const text = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+    // Every free-delivery promise names Nairobi.
+    for (const m of text.matchAll(/free delivery[^.·\n]{0,60}/gi)) expect(m[0], `${path}: ${m[0]}`).toMatch(/Nairobi|CBD/);
+  }
+});
+
 test("search finds an option's colour, and quick add shows the chosen size's photo", async ({ page }) => {
   await page.goto("/shop?q=" + encodeURIComponent("angels 4x afro twist 1/900"));
   await expect(page.locator("article:visible").first()).toBeVisible();
