@@ -643,11 +643,11 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
           )}
           {priced.length > 0 && paymentProblem && <p className="text-sm text-amber-fg lg:text-xs">{paymentProblem}</p>}
           {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
-          <div className="grid grid-cols-[auto_auto_1fr] gap-2">
+          <div className="grid grid-cols-[auto_auto_1fr] gap-2 lg:[@media(max-height:720px)]:[&>button]:h-11">
             <Button variant="ghost" size="lg" className="border border-line px-3.5" disabled={!lines.length || pending} onClick={resetSale} aria-label="Clear sale" title="Clear sale"><Trash2 className="size-5" /></Button>
-            <Button variant="ghost" size="lg" className="border border-line px-4" disabled={!lines.length || pending || !online} onClick={() => setPanel("suspend")}
-              title={online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"}><PauseCircle className="size-4" /> Suspend</Button>
-            <Button size="lg" className="text-base" disabled={!canCharge} onClick={charge}>
+            <Button variant="ghost" size="lg" className="border border-line px-4 lg:px-3 2xl:px-4" disabled={!lines.length || pending || !online} onClick={() => setPanel("suspend")}
+              aria-label="Suspend sale" title={online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"}><PauseCircle className="size-4" /> <span className="lg:hidden 2xl:inline">Suspend</span></Button>
+            <Button size="lg" className="text-base lg:whitespace-nowrap" disabled={!canCharge} onClick={charge}>
               {pending ? "Completing…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
                 : !online ? `Pay ${kes(total)} cash (offline)`
                 : needsPrompt && mpesaSent ? "Simulate M-Pesa & Complete" : needsPrompt ? `Send M-Pesa – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}

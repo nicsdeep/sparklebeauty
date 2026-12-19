@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-19 — Claude — POS Pay button fits on one line on laptops
+
+- **What:** on laptop-width screens (1024–1535px) the till's Suspend button shows only its pause icon (tooltip, `aria-label="Suspend sale"` and F6 unchanged; the left toolbar still has "Suspend Sale F6"), and the Pay button never wraps. On screens 720px high or less the Clear/Suspend/Pay row is 44px tall.
+- **Why:** after #139 the live till at 1366×650 wrapped "Send M-Pesa – KES 527" onto two lines, which pushed the row past the bottom of the sale panel.
+- **Tested:** typecheck, lint, source tests; local screenshots as the demo admin at 1366×768, 1366×650 and 1920×1080 show Pay on one line inside the panel; the phone layout is unchanged.
+- **Files:** `app/admin/pos/terminal.tsx`. No migration. No new rule.
+
 ## 2026-12-19: Claude: One WhatsApp number, Nairobi-only free delivery, full-screen POS
 
 - PR: this PR, branch `claude/whatsapp-delivery-pos`. Migrations `20261219090000_one_whatsapp_number_nairobi_free_delivery.sql` (applied right after merge) and `20261219091000_drop_whatsapp_contacts.sql` (applied once the deploy was live).
