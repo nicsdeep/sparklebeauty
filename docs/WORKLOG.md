@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-19 — Claude — Checkout test checks the order list, not the whole account page
+
+- **Why:** after #143 fixed the `/account` crash, the live checkout test failed at "Grace's account no longer lists it". The orders list already hides test orders (`is_test`); the number was in her notifications ("Order SPK-… paid"). Before #143 the check passed only because the page crashed.
+- **What:** `tests/checkout.spec.ts` waits for "My orders" and checks that no order row links to the test order. The test now checks the order list and fails if the page doesn't load.
+- **Tested:** tsc, lint; the live checkout test runs after deploy.
+
 ## 2026-12-19 — Claude — Account page no longer crashes on a hidden wishlist product
 
 - **Why:** Nicholas saw "Something went wrong" (error code 3209051307) on `/account`. Grace's wishlist holds a product that has since been hidden from the shop, and RLS returns no product for it, so `p.category.slug` read null and the page crashed.
