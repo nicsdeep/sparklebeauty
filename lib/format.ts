@@ -104,9 +104,14 @@ export function maskPhone(phone: string) {
 
 export type DeliveryRules = Pick<StoreSettings, "delivery_fee_nairobi" | "free_delivery_threshold" | "free_delivery_areas">;
 
-/** A Nairobi address: the county (picked at checkout) or the town is Nairobi. */
+/**
+ * A Nairobi address. The county (picked at checkout) decides; the town counts only when there is
+ * no county (older saved addresses), so "Westlands, Nairobi" is Nairobi and "Nairobi, Uasin Gishu"
+ * (a town left at its default) is not. Mirrors public.in_nairobi().
+ */
 export function inNairobi(address: { city?: string; county?: string }) {
-  return [address.county, address.city].some((x) => x?.trim().toLowerCase() === "nairobi");
+  const county = address.county?.trim().toLowerCase();
+  return county ? county === "nairobi" : address.city?.trim().toLowerCase() === "nairobi";
 }
 
 /**
