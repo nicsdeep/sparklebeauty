@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-19 — Claude — Nairobi is decided by the county
+
+- **Why:** after #141 the live checkout test failed. Checkout starts with the town "Nairobi", and `inNairobi()`/`in_nairobi()` counted county *or* town, so a customer who picked Uasin Gishu and left the town unchanged was treated as Nairobi. That meant no courier was asked for and the KES 300 was charged. No order was placed by the failed test.
+- **What:** the county decides; the town counts only when there is no county (older saved addresses). Migration `20261219130000` (`in_nairobi()`) and its mirror `inNairobi()` in `lib/format.ts`.
+- **Tested:** rolled-back database test: Uasin Gishu + town Nairobi → 0 and courier; Nairobi/Westlands → 300; town Nairobi with no county → 300; Kisumu with no county → 0; Nairobi 15k → 0. tsc, lint, source tests. The live checkout test re-runs after deploy.
+- Also applied `20261219121000_drop_delivery_fee_other.sql` (the #141 app was live and no longer read it).
+
 ## 2026-12-19 — Claude — Delivery: Nairobi by bike, rest of Kenya by the customer's courier
 
 - **What (Nicholas's rule):** within Nairobi, delivery is by bike for KES 300 (still free over KES 10,000 and to CBD). The rest of Kenya goes by the customer's preferred courier, at the courier's charges. The KES 500 "rest of Kenya" fee is gone.
