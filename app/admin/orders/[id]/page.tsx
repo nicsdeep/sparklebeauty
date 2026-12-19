@@ -6,7 +6,7 @@ import { Badge, Card, CardHeader, PaymentBadge, StatusBadge, buttonClass, cx } f
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { OrderActions } from "./order-actions";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime, kes, PAYMENT_LABEL, type OrderStatus, type PaymentMethod, channelMeta } from "@/lib/format";
+import { deliveryLabel, formatDateTime, kes, PAYMENT_LABEL, type OrderStatus, type PaymentMethod, channelMeta } from "@/lib/format";
 import { ETIMS_META, type EtimsStatus } from "@/lib/invoices";
 import { getStoreSettings, whatsappHref } from "@/lib/store";
 
@@ -25,7 +25,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const events = ([...order.order_events] as (OrderEvent & { by: { full_name: string } | null })[]).sort((a, b) => a.created_at.localeCompare(b.created_at));
   // A till sale can be split across methods (e.g. cash and M-Pesa): one payments row each.
   const payments = order.payments as { method: PaymentMethod; status: string; amount: number; provider_reference: string | null; paid_at: string | null }[];
-  const address = order.shipping_address as { address_line1?: string; address_line2?: string; city?: string; county?: string } | null;
+  const address = order.shipping_address as { address_line1?: string; address_line2?: string; city?: string; county?: string; courier?: string } | null;
   const status = order.status as OrderStatus;
   const reserved = ["pending", "confirmed", "paid", "processing", "packed"].includes(status);
   const wa = order.customer_phone && whatsappHref(order.customer_phone, `Hi ${order.customer_name?.split(" ")[0]}, this is Sparkle Beauty about your order ${order.order_number}.`);
@@ -60,7 +60,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               <div>
                 <p className="text-sm font-semibold text-ink-muted">{order.delivery_method === "pickup" ? "Store pickup" : "Deliver to"}</p>
                 {order.delivery_method === "pickup" ? <p>Shop, {store.address}</p> : address && (
-                  <p className="text-[15px]">{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{address.city}{address.county && address.county !== address.city ? `, ${address.county}` : ""}</p>
+                  <p className="text-[15px]">{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{address.city}{address.county && address.county !== address.city ? `, ${address.county}` : ""}{address.courier && <><br />Courier: <strong>{address.courier}</strong></>}</p>
                 )}
                 {order.notes && <p className="mt-2 rounded-lg bg-surface px-3 py-2 text-sm">“{order.notes}”</p>}
               </div>
@@ -93,7 +93,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             <dl className="space-y-1 border-t border-line px-5 py-4 text-[15px]">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{kes(order.subtotal)}</dd></div>
               {Number(order.discount_amount) > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount</dt><dd>-{kes(order.discount_amount)}</dd></div>}
-              <div className="flex justify-between"><dt>Delivery</dt><dd>{Number(order.delivery_amount) ? kes(order.delivery_amount) : "Free"}</dd></div>
+              <div className="flex justify-between"><dt>Delivery</dt><dd>{deliveryLabel(order.delivery_method, address, Number(order.delivery_amount))}</dd></div>
               {Number(order.tax_amount) > 0 && !order.prices_include_vat && <div className="flex justify-between"><dt>VAT</dt><dd>{kes(order.tax_amount)}</dd></div>}
               <div className="flex justify-between pt-1 text-lg font-bold"><dt>Total</dt><dd>{kes(order.total_amount)}</dd></div>
               {Number(order.tax_amount) > 0 && order.prices_include_vat && <div className="flex justify-between text-sm text-ink-muted"><dt>Includes VAT</dt><dd>{kes(order.tax_amount)}</dd></div>}

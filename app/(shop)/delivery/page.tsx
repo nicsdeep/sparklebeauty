@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PolicyPage, Section, ToConfirm } from "@/components/shop/policy-page";
 import { getStoreSettings } from "@/lib/store";
 import { kes } from "@/lib/format";
-import { deliveryPromise } from "@/lib/store-types";
+import { COURIER_NOTE, deliveryPromise } from "@/lib/store-types";
 
 export const metadata: Metadata = { title: "Delivery Information" };
 
@@ -15,13 +15,13 @@ export default async function DeliveryPage() {
       <Section title="Delivery fees">
         <p><strong>{deliveryPromise(store)}.</strong></p>
         <ul>
-          <li>Within Nairobi: <strong>{store.delivery_fee_nairobi ? kes(store.delivery_fee_nairobi) : "free"}</strong></li>
-          <li>Rest of Kenya: <strong>{store.delivery_fee_other ? kes(store.delivery_fee_other) : "free"}</strong></li>
-          <li>Free delivery within Nairobi on orders over <strong>{kes(store.free_delivery_threshold)}</strong>. Outside Nairobi the normal fee applies.</li>
+          <li>Within Nairobi, by bike: <strong>{store.delivery_fee_nairobi ? kes(store.delivery_fee_nairobi) : "free"}</strong></li>
+          <li>Free delivery within Nairobi on orders over <strong>{kes(store.free_delivery_threshold)}</strong>.</li>
+          <li>Rest of Kenya: <strong>by your preferred courier, at the courier&apos;s charges</strong>. You name the courier at checkout.</li>
           {areas.length > 0 && <li>Free delivery to <strong>{areas.join(", ")}</strong> (Nairobi)</li>}
           <li>Pick up in store: <strong>free</strong></li>
         </ul>
-        <p>The exact fee for your address is shown at checkout before you pay.</p>
+        <p>The exact Nairobi fee for your address is shown at checkout before you pay. {COURIER_NOTE}</p>
       </Section>
       <Section title="Delivery times">
         <p><ToConfirm>Orders within Nairobi are usually delivered the same or next day; orders to the rest of Kenya usually take 1–3 working days.</ToConfirm></p>

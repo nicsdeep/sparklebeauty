@@ -102,7 +102,7 @@ export function maskPhone(phone: string) {
   return digits.length >= 4 ? `${digits.slice(0, 4)} XXX XXX` : phone;
 }
 
-export type DeliveryRules = Pick<StoreSettings, "delivery_fee_nairobi" | "delivery_fee_other" | "free_delivery_threshold" | "free_delivery_areas">;
+export type DeliveryRules = Pick<StoreSettings, "delivery_fee_nairobi" | "free_delivery_threshold" | "free_delivery_areas">;
 
 /** A Nairobi address: the county (picked at checkout) or the town is Nairobi. */
 export function inNairobi(address: { city?: string; county?: string }) {
@@ -110,8 +110,9 @@ export function inNairobi(address: { city?: string; county?: string }) {
 }
 
 /**
- * Mirrors public.delivery_fee(), which sets the real fee when the order is placed. Free delivery
- * (over the threshold, or to a free area) is for Nairobi only; the rest of Kenya pays its fee.
+ * Mirrors public.delivery_fee(), which sets the real fee when the order is placed. Within Nairobi
+ * the shop delivers by bike: the Nairobi fee, free over the threshold or to a free area. The rest
+ * of Kenya goes by the customer's preferred courier at the courier's charges, so the shop adds 0.
  */
 export function deliveryFee(
   method: "delivery" | "pickup",
@@ -120,10 +121,16 @@ export function deliveryFee(
   rules: DeliveryRules,
 ) {
   if (method === "pickup" || amountAfterDiscount === 0) return 0;
-  if (!inNairobi(address)) return rules.delivery_fee_other;
+  if (!inNairobi(address)) return 0;
   if (amountAfterDiscount >= rules.free_delivery_threshold) return 0;
   const where = [address.address_line1, address.address_line2, address.city].filter(Boolean).join(" ").toLowerCase();
   if (rules.free_delivery_areas.some((a) => a.trim() && where.includes(a.trim().toLowerCase()))) return 0;
   return rules.delivery_fee_nairobi;
 }
+/** The delivery line of a cart, checkout or order: the fee, "Courier's charges" outside Nairobi, or "Free". */
+export function deliveryLabel(method: string | null | undefined, address: { city?: string; county?: string } | null | undefined, fee: number) {
+  if (fee > 0) return kes(fee);
+  return method === "delivery" && address && !inNairobi(address) ? "Courier's charges" : "Free";
+}
+
 export const POINTS_PER_KES = 100;

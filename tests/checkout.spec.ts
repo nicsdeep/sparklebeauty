@@ -47,6 +47,8 @@ test("checkout: place an order, pay with simulated M-Pesa, then cancel it as a t
     await page.getByRole("combobox", { name: "Search County" }).fill("Eldoret");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: /^County/ })).toContainText("Uasin Gishu");
+    // Outside Nairobi the order goes by the customer's preferred courier, at the courier's charges.
+    await expect(page.getByLabel("Preferred courier")).toBeVisible();
     await page.getByRole("button", { name: /Pick up in store/ }).click();
     await page.getByRole("button", { name: /Next: Payment/ }).click();
     await page.getByRole("radio", { name: /M-Pesa/ }).click();

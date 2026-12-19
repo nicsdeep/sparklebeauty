@@ -38,7 +38,7 @@ export async function loadCustomerOrder(number: string) {
     pickup: order.delivery_method === "pickup",
     // A paid order the shop hasn't moved on yet is confirmed as far as the customer is concerned.
     status: (order.status === "pending" && paid ? "confirmed" : order.status) as OrderStatus,
-    address: order.shipping_address as { address_line1?: string; address_line2?: string; city?: string; county?: string } | null,
+    address: order.shipping_address as { address_line1?: string; address_line2?: string; city?: string; county?: string; courier?: string } | null,
     hasInvoice: (order.invoices as { kind: string }[]).some((i) => i.kind === "invoice"),
     // Till sales start out completed, and cancelled orders don't follow the stages: list what happened instead.
     plainHistory: order.status === "cancelled" || events[0]?.status === "completed",

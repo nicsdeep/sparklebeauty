@@ -52,12 +52,11 @@ export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettin
         </Card>
 
         <Card>
-          <CardHeader title="Delivery pricing" subtitle="Used for the cart estimate and charged when an order is placed. Pickup is always free." />
-          <div className="grid gap-4 p-5 sm:grid-cols-3">
-            <Field label="Nairobi fee (KES)"><input name="delivery_fee_nairobi" defaultValue={settings.delivery_fee_nairobi} className={inputClass} inputMode="numeric" /></Field>
-            <Field label="Rest of Kenya fee (KES)"><input name="delivery_fee_other" defaultValue={settings.delivery_fee_other} className={inputClass} inputMode="numeric" /></Field>
-            <Field label="Free Nairobi delivery over (KES)" hint="Nairobi only; the rest of Kenya always pays its fee."><input name="free_delivery_threshold" defaultValue={settings.free_delivery_threshold} className={inputClass} inputMode="numeric" /></Field>
-            <div className="sm:col-span-3">
+          <CardHeader title="Delivery pricing" subtitle="Nairobi is delivered by bike and charged with the order. The rest of Kenya goes by the customer's preferred courier, at the courier's charges. Pickup is always free." />
+          <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <Field label="Nairobi bike delivery fee (KES)"><input name="delivery_fee_nairobi" defaultValue={settings.delivery_fee_nairobi} className={inputClass} inputMode="numeric" /></Field>
+            <Field label="Free Nairobi delivery over (KES)" hint="Nairobi only."><input name="free_delivery_threshold" defaultValue={settings.free_delivery_threshold} className={inputClass} inputMode="numeric" /></Field>
+            <div className="sm:col-span-2">
               <Field label="Free delivery areas (Nairobi)" hint="Comma-separated Nairobi areas. A Nairobi delivery is free when the address contains one of these, e.g. CBD, Pipeline.">
                 <input name="free_delivery_areas" defaultValue={settings.free_delivery_areas.join(", ")} className={inputClass} placeholder="CBD, Pipeline" />
               </Field>
