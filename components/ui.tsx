@@ -68,8 +68,9 @@ export function Card({ children, className }: { children: ReactNode; className?:
 
 export function CardHeader({ title, action, subtitle }: { title: string; action?: ReactNode; subtitle?: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-      <div>
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+      {/* On a narrow phone the action moves under the title rather than pushing the card wider. */}
+      <div className="min-w-0 flex-1 basis-40">
         <h2 className="text-base font-semibold">{title}</h2>
         {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
       </div>

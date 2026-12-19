@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-19 — Claude — Admin pages fit a phone screen
+
+- **Why:** Nicholas asked that every page be mobile responsive and stick well. An audit of 111 page/width combinations (16 shop pages, product, order, 18 admin pages and detail pages at 320, 390 and 768 px, signed in as the demo customer and the demo admin) found every storefront page fine (no sideways scroll; header and bottom bar stay put). Four admin pages were wider than the screen: Dashboard (624px on a phone) and Reports (1,272px), whose chart date labels refused to shrink; order detail at 320px; customer detail at 320 and 390px. The Reports header didn't stay put because of that sideways scroll.
+- **What:**
+  - `components/admin/charts.tsx`: axis labels are `min-w-0`.
+  - `components/ui.tsx` `CardHeader`: the action wraps under the title when there's no room.
+  - Order and customer detail: the grid columns are `min-w-0`, and long names and emails wrap.
+  - New smoke test: "admin pages have no sideways scrolling on a phone".
+- **Tested:** a local probe with the admin session shows page width = screen width on all six pages at 320, 390 and 768. tsc, lint. The new test runs against production after deploy (demo sign-in works only there).
+
 ## 2026-12-19 — Claude — Checkout test checks the order list, not the whole account page
 
 - **Why:** after #143 fixed the `/account` crash, the live checkout test failed at "Grace's account no longer lists it". The orders list already hides test orders (`is_test`); the number was in her notifications ("Order SPK-… paid"). Before #143 the check passed only because the page crashed.
