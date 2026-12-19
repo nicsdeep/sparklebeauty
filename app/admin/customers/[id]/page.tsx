@@ -51,7 +51,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <BackLink fallback="/admin/customers" label="Customers" />
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-3xl font-bold">{c.full_name}</h1>
               {biz ? <Badge tone="info">Wholesale · {biz.business_name}</Badge> : <Badge tone="brand">Retail customer</Badge>}
@@ -86,7 +86,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </p>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px] [&>*]:min-w-0">
         <Card>
           <CardHeader title="Purchase history" subtitle="Online and in-store" />
           <ul className="divide-y divide-line">

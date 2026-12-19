@@ -22,6 +22,23 @@ for (const width of WIDTHS) {
   });
 }
 
+test("admin pages have no sideways scrolling on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/customers");
+  const customer = await page.locator('a[href^="/admin/customers/"]').evaluateAll((a) =>
+    a.map((x) => x.getAttribute("href")!).find((h) => /\/admin\/customers\/[0-9a-f-]{36}$/.test(h)));
+  await page.goto("/admin/orders");
+  const order = await page.locator('a[href^="/admin/orders/"]').first().getAttribute("href");
+  for (const path of ["/admin", "/admin/reports", "/admin/orders", "/admin/settings", customer, order]) {
+    if (!path) continue;
+    await page.goto(path, { waitUntil: "networkidle" });
+    await noSidewaysScroll(page);
+  }
+});
+
 test("home New Arrivals: at most 9 cards, and View all opens the same products first", async ({ page }) => {
   await page.goto("/");
   const section = page.locator('section[aria-labelledby="new-title"]');

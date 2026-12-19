@@ -42,11 +42,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         <span className="text-ink-muted">{formatDateTime(order.created_at)}</span>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_360px] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Customer" action={order.customer_id && <Link href={`/admin/customers/${order.customer_id}`} className="text-sm font-semibold text-brand-700">Open CRM profile</Link>} />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid gap-4 p-5 [overflow-wrap:anywhere] sm:grid-cols-2 [&>*]:min-w-0">
               <div>
                 <p className="text-lg font-semibold">{order.customer_name}</p>
                 {order.customer_phone && <p className="text-lg">{order.customer_phone}</p>}
