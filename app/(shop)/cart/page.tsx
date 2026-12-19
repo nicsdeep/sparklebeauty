@@ -7,7 +7,7 @@ import { ProductImage } from "@/components/shop/product-image";
 import { SavingsNudge } from "@/components/shop/savings-nudge";
 import { ButtonLink, EmptyState, cx } from "@/components/ui";
 import { useCart } from "@/lib/cart";
-import { deliveryFee, kes } from "@/lib/format";
+import { deliveryFee, deliveryLabel, kes } from "@/lib/format";
 import { incentives } from "@/lib/incentives";
 import { useStore } from "@/components/store-provider";
 import { checkPromo } from "../actions";
@@ -158,7 +158,7 @@ export default function CartPage() {
           <dl className="space-y-2.5 text-[16px] text-ink">
             <div className="flex justify-between"><dt>Subtotal</dt><dd className={cx("tabular-nums", pricing && "opacity-60")}>{kes(subtotal)}</dd></div>
             {discount > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount</dt><dd className="tabular-nums">-{kes(discount)}</dd></div>}
-            <div className="flex justify-between"><dt>Delivery <span className="text-ink-muted">({city})</span></dt><dd className="tabular-nums">{fee ? kes(fee) : "Free"}</dd></div>
+            <div className="flex justify-between"><dt>Delivery <span className="text-ink-muted">({city})</span></dt><dd className="tabular-nums">{deliveryLabel("delivery", address, fee)}</dd></div>
           </dl>
           <div className="flex items-center justify-between rounded-2xl bg-brand-100 px-4 py-3.5">
             <span className="text-[20px] font-extrabold" style={{ color: NAVY }}>Total</span>

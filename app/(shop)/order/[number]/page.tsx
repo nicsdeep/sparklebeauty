@@ -10,7 +10,7 @@ import { cx } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/store";
 import { vatHeading, vatIncludedLabel } from "@/lib/invoices";
-import { formatDateTimeFull, kes, PAYMENT_LABEL, PAYMENT_STATUS_META, type OrderStatus } from "@/lib/format";
+import { deliveryLabel, formatDateTimeFull, kes, PAYMENT_LABEL, PAYMENT_STATUS_META, type OrderStatus } from "@/lib/format";
 import { signOut } from "@/app/login/actions";
 import { customerStages, InfoRow, loadCustomerOrder, NAVY, Panel, PINK, stageTimes, statusLabel, statusTone, variantTags } from "./order-data";
 import { ActionForm } from "@/components/action-form";
@@ -169,7 +169,7 @@ export default async function OrderPage({ params }: Params) {
                 <div className="flex justify-between"><dt className="text-ink">Subtotal</dt><dd className="tabular-nums text-ink">{kes(order.subtotal)}</dd></div>
                 {Number(order.discount_amount) > 0 && <div className="flex justify-between"><dt className="text-ink">Discount</dt><dd className="tabular-nums text-mint-fg">– {kes(order.discount_amount)}</dd></div>}
                 {Number(order.tax_amount) > 0 && !order.prices_include_vat && <div className="flex justify-between"><dt className="text-ink">{vatHeading(items.map((i) => Number(i.tax_rate)))}</dt><dd className="tabular-nums text-ink">{kes(order.tax_amount)}</dd></div>}
-                {!pickup && <div className="flex justify-between"><dt className="text-ink">Delivery Fee</dt><dd className="tabular-nums text-ink">{Number(order.delivery_amount) ? kes(order.delivery_amount) : "Free"}</dd></div>}
+                {!pickup && <div className="flex justify-between"><dt className="text-ink">Delivery Fee</dt><dd className="tabular-nums text-ink">{deliveryLabel(order.delivery_method, address, Number(order.delivery_amount))}</dd></div>}
               </dl>
               <div className="mt-4 flex items-center justify-between rounded-2xl bg-gradient-to-r from-brand-100 to-brand-50 px-4 py-3.5 sm:px-5">
                 <span className="text-[20px] font-bold sm:text-[22px]" style={{ color: PINK }}>{paid ? "Total Paid" : "Total"}</span>
@@ -238,7 +238,7 @@ export default async function OrderPage({ params }: Params) {
               <dl className="mt-3">
                 {pickup
                   ? <InfoRow label="Pickup at">{store.name}<br /><span className="font-normal text-ink-muted">{store.address}{store.landmark ? `, ${store.landmark}` : ""}</span></InfoRow>
-                  : address && <InfoRow label="Delivery Address">{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{[address.city, address.county && address.county !== address.city ? address.county : null, "Kenya"].filter(Boolean).join(", ")}</InfoRow>}
+                  : address && <InfoRow label="Delivery Address">{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{[address.city, address.county && address.county !== address.city ? address.county : null, "Kenya"].filter(Boolean).join(", ")}{address.courier && <><br />Courier: {address.courier}</>}</InfoRow>}
                 {order.customer_phone && <InfoRow label="Contact Phone">{order.customer_phone}</InfoRow>}
                 <InfoRow label={pickup ? "Opening Hours" : "Delivery Method"}>{pickup ? store.hours : "Standard Delivery"}</InfoRow>
               </dl>

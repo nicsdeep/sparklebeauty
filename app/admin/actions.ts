@@ -238,7 +238,7 @@ export async function saveStoreSettings(formData: FormData): Promise<ActionResul
   const kraPin = text(formData, "kra_pin").toUpperCase();
   if (kraPin && !KRA_PIN.test(kraPin)) return { ok: false, error: "A KRA PIN is a letter, 9 digits and a letter, e.g. P051234567X." };
 
-  const fees = { nairobi: money(formData, "delivery_fee_nairobi"), other: money(formData, "delivery_fee_other"), free: money(formData, "free_delivery_threshold") };
+  const fees = { nairobi: money(formData, "delivery_fee_nairobi"), free: money(formData, "free_delivery_threshold") };
   if (Object.values(fees).some(Number.isNaN)) return { ok: false, error: "Delivery fees must be numbers of 0 or more." };
 
   const supabase = await createClient();
@@ -255,7 +255,6 @@ export async function saveStoreSettings(formData: FormData): Promise<ActionResul
     tiktok_url: tiktok || null,
     youtube_url: youtube || null,
     delivery_fee_nairobi: fees.nairobi,
-    delivery_fee_other: fees.other,
     free_delivery_threshold: fees.free,
     free_delivery_areas: text(formData, "free_delivery_areas").split(",").map((a) => a.trim()).filter(Boolean),
     kra_pin: kraPin || null,

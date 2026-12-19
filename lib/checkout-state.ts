@@ -9,7 +9,7 @@ export type CheckoutState = {
   discount?: number;
   promoLabel?: string;
   contact?: { full_name: string; phone: string; email: string };
-  delivery?: { method: "delivery" | "pickup"; address_line1: string; address_line2: string; city: string; county: string; notes: string; save: boolean };
+  delivery?: { method: "delivery" | "pickup"; address_line1: string; address_line2: string; city: string; county: string; notes: string; courier?: string; save: boolean };
   paymentMethod?: PaymentMethod;
   mpesaPhone?: string;
   /** Made before the order is first sent (lib/client-ref.ts) and sent with every attempt: if a reply

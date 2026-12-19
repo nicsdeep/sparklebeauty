@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PolicyPage, Section, ToConfirm } from "@/components/shop/policy-page";
 import { getStoreSettings } from "@/lib/store";
 import { kes } from "@/lib/format";
+import { COURIER_NOTE } from "@/lib/store-types";
 
 export const metadata: Metadata = { title: "Shipping Policy" };
 
@@ -16,12 +17,12 @@ export default async function ShippingPolicyPage() {
       </Section>
       <Section title="Shipping charges">
         <ul>
-          <li>Nairobi: {kes(store.delivery_fee_nairobi)}</li>
-          <li>Rest of Kenya: {kes(store.delivery_fee_other)}</li>
-          <li>Free delivery within Nairobi on orders over {kes(store.free_delivery_threshold)}. Outside Nairobi the normal charge applies, whatever the order value.</li>
+          <li>Nairobi, by bike: {kes(store.delivery_fee_nairobi)}</li>
+          <li>Free delivery within Nairobi on orders over {kes(store.free_delivery_threshold)}.</li>
+          <li>Rest of Kenya: by your preferred courier, at the courier&apos;s charges, whatever the order value.</li>
           {areas.length > 0 && <li>Delivery to {areas.join(", ")} (Nairobi) is free.</li>}
         </ul>
-        <p>The shipping charge is shown at checkout and included in your order total before you pay. Prices are in Kenyan shillings (KES).</p>
+        <p>The Nairobi shipping charge is shown at checkout and included in your order total before you pay. {COURIER_NOTE} Prices are in Kenyan shillings (KES).</p>
       </Section>
       <Section title="Processing and delivery times">
         <p>We start preparing your order once it is confirmed: paid by M-Pesa or card, or confirmed for cash on delivery.</p>

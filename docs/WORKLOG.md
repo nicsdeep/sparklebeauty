@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-19 — Claude — Delivery: Nairobi by bike, rest of Kenya by the customer's courier
+
+- **What (Nicholas's rule):** within Nairobi, delivery is by bike for KES 300 (still free over KES 10,000 and to CBD). The rest of Kenya goes by the customer's preferred courier, at the courier's charges. The KES 500 "rest of Kenya" fee is gone.
+- **Database:** migration `20261219120000` adds `in_nairobi(jsonb)`, makes `delivery_fee()` return 0 outside Nairobi, and makes `place_order()` refuse a delivery outside Nairobi that names no courier (the courier is kept in `orders.shipping_address->>'courier'`). Migration `20261219121000` drops `store_settings.delivery_fee_other`, applied after the deploy.
+- **App:** checkout asks for "Preferred courier" when the county isn't Nairobi (with `COURIER_NOTE`), and Next waits for it. Cart, checkout and order totals show "Courier's charges" via `deliveryLabel()`. The admin and customer order pages show the courier. Delivery, Shipping Policy, FAQ and `deliverySummary()` say "by bike" and "by your preferred courier". Settings has one Nairobi fee field.
+- **Tested:** tsc, lint, source tests. A rolled-back database test covered Nairobi 5k (300), Nairobi 15k (0), CBD (0), Mombasa (0), pickup (0), no courier (refused) and G4S (accepted, stored, fee 0), and left nothing behind. Locally as Grace: the courier field shows only outside Nairobi, Next is disabled until it is filled, and the summary says "Courier's charges". `tests/checkout.spec.ts` now checks that the field appears.
+- **Rule:** AGENTS.md §10 rule 6 now names the courier rule.
+
 ## 2026-12-19 — Claude — POS Pay button fits on one line on laptops
 
 - **What:** on laptop-width screens (1024–1535px) the till's Suspend button shows only its pause icon (tooltip, `aria-label="Suspend sale"` and F6 unchanged; the left toolbar still has "Suspend Sale F6"), and the Pay button never wraps. On screens 720px high or less the Clear/Suspend/Pay row is 44px tall.

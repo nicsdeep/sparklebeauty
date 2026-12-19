@@ -12,8 +12,8 @@ import { MAX_LINE_QTY, useCart } from "@/lib/cart";
 import { incentives } from "@/lib/incentives";
 import { ruleLabel } from "@/lib/pricing";
 import { useCheckoutState, type CheckoutState } from "@/lib/checkout-state";
-import { deliverySummary } from "@/lib/store-types";
-import { deliveryFee, kes, type PaymentMethod } from "@/lib/format";
+import { COURIER_NOTE, deliverySummary } from "@/lib/store-types";
+import { deliveryFee, deliveryLabel, inNairobi, kes, type PaymentMethod } from "@/lib/format";
 import { Combobox } from "@/components/combobox";
 import { KENYA_COUNTIES, knownCounty } from "@/lib/kenya";
 
@@ -38,7 +38,7 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
-const EMPTY_DELIVERY: NonNullable<CheckoutState["delivery"]> = { method: "delivery", address_line1: "", address_line2: "", city: "Nairobi", county: "Nairobi", notes: "", save: true };
+const EMPTY_DELIVERY: NonNullable<CheckoutState["delivery"]> = { method: "delivery", address_line1: "", address_line2: "", city: "Nairobi", county: "Nairobi", notes: "", courier: "", save: true };
 
 export function CheckoutWizard({ profile, addresses }: {
   profile: { full_name: string; phone: string; email: string } | null;
@@ -153,7 +153,7 @@ export function CheckoutWizard({ profile, addresses }: {
             <dl className="space-y-2 text-[16px] text-ink">
               <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{kes(cart.subtotal)}</dd></div>
               {discount > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount ({state.promoCode})</dt><dd className="tabular-nums">-{kes(discount)}</dd></div>}
-              <div className="flex justify-between"><dt>Delivery</dt><dd className="tabular-nums">{stepIndex < 2 ? "Next step" : fee ? kes(fee) : "Free"}</dd></div>
+              <div className="flex justify-between"><dt>Delivery</dt><dd className="tabular-nums">{stepIndex < 2 ? "Next step" : deliveryLabel(delivery.method, delivery, fee)}</dd></div>
             </dl>
             <div className="flex items-center justify-between rounded-full bg-brand-100 px-5 py-3.5">
               <span className="text-[20px] font-extrabold" style={{ color: NAVY }}>Total</span>
@@ -297,7 +297,9 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
   const store = useStore();
   const [d, setD] = useState(initial);
   const set = (patch: Partial<typeof d>) => { const next = { ...d, ...patch }; setD(next); onChange(next); };
-  const valid = d.method === "pickup" || (d.address_line1.trim() && d.city.trim() && knownCounty(d.county));
+  // Outside Nairobi the order goes by the customer's preferred courier, at the courier's charges.
+  const byCourier = d.method === "delivery" && !!knownCounty(d.county) && !inNairobi(d);
+  const valid = d.method === "pickup" || (d.address_line1.trim() && d.city.trim() && knownCounty(d.county) && (!byCourier || d.courier?.trim()));
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (valid) onNext(d); }}>
       <StepCard Icon={Truck} title="Delivery" subtitle="Choose how you'd like to receive your order."
@@ -336,6 +338,11 @@ function DeliveryStep({ initial, addresses, onChange, onBack, onNext }: {
               <Combobox variant="form" label="County" required value={d.county} onChange={(v) => set({ county: v })} allLabel="Choose county"
                 placeholder="Type a county or town…" options={COUNTY_OPTIONS} />
             </div>
+            {byCourier && (
+              <Field label="Preferred courier" hint={COURIER_NOTE}>
+                <input className={inputClass} value={d.courier ?? ""} onChange={(e) => set({ courier: e.target.value })} required placeholder="e.g. G4S, Wells Fargo, Easy Coach" />
+              </Field>
+            )}
             <Field label="Delivery notes (optional)"><input className={inputClass} value={d.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="e.g. Call when at the gate" /></Field>
             <label className="flex items-center gap-2 text-[15px]">
               <input type="checkbox" className="size-4 accent-brand-600" checked={d.save} onChange={(e) => set({ save: e.target.checked })} /> Save this address to my account

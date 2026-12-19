@@ -18,7 +18,6 @@ export type StoreSettings = {
   tiktok_url: string | null;
   youtube_url: string | null;
   delivery_fee_nairobi: number;
-  delivery_fee_other: number;
   free_delivery_threshold: number;
   free_delivery_areas: string[];
   /** Shop's KRA PIN, printed on tax invoices. */
@@ -29,27 +28,30 @@ export type StoreSettings = {
 
 const ksh = (n: number) => "KES " + Math.round(n).toLocaleString("en-KE");
 
-type DeliveryWording = Pick<StoreSettings, "delivery_fee_nairobi" | "delivery_fee_other" | "free_delivery_threshold" | "free_delivery_areas">;
+type DeliveryWording = Pick<StoreSettings, "delivery_fee_nairobi" | "free_delivery_threshold" | "free_delivery_areas">;
 
 /**
  * The delivery promise, the same everywhere (banner, home, product, cart, footer, policy pages):
  * "Free delivery over KES 10,000 within Nairobi · Countrywide delivery available".
- * Free delivery is for Nairobi only (public.delivery_fee()); the rest of Kenya pays the normal fee.
+ * Free delivery is for Nairobi only (public.delivery_fee()); the rest of Kenya goes by courier.
  */
 export function deliveryPromise(s: Pick<StoreSettings, "free_delivery_threshold">) {
   return `Free delivery over ${ksh(s.free_delivery_threshold)} within Nairobi · Countrywide delivery available`;
 }
 
-/** The fees: "Nairobi KES 300, free over KES 10,000 · rest of Kenya KES 500 · free to CBD (Nairobi)" */
+/** The fees: "Nairobi KES 300 by bike, free over KES 10,000 · rest of Kenya by your preferred courier, at its charges · free to CBD (Nairobi)" */
 export function deliverySummary(s: DeliveryWording) {
   const parts = [
-    s.delivery_fee_nairobi ? `Nairobi ${ksh(s.delivery_fee_nairobi)}, free over ${ksh(s.free_delivery_threshold)}` : "Nairobi free",
-    `rest of Kenya ${s.delivery_fee_other ? ksh(s.delivery_fee_other) : "free"}`,
+    s.delivery_fee_nairobi ? `Nairobi ${ksh(s.delivery_fee_nairobi)} by bike, free over ${ksh(s.free_delivery_threshold)}` : "Nairobi free by bike",
+    "rest of Kenya by your preferred courier, at its charges",
   ];
   const areas = s.free_delivery_areas.filter((a) => a.trim());
   if (areas.length) parts.push(`free to ${areas.join(", ")} (Nairobi)`);
   return parts.join(" · ");
 }
+
+/** Outside Nairobi: said at checkout, on the delivery pages and in the FAQ. */
+export const COURIER_NOTE = "Outside Nairobi we send your order with your preferred courier. The courier's charges apply and are not included in your order total.";
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 

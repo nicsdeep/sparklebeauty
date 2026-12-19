@@ -40,7 +40,7 @@ export async function checkPromo(code: string, subtotal: number): Promise<Action
 export type PlaceOrderInput = {
   items: { variant_id: string; quantity: number }[];
   contact: { full_name: string; phone: string; email: string };
-  delivery: { method: "delivery" | "pickup"; address_line1?: string; address_line2?: string; city?: string; county?: string; notes?: string; save?: boolean };
+  delivery: { method: "delivery" | "pickup"; address_line1?: string; address_line2?: string; city?: string; county?: string; notes?: string; courier?: string; save?: boolean };
   paymentMethod: PaymentMethod;
   promoCode?: string;
   /** Made once per checkout and sent with every attempt, so a retry after a lost reply returns the same order. */
