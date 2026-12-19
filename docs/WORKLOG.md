@@ -1,5 +1,16 @@
 # Sparkle work log
 
+## 2026-12-19 — Claude — Announcement bar: four quiet rotating messages
+
+- **What (Nicholas's spec):**
+  - **Messages:** one at a time: "Free delivery in Nairobi on orders over KES {free_threshold}", "Countrywide delivery available", "Fast, reliable delivery across Kenya", "Track your order from purchase to delivery" (links to `/order/track`).
+  - **Behaviour:** rotates every 4.5 s with a soft fade and slight upward slide. No marquee and no dots (the dot buttons and `aria-roledescription="carousel"` were removed).
+  - **Pausing:** a mouse hover pauses it (`pointerType === "mouse"`, so a tap on a phone can't freeze it). Keyboard focus also pauses it.
+  - **Reduced motion:** the message changes with no movement.
+  - **Layout:** same slim pink bar (h-9 / h-10), centred, with an icon per message.
+- **Migration** `20261219140000_announcement_messages.sql` sets the rows; the fallback list in `lib/announcements.ts` matches.
+- **Tested:** rolled-back migration test (exact rows and order); tsc, lint. The live bar was checked after deploy.
+
 ## 2026-12-19 — Claude — Admin pages fit a phone screen
 
 - **Why:** Nicholas asked that every page be mobile responsive and stick well. An audit of 111 page/width combinations (16 shop pages, product, order, 18 admin pages and detail pages at 320, 390 and 768 px, signed in as the demo customer and the demo admin) found every storefront page fine (no sideways scroll; header and bottom bar stay put). Four admin pages were wider than the screen: Dashboard (624px on a phone) and Reports (1,272px), whose chart date labels refused to shrink; order detail at 320px; customer detail at 320 and 390px. The Reports header didn't stay put because of that sideways scroll.
