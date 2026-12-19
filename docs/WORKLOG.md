@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-19 — Claude — Account page no longer crashes on a hidden wishlist product
+
+- **Why:** Nicholas saw "Something went wrong" (error code 3209051307) on `/account`. Grace's wishlist holds a product that has since been hidden from the shop, and RLS returns no product for it, so `p.category.slug` read null and the page crashed.
+- **What:** `app/(shop)/account/page.tsx` lists only wishlist items whose product is still visible (`saved`), and the category is optional. New smoke test: the signed-in customer's account page loads.
+- **Tested:** reproduced live and locally (stack trace at `account/page.tsx:117`); fixed locally; tsc, lint, source tests. A crawl of 48 live customer and admin pages found no other page error.
+
 ## 2026-12-19 — Claude — Nairobi is decided by the county
 
 - **Why:** after #141 the live checkout test failed. Checkout starts with the town "Nairobi", and `inNairobi()`/`in_nairobi()` counted county *or* town, so a customer who picked Uasin Gishu and left the town unchanged was treated as Nairobi. That meant no courier was asked for and the KES 300 was charged. No order was placed by the failed test.

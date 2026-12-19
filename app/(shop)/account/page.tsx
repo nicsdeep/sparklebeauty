@@ -28,6 +28,8 @@ export default async function AccountPage() {
     supabase.from("loyalty_transactions").select("id, points, reason, created_at").eq("customer_id", profile.id)
       .order("created_at", { ascending: false }).limit(6),
   ]);
+  type SavedProduct = { id: string; name: string; slug: string; image_urls: string[] | null; category: { slug: string } | null; brand: { name: string } | null };
+  const saved = (wishlist.data ?? []).map((w) => w.product as unknown as SavedProduct | null).filter((p): p is SavedProduct => !!p);
   const unread = (notifications.data ?? []).filter((n) => !n.read_at).length;
   const spent = (orders.data ?? []).filter((o) => o.status !== "cancelled").reduce((s, o) => s + Number(o.total_amount), 0);
 
@@ -111,14 +113,14 @@ export default async function AccountPage() {
         <Card>
           <div id="wishlist" className="scroll-mt-40"><CardHeader title="Wishlist" /></div>
           <ul className="grid grid-cols-2 gap-3 p-5">
-            {(wishlist.data ?? []).map((w) => {
-              const p = w.product as unknown as { id: string; name: string; slug: string; image_urls: string[] | null; category: { slug: string }; brand: { name: string } | null };
+            {/* A saved product that has since been hidden from the shop isn't listed (RLS returns no product). */}
+            {saved.map((p) => {
               return (
                 <li key={p.id}><Link href={`/product/${p.slug}`} className="block text-sm font-semibold hover:text-brand-700">
-                  <ProductImage category={p.category.slug} name={p.name} image={p.image_urls?.[0]} size="sm" /><span className="mt-1.5 block">{p.name}</span></Link></li>
+                  <ProductImage category={p.category?.slug ?? ""} name={p.name} image={p.image_urls?.[0]} size="sm" /><span className="mt-1.5 block">{p.name}</span></Link></li>
               );
             })}
-            {!wishlist.data?.length && <li className="col-span-2 flex items-center gap-2 text-ink-muted"><Heart className="size-4" /> Tap the heart on any product to save it.</li>}
+            {!saved.length && <li className="col-span-2 flex items-center gap-2 text-ink-muted"><Heart className="size-4" /> Tap the heart on any product to save it.</li>}
           </ul>
         </Card>
         <Card>
