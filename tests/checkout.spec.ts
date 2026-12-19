@@ -69,9 +69,10 @@ test("checkout: place an order, pay with simulated M-Pesa, then cancel it as a t
     await cancelAsTest(browser, orderNumber);
     cancelled = true;
 
-    // Grace's account no longer lists it.
+    // Grace's order list no longer shows it (her notifications about it may remain).
     await page.goto("/account");
-    await expect(page.getByText(orderNumber)).toHaveCount(0);
+    await expect(page.getByText("My orders").filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(`${orderNumber}.*items`) })).toHaveCount(0);
   } finally {
     // If a step after placing failed, still cancel the order so its stock is released.
     if (orderNumber && !cancelled) await cancelAsTest(browser, orderNumber).catch(() => {});
