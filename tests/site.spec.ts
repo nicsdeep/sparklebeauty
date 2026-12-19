@@ -173,3 +173,12 @@ test("shop filters run in the database: a price filter holds on every card, and 
   }
   await expect(page.getByText(new RegExp(`^Showing 1\\D9 of ${total} products$`)).filter({ visible: true })).toBeVisible();
 });
+
+test("a signed-in customer's account page loads, even with a hidden product on the wishlist", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByText("Shop as Grace Achieng").click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/account");
+  await expect(page.getByText("Hello, Grace").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+});
