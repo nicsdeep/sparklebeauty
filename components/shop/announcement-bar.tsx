@@ -25,8 +25,8 @@ function Rich({ text }: { text: string }) {
 
 /**
  * Slim storefront announcement bar: one short message at a time, changing every 4.5 s with a soft
- * fade and a slight upward slide. It pauses while hovered or focused and when the tab is hidden.
- * With reduced motion the message changes without any movement or fade.
+ * fade and a slight upward slide. No marquee, no dots. It pauses while hovered or focused and when
+ * the tab is hidden. With reduced motion the message changes without any movement or fade.
  */
 export function AnnouncementBar({ messages }: { messages: BarMessage[] }) {
   const [index, setIndex] = useState(0);
@@ -67,8 +67,8 @@ export function AnnouncementBar({ messages }: { messages: BarMessage[] }) {
   );
 
   return (
-    <section aria-label="Announcements" aria-roledescription="carousel"
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+    <section aria-label="Announcements"
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setPaused(true); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setPaused(false); }}
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
       className="relative overflow-hidden bg-brand-600 text-white">
       {/* Soft sheen, as in the brand banners */}
@@ -81,15 +81,6 @@ export function AnnouncementBar({ messages }: { messages: BarMessage[] }) {
           style={{ transitionDuration: `${FADE_MS}ms` }}>
           {m.href ? <Link href={m.href} className="flex min-w-0 items-center gap-2.5 underline-offset-4 hover:underline">{body}</Link> : body}
         </div>
-        {messages.length > 1 && (
-          <div className="absolute right-4 hidden items-center gap-1.5 md:flex" role="group" aria-label="Choose announcement">
-            {messages.map((x, i) => (
-              <button key={x.id} type="button" onClick={() => { setLeaving(false); setIndex(i); }} aria-label={`Announcement ${i + 1} of ${messages.length}`}
-                aria-current={i === index % messages.length ? "true" : undefined}
-                className={cx("size-1.5 rounded-full transition-colors", i === index % messages.length ? "bg-white" : "bg-white/45 hover:bg-white/70")} />
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );
