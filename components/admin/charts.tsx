@@ -51,9 +51,11 @@ export function BarChart({ data, height = 190 }: { data: { label: string; value:
             ))}
           </div>
         </div>
-        <div className="mt-2 flex gap-1.5 sm:gap-2.5">
+        {/* The end labels line up with the chart's edges, and no label can reach past them (even a hidden one would widen the page). */}
+        <div className="mt-2 flex gap-1.5 overflow-hidden sm:gap-2.5">
           {data.map((d, i) => (
-            <span key={d.label} className={cx("min-w-0 flex-1 whitespace-nowrap text-center text-[11px] text-ink-muted", (i / step) % 2 === 1 && "max-sm:invisible", i % step !== 0 && "invisible")}>{d.label}</span>
+            <span key={d.label} className={cx("min-w-0 flex-1 whitespace-nowrap text-center text-[11px] text-ink-muted", i === 0 && "text-left", i === data.length - 1 && "text-right",
+              (i / step) % 2 === 1 && "max-sm:invisible", i % step !== 0 && "invisible")}>{d.label}</span>
           ))}
         </div>
       </div>

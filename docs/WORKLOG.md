@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-20 — Claude — Chart date labels stay inside the chart
+
+- **Why:** the admin phone test still failed after #148. Hiding elements one at a time on the live page found the real cause: the "Revenue by day" chart. Since #145 its date labels can shrink, and the last one ("20 Dec", centred) spilled past the chart's right edge. Hidden labels count towards page width too. The #148 `Card` change stays; it is still right for wide tables in grids.
+- **What:** `components/admin/charts.tsx`: the first and last labels align to the chart's edges, and the label row is `overflow-hidden`.
+- **Tested:** the live page measured 321px at 320px wide and returned to 320 once that card was hidden. tsc, lint. The live test re-runs after the deploy.
+
 ## 2026-12-20 — Claude — Cards never widen the page
 
 - **Why:** after #147 the post-deploy test "admin pages have no sideways scrolling on a phone" failed. Reports was 1px wider than a 320px phone, because today's top-product figure ("KES 21,629") made the table wider. The table already scrolls in its own box, but the card holding it is a grid item, which grows to fit its content.
