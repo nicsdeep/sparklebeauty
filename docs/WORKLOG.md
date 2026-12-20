@@ -1,5 +1,24 @@
 # Sparkle work log
 
+## 2026-12-20 — Claude — Category-aware product details (Add/Edit Product step 3, Review, shop product page)
+
+- **Nicholas's spec:** the same 4 steps and the same admin design. Step 3 shows only the chosen category's fields, in compact sections that open when needed. Review shows everything plus previews. The shop page shows only sections with data. The storefront reference design is for the shop only.
+- **Database:** migration `20261220090000_product_details.sql` adds `products.details` (jsonb) with a key/length check. Both save functions also save `details`, in the same call. No new table; prices, wholesale, VAT, stock and POS are untouched.
+- **`lib/product-details.ts`:** fields, labels, families (hair, beauty, perfume, wellness, general, by top-level category), sections, `cleanDetails()` and `productInfo()`. Used by both the form and the shop page.
+- **Admin (`product-form.tsx`):**
+  - Step 3 has expandable sections with an "N added / Optional" status. Health & Wellness shows "Use verified information from the product label. Do not add unsupported medical claims."
+  - Size is hidden when the options are sizes. Details typed under another category are dropped on save. Description, benefits, how to use and ingredients are never dropped: a section outside the category still shows if it already holds content (3 hair and 4 perfume products have ingredients).
+  - Review adds photo thumbnails (main marked), an option table (SKU, barcode, retail, wholesale 10+, stock), VAT, every filled detail, a shop-card preview and a product-page preview.
+- **Shop (`product/[slug]/page.tsx`, `product-tabs.tsx`):**
+  - The short description sits under the name.
+  - Tabs: About this product (description and a brand/category/type/size list), How to use, Ingredients / Contents, What the label says, Important information / Warnings, Reviews. Only tabs with data appear.
+  - On phones they are sections that open in place, the first one open.
+- **Tested:**
+  - Rolled-back database test: create/update save only allowed, trimmed keys; an update without details keeps them; bad keys, numbers and over-long text are refused; existing products keep empty details.
+  - Locally as the demo admin at 1280 and 390, without saving (details left out of the two queries for the run, because the column isn't live yet): the Health & Wellness sections and note; values kept through Back/Next; Review contents; switching to Wigs shows Texture and Hair type; the edit page shows filled status; the shop page shows tabs on desktop and opening sections on a phone.
+  - tsc, lint, source tests. New smoke test for the product page sections.
+- **New rule:** AGENTS.md §10 rule 7.
+
 ## 2026-12-19 — Claude — Announcement bar: four quiet rotating messages
 
 - **What (Nicholas's spec):**

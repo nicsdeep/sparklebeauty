@@ -199,3 +199,15 @@ test("a signed-in customer's account page loads, even with a hidden product on t
   await expect(page.getByText("Hello, Grace").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
 });
+
+test("product page: About this product, as tabs on a computer and sections that open on a phone", async ({ page }) => {
+  await page.goto(PRODUCT);
+  await expect(page.getByRole("tab", { name: "About this product" })).toBeVisible();
+  await expect(page.locator("#panel-about").getByText("Category:")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const about = page.getByRole("button", { name: "About this product" });
+  await expect(about).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#panel-about").getByText("Category:")).toBeVisible();
+  await about.click();
+  await expect(page.locator("#panel-about").getByText("Category:")).toBeHidden();
+});

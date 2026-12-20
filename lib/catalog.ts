@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { cleanDetails, type ProductDetails } from "@/lib/product-details";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { chunks, fetchAll } from "@/lib/supabase/fetch-all";
@@ -44,6 +45,8 @@ export type Product = {
   benefits: string[];
   how_to_use: string | null;
   ingredients: string | null;
+  /** The category's extra facts (products.details; lib/product-details.ts). */
+  details: ProductDetails;
   category: { slug: string; name: string; parentSlug: string | null };
   brand: string | null;
   variants: Variant[];
@@ -52,7 +55,7 @@ export type Product = {
 export type Category = { id: string; name: string; slug: string; description: string | null; parent_id: string | null; sort_order: number };
 
 const PRODUCT_SELECT = `id, name, slug, description, rating, review_count, is_featured, is_active, created_at, image_urls,
-  benefits, how_to_use, ingredients,
+  benefits, how_to_use, ingredients, details,
   category:categories!inner(id, slug, name, parent:parent_id(slug)),
   brand:brands(name),
   product_variants(id, sku, barcode, name, color, shade, size, hair_length, hair_texture, hair_type, hair_style, image_url, is_active,
@@ -75,6 +78,7 @@ function toProduct(row: any): Product {
     benefits: row.benefits ?? [],
     how_to_use: row.how_to_use,
     ingredients: row.ingredients,
+    details: cleanDetails(row.details),
     category: { slug: row.category.slug, name: row.category.name, parentSlug: row.category.parent?.slug ?? null },
     brand: row.brand?.name ?? null,
     variants: (row.product_variants ?? [])

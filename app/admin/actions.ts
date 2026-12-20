@@ -1,5 +1,6 @@
 "use server";
 
+import type { ProductDetails } from "@/lib/product-details";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -394,6 +395,8 @@ export type ProductInput = {
   product: {
     name: string; category_slug: string; brand: string; description: string; images: string[]; is_featured: boolean; is_active: boolean;
     benefits: string[]; how_to_use: string; ingredients: string; option_type: string; hair_texture: string; hair_type: string;
+    /** The category's extra facts (lib/product-details.ts), saved to products.details. */
+    details: ProductDetails;
     /** KRA eTIMS tax type (B = VAT 16%). Saved with the product, in the same database call. */
     tax_type: TaxType;
   };

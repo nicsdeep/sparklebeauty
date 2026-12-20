@@ -209,7 +209,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261219140000`)
+## Database (as of migration `20261220090000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -282,6 +282,7 @@ Migrations, in order:
 50. `20261219121000_drop_delivery_fee_other.sql`: drops `store_settings.delivery_fee_other` (applied once the app no longer read it).
 51. `20261219130000_county_decides_nairobi.sql`: `in_nairobi()` goes by the county; the town counts only when there is no county (checkout's town starts as "Nairobi", so it can't decide).
 52. `20261219140000_announcement_messages.sql`: the bar's four messages (free Nairobi delivery over the threshold; countrywide delivery; fast, reliable delivery across Kenya; track your order); "Original products, trusted brands" kept inactive.
+53. `20261220090000_product_details.sql`: `products.details` (jsonb, default `{}`) holds the optional category facts: `short_description`, `product_type`, `skin_type`, `fragrance_type`, `size`, `scent_notes`, `suitable_for`, `label_claims`, `warnings`, `important_info`. The `products_details_shape` check allows only those keys, each text of at most 2,000 characters. `admin_create_product()` / `admin_update_product()` save `p_product->'details'` (trimmed, without empty values; an update without the key leaves them).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -389,6 +390,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | 2026-12-19 | One WhatsApp number, 0702 388 724, for every customer-facing WhatsApp link (`store_settings.whatsapp_number`); the Support/Admin/Sales list is gone | Nicholas |
 | 2026-12-19 | Free delivery over KES 10,000 is within Nairobi only; countrywide delivery is available and outside Nairobi the normal fee applies. Wording everywhere comes from `deliveryPromise()`: "Free delivery over KES 10,000 within Nairobi · Countrywide delivery available" | Nicholas |
 | 2026-12-19 | Delivery within Nairobi is by bike for KES 300 (free over KES 10,000 and to CBD); the rest of Kenya goes by the customer's preferred courier at the courier's charges, named at checkout and not added to the order total. The "rest of Kenya" fee is gone | Nicholas |
+| 2026-12-20 | Add/Edit Product step 3 is category-aware: `lib/product-details.ts` maps each top-level category to its fields, sections and labels (hair, beauty, perfume, Health & Wellness with "What the label says" and warnings, general). The same file decides the shop product page's sections (About this product with brand/category/type/size, How to use, Ingredients / Contents, What the label says, Important information), shown only when they have content. Admin keeps its own design; the storefront reference is for the shop page only | Nicholas |
 | 2026-12-19 | The POS till uses the full screen on laptops and desktops: no centred container, the menu starts as icons, products on the left, and the sale panel fills the height with totals and Pay always in view (only the cart scrolls). Phones keep the stacked layout | Nicholas |
 | 2026-12-14 | A product with no photo of its own shows a drawn tile instead of its category's stock photo (replaces that part of the 2026-12-10 row): the kind of product, read from its name (`productType()` in `lib/product-type.ts`, e.g. Lotion, Fragrance, Faux locs), as an icon on a soft theme tint picked from its name, tagged "Photo coming soon". No stock picture stands in for a product anywhere (cards, product page, cart, checkout, orders, admin, POS). `CATEGORY_IMAGES` is only for the home page's category tiles. Real photos still come from Sparkle's bulk upload (audit G12) | Nicholas |
 | 2026-12-14 | Demo stock counts (10 per variant) stay visible in the shop during testing, so stock, low-stock alerts and checkout can be tested. The real stock count is loaded before go-live (audit G5) | Nicholas |
