@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-20 — Claude — Cards never widen the page
+
+- **Why:** after #147 the post-deploy test "admin pages have no sideways scrolling on a phone" failed. Reports was 1px wider than a 320px phone, because today's top-product figure ("KES 21,629") made the table wider. The table already scrolls in its own box, but the card holding it is a grid item, which grows to fit its content.
+- **What:** `Card` (`components/ui.tsx`) is `min-w-0`, so a wide table scrolls inside any card in any grid or flex row. This fixes this case and every similar admin layout. Cards that aren't grid or flex items are unaffected.
+- **Tested:** tsc, lint. The live admin phone test re-runs after the deploy.
+
 ## 2026-12-20 — Claude — Category-aware product details (Add/Edit Product step 3, Review, shop product page)
 
 - **Nicholas's spec:** the same 4 steps and the same admin design. Step 3 shows only the chosen category's fields, in compact sections that open when needed. Review shows everything plus previews. The shop page shows only sections with data. The storefront reference design is for the shop only.
