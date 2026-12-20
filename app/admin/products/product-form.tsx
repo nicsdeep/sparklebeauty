@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Info, Plus, Search, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Field, cx, inputClass } from "@/components/ui";
 import { PhotoManager } from "@/components/admin/photo-manager";
 import { Combobox } from "@/components/combobox";
@@ -11,6 +11,7 @@ import { stockText } from "@/components/product-result-row";
 import { ProductImage } from "@/components/shop/product-image";
 import { formatDateTime, kes } from "@/lib/format";
 import { safeAction } from "@/lib/safe-action";
+import { EXTRA_SECTIONS, FAMILIES, FIELDS, cleanDetails, familyFields, familyOf, fieldLabel, productInfo, type DetailKey, type FieldId, type SectionId } from "@/lib/product-details";
 import { TAX_TYPES, type TaxType } from "@/lib/tax";
 import { createProduct, updateProduct, type ProductInput } from "../actions";
 
@@ -45,8 +46,12 @@ const SECOND: Record<string, { label: string; values: string }> = { colour_lengt
 const optionLabel = (kind: string, r: { option: string; option2?: string }) => (SECOND[kind] ? [r.option.trim(), (r.option2 ?? "").trim()].filter(Boolean).join(" · ") : r.option.trim());
 export const EMPTY_PRODUCT: ProductFormValues = {
   name: "", category_slug: "", brand: "", description: "", images: [], is_featured: false, is_active: true,
-  benefits: [], how_to_use: "", ingredients: "", option_type: "none", hair_texture: "", hair_type: "", tax_type: "B",
+  benefits: [], how_to_use: "", ingredients: "", option_type: "none", hair_texture: "", hair_type: "", tax_type: "B", details: {},
 };
+/** Option types that already give each option its own size, so the product-level Size field is hidden. */
+const SIZED = new Set(["size", "colour_size"]);
+/** Fields kept in products columns; the rest of a family's fields go in products.details. */
+const COLUMN_FIELDS = new Set<FieldId>(["description", "how_to_use", "ingredients", "hair_texture", "hair_type"]);
 
 const STEPS = [
   { id: "product", label: "Product", title: "What are you adding?", heading: "Product" },
@@ -136,7 +141,15 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     return kids.length ? kids.map((k) => ({ value: k.slug, label: k.name, hint: c.name })) : [{ value: c.slug, label: c.name }];
   });
   const categoryName = categoryOptions.find((c) => c.value === p.category_slug)?.label ?? "";
-  const isHair = categories.find((c) => c.slug === p.category_slug)?.parent === "hair" || p.category_slug === "hair";
+  // The category decides which details step 3 offers and the shop shows (lib/product-details.ts).
+  const family = familyOf(p.category_slug, categories.find((c) => c.slug === p.category_slug)?.parent);
+  const isHair = family === "hair";
+  const keepFields = useMemo(() => {
+    const f = familyFields(family) as Set<string>;
+    if (SIZED.has(p.option_type)) f.delete("size");
+    return f;
+  }, [family, p.option_type]);
+  const [openSections, setOpenSections] = useState<Set<SectionId>>(() => new Set(["basic"]));
   const set = (patch: Partial<ProductFormValues>) => { setP((v) => ({ ...v, ...patch })); setSaved(false); };
   const setRow = (i: number, patch: Partial<ProductRow>) => { setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))); setSaved(false); };
   const existing = rows.filter((r) => r.id).length;
@@ -158,7 +171,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     try {
       const d = JSON.parse(localStorage.getItem(draftKey) ?? "null") as Draft | null;
       if (d && d.base === baseline) {
-        setP(d.p); setRows(d.rows); setSameWholesale(d.same); setRestoredAt(d.at); setSaved(false); setJustCreated(false);
+        setP({ ...EMPTY_PRODUCT, ...d.p, details: d.p.details ?? {} }); setRows(d.rows); setSameWholesale(d.same); setRestoredAt(d.at); setSaved(false); setJustCreated(false);
         setReached(STEPS.length - 1);
       } else if (d) localStorage.removeItem(draftKey);
     } catch { /* storage unavailable or unreadable: start fresh */ }
@@ -233,7 +246,13 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     setTried(true); setServerError(null);
     const first = Object.keys(errors)[0];
     if (first) { goStep(stepOf(first)); return; }
-    const product = { ...p, benefits: p.benefits.map((b) => b.trim()).filter(Boolean), hair_texture: isHair ? p.hair_texture : "", hair_type: isHair ? p.hair_type : "" };
+    // Only the chosen category's fields are saved; details typed under another category are dropped.
+    // Description, benefits, how to use and ingredients are always kept (step 3 shows them whenever they hold anything).
+    const product = {
+      ...p, benefits: p.benefits.map((b) => b.trim()).filter(Boolean),
+      hair_texture: isHair ? p.hair_texture : "", hair_type: isHair ? p.hair_type : "",
+      details: cleanDetails(p.details, keepFields),
+    };
     const variants = (p.option_type === "none" ? rows.slice(0, Math.max(1, existing)) : rows)
       .map(({ onHand: _onHand, ...r }) => ({ ...r, option: p.option_type === "none" ? "" : r.option }));
     start(async () => {
@@ -311,9 +330,53 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     );
   };
 
+  // Step 3: the category's sections, plus any section that already holds something from before.
+  const valueOf = (f: FieldId | "benefits"): string => {
+    if (f === "benefits") return benefits.join("");
+    if (COLUMN_FIELDS.has(f)) return p[f as "description"] ?? "";
+    return p.details[f as DetailKey] ?? "";
+  };
+  const hasValue = (f: FieldId | "benefits") => valueOf(f).trim() !== "";
+  const sections = [
+    ...FAMILIES[family].sections.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => keepFields.has(f)) })).filter((sec) => sec.fields.length),
+    ...EXTRA_SECTIONS.filter((x) => !FAMILIES[family].sections.some((sec) => sec.id === x.id) && x.fields.some(hasValue)),
+  ];
+  const toggleSection = (id: SectionId) => setOpenSections((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const setField = (f: FieldId, v: string) => (COLUMN_FIELDS.has(f) ? set({ [f]: v } as Partial<ProductFormValues>) : set({ details: { ...p.details, [f]: v } }));
+  /** One step 3 field, labelled for the category (e.g. "Pack size" for Health & Wellness). */
+  const fieldInput = (f: FieldId | "benefits") => {
+    if (f === "benefits") return (
+      <div>
+        <p className="mb-1.5 text-sm font-semibold">{fieldLabel(family, "benefits")} <span className="font-normal text-ink-muted">(up to 3)</span></p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {benefits.map((b, i) => (
+            <input key={i} value={b} maxLength={80} aria-label={`${fieldLabel(family, "benefits")} ${i + 1}`} onChange={(e) => { const nextB = [...benefits]; nextB[i] = e.target.value; set({ benefits: nextB }); }} className={inputClass}
+              placeholder={family === "wellness" ? ["As on the label", "", ""][i] : ["e.g. Deeply moisturises", "e.g. Long-lasting", "e.g. Easy to use"][i]} />
+          ))}
+        </div>
+      </div>
+    );
+    const spec = FIELDS[f];
+    const value = valueOf(f);
+    return (
+      <Field label={fieldLabel(family, f)}>
+        {spec.long
+          ? <textarea value={value} maxLength={spec.max} onChange={(e) => setField(f, e.target.value)} rows={f === "description" ? 4 : 3} className={cx(inputClass, "h-auto py-3")} placeholder={spec.placeholder} />
+          : <input value={value} maxLength={spec.max} onChange={(e) => setField(f, e.target.value)} className={inputClass} placeholder={spec.placeholder} />}
+      </Field>
+    );
+  };
+  // What the shop's product page will show, from the same rules the page uses.
+  const sizes = SIZED.has(p.option_type) ? rows.filter((r) => r.active).map((r) => (p.option_type === "size" ? r.option : r.option2 ?? "").trim()).filter(Boolean) : [];
+  const info = productInfo({
+    category: { slug: p.category_slug, name: categoryName, parentSlug: categories.find((c) => c.slug === p.category_slug)?.parent ?? null },
+    brand: p.brand.trim() || null, description: p.description, benefits, how_to_use: p.how_to_use, ingredients: p.ingredients,
+    details: cleanDetails(p.details, keepFields), hair_texture: isHair ? p.hair_texture : null, hair_type: isHair ? p.hair_type : null, sizes: [...new Set(sizes)],
+  });
+
   const preview = (
     <Card className="p-4">
-      <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><Eye className="size-4 text-ink-muted" /> How it looks in the shop</p>
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><Eye className="size-4 text-ink-muted" /> Shop card</p>
       <div className="flex gap-3">
         <span className="size-20 shrink-0"><ProductImage category={p.category_slug || "hair"} name={p.name || "Product"} image={p.images[0]} size="sm" className="rounded-lg" /></span>
         <div className="min-w-0">
@@ -330,6 +393,28 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
             {rows.map((r, i) => <option key={i} value={i}>{label(r, i)}</option>)}
           </select>
         </label>
+      )}
+    </Card>
+  );
+
+  /** A small version of the shop's product page: the same sections, in the same order, only those with content. */
+  const pagePreview = (
+    <Card className="p-4">
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><Eye className="size-4 text-ink-muted" /> Product page</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-brand-700">{[p.brand, categoryName].filter(Boolean).join(" · ")}</p>
+      <p className="mt-0.5 font-bold leading-snug">{p.name || <span className="text-ink-muted">Product name</span>}</p>
+      {info.lead && <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{info.lead}</p>}
+      <p className="mt-1 font-bold text-brand-700 tabular-nums">{num(pr?.retail ?? "") > 0 ? kes(num(pr!.retail)) : "KES –"}</p>
+      {info.benefits.length > 0 && (
+        <ul className="mt-2 space-y-0.5 text-xs">{info.benefits.map((b) => <li key={b} className="flex items-center gap-1.5"><Check className="size-3.5 text-brand-600" aria-hidden />{b}</li>)}</ul>
+      )}
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {["About this product", ...info.sections.map((x) => x.label)].map((t) => <span key={t} className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold">{t}</span>)}
+      </div>
+      {info.about.facts.length > 0 && (
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+          {info.about.facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}
+        </dl>
       )}
     </Card>
   );
@@ -520,45 +605,89 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
         )}
 
         {step === "details" && (
-          <div className="space-y-4">
-            <p className="text-sm text-ink-muted">Shown on the product&apos;s page in the shop. Leave anything empty and it won&apos;t show.</p>
-            <Field label="Description"><textarea value={p.description} onChange={(e) => set({ description: e.target.value })} rows={4} className={cx(inputClass, "h-auto py-3")} placeholder="A short, clear description" /></Field>
-            {isHair && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Texture"><input value={p.hair_texture} onChange={(e) => set({ hair_texture: e.target.value })} className={inputClass} placeholder="e.g. Body Wave" /></Field>
-                <Field label="Hair type"><input value={p.hair_type} onChange={(e) => set({ hair_type: e.target.value })} className={inputClass} placeholder="e.g. 100% Human Hair" /></Field>
-              </div>
+          <div className="space-y-3">
+            <p className="text-sm text-ink-muted">Shown on the product&apos;s page in the shop. Every field is optional; anything left empty won&apos;t show.
+              {categoryName && <> These are the details for <strong className="text-ink">{categoryName}</strong>.</>}</p>
+            {FAMILIES[family].note && (
+              <p className="flex gap-2 rounded-lg bg-amber-bg px-3 py-2 text-sm text-amber-fg"><Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {FAMILIES[family].note}</p>
             )}
-            <div>
-              <p className="mb-1.5 text-sm font-semibold">Benefits (up to 3)</p>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {benefits.map((b, i) => (
-                  <input key={i} value={b} aria-label={`Benefit ${i + 1}`} onChange={(e) => { const nextB = [...benefits]; nextB[i] = e.target.value; set({ benefits: nextB }); }} className={inputClass} placeholder={["e.g. Long-lasting", "e.g. Soft and natural", "e.g. Easy to style"][i]} />
-                ))}
-              </div>
-            </div>
-            <Field label="How to use"><textarea value={p.how_to_use} onChange={(e) => set({ how_to_use: e.target.value })} rows={3} className={cx(inputClass, "h-auto py-3")} /></Field>
-            <Field label="Key ingredients"><textarea value={p.ingredients} onChange={(e) => set({ ingredients: e.target.value })} rows={3} className={cx(inputClass, "h-auto py-3")} /></Field>
+            {sections.map((sec) => {
+              const filled = sec.fields.filter(hasValue).length;
+              const open = openSections.has(sec.id);
+              return (
+                <div key={sec.id} className="rounded-xl border border-line">
+                  <button type="button" aria-expanded={open} aria-controls={`section-${sec.id}`} onClick={() => toggleSection(sec.id)}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                    <span className="font-semibold">{sec.title}</span>
+                    <span className="flex items-center gap-2 text-sm text-ink-muted">
+                      {filled ? <Badge tone="mint">{filled === 1 && sec.fields.length === 1 ? "Added" : `${filled} added`}</Badge> : "Optional"}
+                      <ChevronDown className={cx("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+                    </span>
+                  </button>
+                  {open && (
+                    <div id={`section-${sec.id}`} className="grid gap-4 border-t border-line p-4 sm:grid-cols-2">
+                      {sec.fields.map((f) => <div key={f} className={cx((f === "benefits" || FIELDS[f as FieldId]?.long || f === "short_description") && "sm:col-span-2")}>{fieldInput(f)}</div>)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 
         {step === "review" && (
           <div className="space-y-5">
             <div>
-              {summary("product", [["Name", p.name || "–"], ["Category", categoryName || "–"], ...(p.brand ? [["Brand", p.brand] as [string, ReactNode]] : []), ["Photos", p.images.length || "None yet"]])}
+              {summary("product", [["Name", p.name || "–"], ["Category", categoryName || "–"], ...(p.brand ? [["Brand", p.brand] as [string, ReactNode]] : []),
+                ["Photos", p.images.length ? (
+                  <span className="flex flex-wrap gap-1.5">
+                    {p.images.map((src, i) => (
+                      <span key={src} className={cx("relative size-12 overflow-hidden rounded-lg border", i === 0 ? "border-brand-600" : "border-line")}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt="" className="size-full object-cover" />
+                        {i === 0 && <span className="absolute inset-x-0 bottom-0 bg-brand-600 text-center text-[9px] font-bold text-white">MAIN</span>}
+                      </span>
+                    ))}
+                  </span>
+                ) : "None yet"]])}
               {summary("price", [
                 ...(hasOptions ? [["Options", `${rows.length} (${OPTION_TYPES.find((o) => o.value === p.option_type)?.label.toLowerCase()})`] as [string, ReactNode]] : []),
                 ["Retail", priceText],
                 ["Wholesale", same ? "Same as retail" : rows.length === 1 && num(rows[0].wholesale) > 0 ? kes(num(rows[0].wholesale)) : hasOptions ? "Set per option" : "–"],
                 ["Stock", stockTotal],
+                ["VAT", `${p.tax_type} · ${TAX_TYPES[p.tax_type as TaxType]}`],
               ])}
-              {summary("details", [
-                ["Description", p.description.trim() ? <span className="line-clamp-2">{p.description}</span> : "None"],
-                ["Benefits", benefits.filter((b) => b.trim()).length || "None"],
-                ["How to use", p.how_to_use.trim() ? "Added" : "None"],
-              ])}
+              {/* Each option with its own code, barcode, prices and stock. */}
+              <div className="-mx-1 overflow-x-auto pb-2">
+                <table className="w-full min-w-[520px] text-sm">
+                  <thead className="text-left text-xs text-ink-muted">
+                    <tr><th className="px-1 py-1.5 font-medium">{hasOptions ? "Option" : "Item"}</th><th className="px-1 py-1.5 font-medium">SKU</th><th className="px-1 py-1.5 font-medium">Barcode</th>
+                      <th className="px-1 py-1.5 text-right font-medium">Retail</th><th className="px-1 py-1.5 text-right font-medium">Wholesale (10+)</th><th className="px-1 py-1.5 text-right font-medium">Stock</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {rows.map((r, i) => (
+                      <tr key={r.id ?? `new-${i}`} className={cx(!r.active && "text-ink-muted")}>
+                        <td className="px-1 py-1.5">{label(r, i)}{!r.active && " (hidden)"}</td>
+                        <td className="px-1 py-1.5 font-mono text-xs">{r.sku || <span className="font-sans text-ink-muted">Made on save</span>}</td>
+                        <td className="px-1 py-1.5 font-mono text-xs">{r.barcode || "–"}</td>
+                        <td className="px-1 py-1.5 text-right tabular-nums">{num(r.retail) > 0 ? kes(num(r.retail)) : "–"}</td>
+                        <td className="px-1 py-1.5 text-right tabular-nums">{num(r.wholesale) > 0 ? kes(num(r.wholesale)) : "–"}</td>
+                        <td className="px-1 py-1.5 text-right tabular-nums">{r.id ? r.onHand ?? 0 : Math.max(0, num(r.stock) || 0)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {summary("details", (() => {
+                const items: [string, ReactNode][] = sections.flatMap((sec) => sec.fields.filter(hasValue).map((f) => [fieldLabel(family, f),
+                  f === "benefits" ? benefits.filter((b) => b.trim()).join(" · ") : <span className="line-clamp-2 whitespace-pre-line">{valueOf(f)}</span>] as [string, ReactNode]));
+                return items.length ? items : [["Details", "None yet (optional)"]];
+              })())}
             </div>
-            {preview}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {preview}
+              {pagePreview}
+            </div>
             <div className="space-y-2.5">
               <label className="flex items-center gap-2.5 text-sm font-semibold">
                 <input type="checkbox" checked={p.is_featured} onChange={(e) => set({ is_featured: e.target.checked })} className="size-5 accent-brand-600" /> Feature on the homepage

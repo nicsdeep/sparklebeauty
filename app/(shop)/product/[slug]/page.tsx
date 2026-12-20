@@ -16,12 +16,14 @@ import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
 import { getStoreSettings } from "@/lib/store";
 import { deliveryPromise, deliverySummary } from "@/lib/store-types";
+import { productInfo } from "@/lib/product-details";
+import { cx } from "@/components/ui";
 
 type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const product = await getProduct((await params).slug);
-  return { title: product?.name ?? "Product", description: product?.description ?? undefined };
+  return { title: product?.name ?? "Product", description: product?.details.short_description ?? product?.description ?? undefined };
 }
 
 function Stars({ rating, size = "size-4" }: { rating: number; size?: string }) {
@@ -61,11 +63,36 @@ export default async function ProductPage({ params }: Params) {
   ]);
   const breaks = Object.fromEntries(quotes.map((q) => [q.variant_id, q.breaks]));
 
-  // Only sections we have real information for (Nicholas, 2026-12-09). The description and key
-  // benefits sit at the top of the page, so the tabs hold How to Use, Ingredients and Reviews.
+  // Only sections we have real information for (Nicholas, 2026-12-09), chosen and labelled by the
+  // product's category (lib/product-details.ts, the same rules Admin's Review preview uses).
+  const first = product.variants[0];
+  const info = productInfo({ ...product, hair_texture: first?.hair_texture, hair_type: first?.hair_type,
+    sizes: [...new Set(product.variants.map((v) => v.size).filter((x): x is string => !!x))] });
+  const prose = "whitespace-pre-line text-[16px] leading-relaxed text-ink-muted";
   const tabs: ProductTab[] = [
-    ...(product.how_to_use ? [{ id: "how-to-use", label: "How to Use", content: <p className="whitespace-pre-line text-[16px] leading-relaxed text-ink-muted">{product.how_to_use}</p> }] : []),
-    ...(product.ingredients ? [{ id: "ingredients", label: "Ingredients", content: <p className="whitespace-pre-line text-[16px] leading-relaxed text-ink-muted">{product.ingredients}</p> }] : []),
+    {
+      id: "about", label: "About this product",
+      content: (
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] md:gap-8">
+          {info.about.text && <p className={prose}>{info.about.text}</p>}
+          <dl className={cx("grid content-start gap-3 text-[15px]", !info.about.text && "md:col-span-2")}>
+            {info.about.facts.map(([k, v]) => (
+              <div key={k} className="flex gap-2"><dt className="shrink-0 font-semibold">{k}:</dt><dd className="min-w-0 text-ink-muted">{v}</dd></div>
+            ))}
+          </dl>
+        </div>
+      ),
+    },
+    ...info.sections.map((sec) => ({
+      id: sec.id === "use" ? "how-to-use" : sec.id, label: sec.label,
+      content: (
+        <div className="space-y-4">
+          {sec.blocks.map((b, i) => (
+            <div key={i}>{b.heading && <h3 className="mb-1 font-semibold">{b.heading}</h3>}<p className={prose}>{b.text}</p></div>
+          ))}
+        </div>
+      ),
+    })),
     {
       id: "reviews",
       label: product.review_count > 0 ? `Reviews (${product.review_count})` : "Reviews",
@@ -110,15 +137,15 @@ export default async function ProductPage({ params }: Params) {
             )}
             {sold && <span className="font-semibold text-ink">{sold}</span>}
           </div>
-          {product.description && <p className="mt-4 text-[16px] leading-relaxed text-ink-muted">{product.description}</p>}
+          {info.lead && <p className="mt-4 text-[16px] leading-relaxed text-ink-muted">{info.lead}</p>}
 
           <div className="mt-6">
             <AddToCart product={product} stock={stock} breaks={breaks} wishlisted={wishlist.includes(product.id)} />
           </div>
 
-          {product.benefits.length > 0 && (
-            <ul className="mt-6 grid gap-3 sm:grid-cols-3">
-              {product.benefits.slice(0, 6).map((b) => (
+          {info.benefits.length > 0 && (
+            <ul className="mt-6 grid gap-3 sm:grid-cols-3" aria-label={info.family === "wellness" ? "Benefits / intended use" : "Key benefits"}>
+              {info.benefits.slice(0, 6).map((b) => (
                 <li key={b} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 text-[15px] font-semibold leading-snug">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><Check className="size-5" aria-hidden /></span>
                   {b}
