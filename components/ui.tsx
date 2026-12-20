@@ -63,7 +63,8 @@ export function StockBadge({ stock, showCount = false }: { stock?: Stock; showCo
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-line bg-white", className)}>{children}</div>;
+  // min-w-0: inside a grid or flex row, a wide table scrolls within the card instead of widening the page.
+  return <div className={cx("min-w-0 rounded-2xl border border-line bg-white", className)}>{children}</div>;
 }
 
 export function CardHeader({ title, action, subtitle }: { title: string; action?: ReactNode; subtitle?: string }) {
