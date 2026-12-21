@@ -1,5 +1,18 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Admin Orders revamp (phone list, desktop preview drawer)
+
+- **Why:** Nicholas asked for a cleaner Orders page on phones and desktops, UX/UI only, with nothing regressed.
+- **What:**
+  - **Header** with Create Order (to the POS, as before) and **4 status cards** (All, New, In Progress, Completed) with counts for the current channel, dates and search. The cards are the status filter; the groups live in `app/admin/orders/tabs.ts`.
+  - **Channel chips** (All, Online, POS, Wholesale), the **date picker** from the dashboard with an "All dates" choice (`PeriodPicker` now takes `period: null` and `allLabel`; `lib/period.ts` gains `readOptionalPeriod()`), **search** and **Filters** (`orders-filters.tsx`: status incl. Cancelled, channel and date range; a bottom sheet on phones, a panel on desktops) and Reset.
+  - **Search** now also finds a customer phone (spaces, 0 or 254 prefix ignored) and an M-Pesa receipt code (`payments.provider_reference`), besides order number and name.
+  - **Phones:** compact rows (number, date, customer, channel, amount, status, chevron) that open the order page; no table, no sideways scroll. Pager text shrinks to arrows on phones (shared `Pagination`).
+  - **Desktops:** the list is near full width (shell max width 1920 px, like the dashboard). Columns Order #, Customer, Channel, Items, Amount, Status (+ payment), Date & Time, Actions. A row click or the eye button opens a right-hand **preview drawer** (`order-preview.tsx`) with status, customer, channel, items, payment method, amount, the items and View full order. It sets `?order=` with the History API, so the list keeps its filters, page and scroll and isn't reloaded; Back, X or Escape closes it.
+  - **Not added:** a select-checkbox column (no bulk actions exist), Export and a payment-status filter (neither is supported today).
+- **Tested:** tsc, lint, source tests; a local production build against the live database as the demo admin: search by phone/number/name/M-Pesa code, URL filters, the filter sheet, preview open/switch/Back/Escape with scroll kept and no list reload, no sideways scroll at 320/390 px and no table scroll at 1280 px. New smoke test "admin orders: compact rows and a filter sheet on a phone, a preview drawer on a desktop".
+- **No changes to:** database, routes, roles, permissions or order logic.
+
 ## 2026-12-21 — Claude — Dashboard date picker
 
 - **Why:** Nicholas asked for a date picker on the admin dashboard; the date range was only a label.

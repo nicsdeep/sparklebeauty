@@ -91,11 +91,14 @@ body {
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .drawer-in { animation: drawer-in 200ms ease-out both; }
 .fade-in { animation: fade-in 150ms ease-out both; }
+/* Bottom sheets on phones (e.g. the Orders filters); on wider screens the same panel is a dropdown. */
+@keyframes drawer-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (max-width: 639px) { .drawer-up { animation: drawer-up 220ms ease-out both; } }
 @media (prefers-reduced-motion: reduce) {
   .sparkle-twinkle { animation: none; opacity: 0.9; }
   .sparkle-glow { animation: none; }
   .announce-in { animation: none; }
-  .drawer-in, .fade-in { animation: none; }
+  .drawer-in, .fade-in, .drawer-up { animation: none; }
 }
 
 /* Receipts (components/receipt-document.tsx): when one is on screen, print only the receipt, as a

@@ -76,8 +76,8 @@ export function Pagination({ page, size, total, noun, anchor }: { page: number; 
     <nav className="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Pages">
       <p className="text-ink-muted">Showing {from}–{Math.min(page * size, total)} of {total} {noun}</p>
       <div className="flex flex-wrap items-center gap-1.5">
-        {page > 1 ? <Link href={href(page - 1)} scroll={!!anchor} className={cx(link, "border-line bg-white")}><ChevronLeft className="size-4" /> Previous</Link>
-          : <span className={cx(link, "border-line text-ink-muted opacity-50")}><ChevronLeft className="size-4" /> Previous</span>}
+        {page > 1 ? <Link href={href(page - 1)} scroll={!!anchor} className={cx(link, "border-line bg-white")}><ChevronLeft className="size-4" /><span className="max-sm:sr-only">Previous</span></Link>
+          : <span className={cx(link, "border-line text-ink-muted opacity-50")}><ChevronLeft className="size-4" /><span className="max-sm:sr-only">Previous</span></span>}
         {nums.map((n, i) => (
           <span key={n} className="flex items-center gap-1.5">
             {i > 0 && n - nums[i - 1] > 1 && <span className="px-1 text-ink-muted">…</span>}
@@ -85,9 +85,9 @@ export function Pagination({ page, size, total, noun, anchor }: { page: number; 
               className={cx(link, n === page ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/30")}>{n}</Link>
           </span>
         ))}
-        {page < pages ? <Link href={href(page + 1)} scroll={!!anchor} className={cx(link, "border-line bg-white")}>Next <ChevronRight className="size-4" /></Link>
-          : <span className={cx(link, "border-line text-ink-muted opacity-50")}>Next <ChevronRight className="size-4" /></span>}
-        {!anchor && <label className="ml-2 flex items-center gap-1.5 text-ink-muted">Per page
+        {page < pages ? <Link href={href(page + 1)} scroll={!!anchor} className={cx(link, "border-line bg-white")}><span className="max-sm:sr-only">Next</span><ChevronRight className="size-4" /></Link>
+          : <span className={cx(link, "border-line text-ink-muted opacity-50")}><span className="max-sm:sr-only">Next</span><ChevronRight className="size-4" /></span>}
+        {!anchor && <label className="ml-2 flex items-center gap-1.5 text-ink-muted max-sm:hidden">Per page
           <select value={size} onChange={(e) => set({ size: e.target.value === "20" ? null : e.target.value })} className="h-9 rounded-lg border border-line bg-white px-2 text-ink">
             {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>

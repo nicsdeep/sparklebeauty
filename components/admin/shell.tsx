@@ -221,7 +221,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         </header>
         <LiveRefresh staff />
         <Suspense><NavTrail /></Suspense>
-        <main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" ? "max-w-[1920px]" : "max-w-[1440px]"),
+        <main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
           bottomBar && "pb-24 lg:pb-6")}>{children}</main>
       </div>
 

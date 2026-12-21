@@ -177,6 +177,32 @@ test("admin orders, invoices and customers lists are paged", async ({ page }) =>
   }
 });
 
+test("admin orders: compact rows and a filter sheet on a phone, a preview drawer on a desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/orders");
+  // A phone gets rows, not the wide table, and nothing wider than the screen.
+  await expect(page.locator("main table")).toBeHidden();
+  await expect(page.locator('main a[href^="/admin/orders/"]').filter({ visible: true }).first()).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filter orders" });
+  await expect(sheet.getByText("Order status")).toBeVisible();
+  await expect(sheet.getByText("Date range")).toBeVisible();
+  await sheet.getByRole("button", { name: "Close filters" }).click();
+  await expect(sheet).toBeHidden();
+  // On a desktop a row opens the preview beside the list; Escape closes it.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator("main table tbody tr").first().click({ position: { x: 300, y: 10 } });
+  const preview = page.getByRole("dialog", { name: /^Order / });
+  await expect(preview.getByRole("link", { name: /View full order/ })).toBeVisible();
+  expect(page.url()).toContain("order=");
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+});
+
 test("POS customer picker works from the keyboard", async ({ page }) => {
   await page.goto("/login");
   await page.getByText("Sparkle Admin", { exact: true }).click();
