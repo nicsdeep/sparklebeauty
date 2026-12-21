@@ -1,8 +1,9 @@
+import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { callbackTokenOk, darajaTime, sourceIp, verifyStk } from "@/lib/mpesa";
 
 // Safaricom's M-Pesa Express (STK Push) result. The callback alone never marks an order paid: its
-// result is recorded (receipt code, phone, time), then Safaricom's status query confirms it and the
+// result is recorded (receipt code, phone, time), then, after answering Safaricom, its status query confirms it and the
 // database settles the order (payment_stk_result: idempotent, a repeat changes nothing).
 // docs/mpesa.md
 
@@ -45,15 +46,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     console.error(JSON.stringify({ event: "mpesa_stk_callback", status: "db_error", message: error.message }));
     return Response.json({ ResultCode: 1, ResultDesc: "Try again" }, { status: 500 });
   }
-  // Safaricom may still be finishing the payment: ask again a few times. If it still can't say, the
-  // checkout's status check or Admin → Payments asks later.
-  for (let attempt = 0; resultCode === 0 && attempt < 4; attempt++) {
-    if (attempt) await new Promise((r) => setTimeout(r, 2500));
-    const status = await verifyStk(db, checkoutRequestId).catch((e: Error) => {
-      console.error(JSON.stringify({ event: "mpesa_stk_verify", status: "failed", message: e.message }));
-      return "error";
+  // Answer Safaricom at once (a slow answer makes it send the callback again), then confirm with its
+  // status query. Safaricom may still be finishing the payment, so ask a few times; if it still
+  // can't say, the checkout's status check or Admin → Payments asks later.
+  if (resultCode === 0) {
+    after(async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 2000));
+        const status = await verifyStk(db, checkoutRequestId).catch((e: Error) => {
+          console.error(JSON.stringify({ event: "mpesa_stk_verify", status: "failed", message: e.message }));
+          return "error";
+        });
+        if (status !== "pending" && status !== "error") break;
+      }
     });
-    if (status !== "pending") break;
   }
   return Response.json({ ResultCode: 0, ResultDesc: "Accepted" });
 }

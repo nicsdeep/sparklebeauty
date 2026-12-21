@@ -19,9 +19,14 @@ customers who pay the shortcode directly. Added 2026-12-21 (migration `202612211
    - Payment, order and invoice are updated through `payment_settle`, the same path every M-Pesa
      payment takes.
    - The callback alone never marks an order paid, and nothing in the browser can.
-3. **Lost callbacks.**
-   - While the checkout modal is open, it asks the server every 4 s (`checkMpesaPayment`). After 20 s
-     without a callback, the server queries Safaricom itself.
+   - The route answers Safaricom at once and runs the status query afterwards (`after()`), so
+     Safaricom doesn't resend the callback while it waits.
+3. **Seeing the result, and lost callbacks.**
+   - While the checkout modal is open, it reads the order and its latest prompt straight from the
+     database every 2 s (`mpesaState()` in `lib/mpesa-status.ts`), so it shows "Payment successful"
+     within about 2 s of the order being paid.
+   - If 25 s pass without an answer, it asks the server instead, at most every 15 s
+     (`checkMpesaPayment`). The server queries Safaricom itself when no callback has come for 20 s.
    - Opening Admin → Payments also re-checks prompts still waiting after a minute.
    - An attempt Safaricom can't answer for a day becomes `timeout`.
 4. **C2B.** A payment made straight to the shortcode posts to `/api/pay/c2b/confirmation/<token>`,

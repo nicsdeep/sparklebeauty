@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — M-Pesa result shows within seconds
+
+- **Why:** Nicholas's first successful live tests (SPK-1169 KES 1 `ULLBX7G6XA`, SPK-1170 KES 10 `ULLBX7G6YK`) were paid in the database about 4 s after Safaricom's callback. The pop-up still took a long time to show it.
+  - The pop-up polled through a server action every 4 s. Next.js runs a page's server actions one at a time, so polls queued behind slow Safaricom status queries.
+  - The callback route also held its answer to Safaricom while it ran those queries (up to ~10 s). Safaricom then resent the callback twice (callbacks 17–19).
+- **What:**
+  - The live pop-up reads the order and its latest prompt straight from the database every 2 s, through RLS: a customer reads their own rows. The new `lib/mpesa-status.ts` (browser-safe) holds the wording and `mpesaState()`, shared with the server.
+  - The pop-up only asks the server (`checkMpesaPayment`, which may query Safaricom) after 25 s without an answer, at most every 15 s. Polls never overlap (chained timeouts).
+  - `checkMpesaPayment` no longer revalidates `/account` on every poll.
+  - The STK callback route answers Safaricom at once and confirms with the status query in `after()`, up to 5 tries.
+- **Tested:** tsc, lint and source tests. Nicholas's next KES 1 test is the live check.
+
 ## 2026-12-21 — Claude — Plain M-Pesa failure messages; first live test result
 
 - **Why:** Nicholas's first KES 1 test showed Safaricom's raw text in the pop-up: "Wrong credentials No money was taken." This was unclear, unpunctuated, and wrong for customers to see.
