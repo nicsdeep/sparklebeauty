@@ -2,7 +2,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { productType } from "../lib/product-type";
-import { darajaTime, msisdn, stkFailureMessage } from "../lib/mpesa";
+import { darajaTime, msisdn } from "../lib/mpesa";
+import { stkFailureMessage } from "../lib/mpesa-status";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
 

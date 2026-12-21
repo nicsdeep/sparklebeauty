@@ -6,6 +6,7 @@ import { kes } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { checkMpesaPayment, payOrder, startMpesaPayment } from "@/app/(shop)/actions";
 import { safeAction } from "@/lib/safe-action";
+import { LATEST_PROMPT_SELECT, mpesaState, ORDER_PAYMENT_SELECT, type MpesaState } from "@/lib/mpesa-status";
 
 /**
  * M-Pesa "Check your phone" modal (Nicholas's design, 2026-11-03). After the STK request is sent it
@@ -93,18 +94,35 @@ export function MpesaModal({ orderId, phone, amount, merchant, live, onPaid, onC
     return () => clearInterval(t);
   }, [status]);
 
-  // Watch the order: it turns paid when M-Pesa confirms (Safaricom, or the demo strip).
+  // Watch the order: it turns paid when M-Pesa confirms (Safaricom, or the demo strip). Live: read
+  // the order and its latest prompt straight from the database every 2 s (fast, no queue behind
+  // server calls); only when 25 s pass without an answer, ask the server, which asks Safaricom.
   useEffect(() => {
     if (status !== "waiting" || !live) return;
-    let watching = true;
-    const check = async () => {
-      const res = await safeAction(() => checkMpesaPayment(orderId));
-      if (!watching || !res.ok) return;
-      if (res.data.status === "paid") succeed(res.data.reference);
-      else if (res.data.status !== "waiting") { setStatus(res.data.status); setMessage(res.data.message ?? null); }
+    const supabase = createClient();
+    const opened = Date.now();
+    let watching = true, timer: ReturnType<typeof setTimeout>, askedServer = 0;
+    const tick = async () => {
+      let state: MpesaState | null = null;
+      if (Date.now() - opened > 25_000 && Date.now() - askedServer > 15_000) {
+        askedServer = Date.now();
+        const res = await safeAction(() => checkMpesaPayment(orderId));
+        if (res.ok) state = res.data;
+      } else {
+        const [{ data: order }, { data: prompt }] = await Promise.all([
+          supabase.from("orders").select(ORDER_PAYMENT_SELECT).eq("id", orderId).maybeSingle(),
+          supabase.from("payment_transactions").select(LATEST_PROMPT_SELECT).eq("order_id", orderId).eq("source", "stk")
+            .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+        ]);
+        if (order) state = mpesaState(order, prompt);
+      }
+      if (!watching) return;
+      if (state?.status === "paid") { succeed(state.reference); return; }
+      if (state && state.status !== "waiting") { setStatus(state.status); setMessage(state.message ?? null); return; }
+      timer = setTimeout(tick, 2000);
     };
-    const t = setInterval(check, 4000);
-    return () => { watching = false; clearInterval(t); };
+    timer = setTimeout(tick, 2000);
+    return () => { watching = false; clearTimeout(timer); };
   }, [status, live, orderId, succeed]);
 
   useEffect(() => {
