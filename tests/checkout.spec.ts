@@ -1,9 +1,11 @@
 import { expect, test, type Browser } from "@playwright/test";
 
-// End-to-end checkout on the live site (Nicholas, 2026-12-14: payment is simulated, so a real order
-// is fine). The demo customer Grace Achieng buys one item with the simulated M-Pesa prompt, checks
-// the order page, then the demo admin cancels it as a test order: stock goes back on sale, Grace
-// gets no cancellation notice, and the order stays out of order lists (orders.is_test).
+// End-to-end checkout on the live site (Nicholas, 2026-12-14). The demo customer Grace Achieng buys
+// one item, checks the order page, then the demo admin cancels it as a test order: stock goes back
+// on sale, Grace gets no cancellation notice, and the order stays out of order lists (orders.is_test).
+// While checkout payments are simulated it pays with the simulated M-Pesa prompt. Once real M-Pesa
+// is on (store_settings.mpesa_live) it never sends a real prompt or takes money: it chooses
+// "Pay at the shop" and only checks the M-Pesa option is offered (docs/mpesa.md).
 
 const PRODUCT = "/product/amara-baobab-lotion-ama-1339";
 
@@ -31,7 +33,7 @@ export async function cancelAsTest(browser: Browser, orderNumber: string) {
   await admin.close();
 }
 
-test("checkout: place an order, pay with simulated M-Pesa, then cancel it as a test", async ({ page, browser }) => {
+test("checkout: place an order, pay (simulated M-Pesa, or pay at the shop when M-Pesa is live), then cancel it as a test", async ({ page, browser }) => {
   test.setTimeout(240_000); // room for the cancel retries, so a slow run never leaves its order behind
   let orderNumber: string | null = null;
   let cancelled = false;
@@ -57,20 +59,27 @@ test("checkout: place an order, pay with simulated M-Pesa, then cancel it as a t
     await expect(page.getByLabel("Preferred courier")).toBeVisible();
     await page.getByRole("button", { name: /Pick up in store/ }).click();
     await page.getByRole("button", { name: /Next: Payment/ }).click();
-    await page.getByRole("radio", { name: /M-Pesa/ }).click();
-    const phone = page.getByLabel("M-Pesa phone number");
-    if (!(await phone.inputValue())) await phone.fill("0712345678");
-    await page.getByRole("button", { name: /Pay KES .* with M-Pesa/ }).click();
-
-    // Demo strip under the M-Pesa modal plays the customer's phone.
-    await page.getByRole("button", { name: "Approve" }).click();
+    const methods = page.getByRole("radiogroup", { name: "Payment method" });
+    const live = (await methods.getAttribute("data-mpesa")) === "live";
+    await expect(methods.getByRole("radio", { name: /M-Pesa/ })).toBeEnabled();
+    if (live) {
+      await methods.getByRole("radio", { name: /Pay at the shop/ }).click();
+      await page.getByRole("button", { name: "Place Order" }).click();
+    } else {
+      await methods.getByRole("radio", { name: /M-Pesa/ }).click();
+      const phone = page.getByLabel("M-Pesa phone number");
+      if (!(await phone.inputValue())) await phone.fill("0712345678");
+      await page.getByRole("button", { name: /Pay KES .* with M-Pesa/ }).click();
+      // Demo strip under the M-Pesa modal plays the customer's phone.
+      await page.getByRole("button", { name: "Approve" }).click();
+    }
     const confirmed = page.getByRole("dialog").filter({ hasText: /SPK-\d+/ });
     await expect(confirmed).toBeVisible({ timeout: 30_000 });
     orderNumber = ((await confirmed.textContent()) ?? "").match(/SPK-\d+/)![0];
 
     await page.goto(`/order/${orderNumber}`);
     await expect(page.getByText(orderNumber).first()).toBeVisible();
-    await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
+    if (!live) await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
 
     await cancelAsTest(browser, orderNumber);
     cancelled = true;

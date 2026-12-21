@@ -38,8 +38,7 @@ A digital commerce and business management platform for Sparkle Beauty & Cosmeti
 Currency is KES. The design standard is `design/Sparkle_Beauty_Cosmetics_Design_System.md`.
 
 The current build is a **CEO demo of the full Order-to-Cash flow**:
-- Payments are simulated; there's no real M-Pesa or card integration.
-- Demo data can be reset from Admin → Settings.
+- M-Pesa can take real payments through Safaricom Daraja (STK Push and C2B, `docs/mpesa.md`). Checkout stays simulated until an admin switches it live in Admin → Payments (`store_settings.mpesa_live`), after a real KES 1/10 test. There's no card provider yet.
 
 ## Repository layout
 
@@ -91,7 +90,7 @@ Nicholas chose the SVG files (2026-10-30). Use them unchanged.
 | Auth & data access | `@supabase/ssr` with the signed-in user's session. Business changes go through database functions | Built |
 | Database, auth | Supabase project `sparkle-beauty` (ref `msrgdmzczxgbilxeayck`, eu-west-1) | Live, seeded |
 | Hosting | Vercel project `lazima-iwork/sparklebeauty`, deployed from this repo's root. `vercel.json` sets the framework to Next.js (the project was created as "Other"); `package.json` `engines` pins Node 24.x | Env vars must be set in Vercel |
-| Payments | Simulated M-Pesa (STK-push style prompt), card and cash | Demo only |
+| Payments | M-Pesa through Safaricom Daraja: STK Push at checkout, C2B notifications, callbacks under `/api/pay/…` (`lib/mpesa.ts`, `docs/mpesa.md`). Simulated until switched live; card is simulated (demo) and offered only while M-Pesa is in demo; cash | Real M-Pesa ready (switch in Admin → Payments); card pending |
 | Node | 24 LTS locally | |
 
 No chart library: charts are simple components in `components/admin/charts.tsx`.
@@ -135,7 +134,7 @@ No chart library: charts are simple components in `components/admin/charts.tsx`.
     - demo admin sign-in.
 
     They never place orders.
-  - `tests/checkout.spec.ts`, run with `test:site`: the one test that places an order (decision 2026-12-14; payment is simulated). Grace Achieng adds an item, goes through the checkout steps with store pickup, and pays with the simulated M-Pesa prompt. The test checks the confirmation and the order page ("Paid"), then the demo admin cancels the order as a test, and the test checks it's gone from Grace's account. If a step fails after the order is placed, the test still cancels it.
+  - `tests/checkout.spec.ts`, run with `test:site`: the one test that places an order (decision 2026-12-14; payment is simulated). Grace Achieng adds an item, goes through the checkout steps with store pickup, and pays with the simulated M-Pesa prompt (once real M-Pesa is live it chooses "Pay at the shop" instead, so it never takes real money). The test checks the confirmation and the order page ("Paid" in demo mode), then the demo admin cancels the order as a test, and the test checks it's gone from Grace's account. If a step fails after the order is placed, the test still cancels it.
   - CI (`.github/workflows/checks.yml`): every PR and push to `main` runs typecheck, lint and `test:source`. After each push to `main`, a job waits for the "Vercel" commit status to show success, then runs `test:site` against https://sparklebeauty.vercel.app. Vercel reports deploys as commit statuses, not GitHub deployment events.
 - Database performance: the Supabase advisor tool isn't available to agents, so the equivalent checks are run with SQL. They cover unindexed foreign keys, RLS policies that re-evaluate `auth.uid()` per row, multiple permissive policies, and duplicate indexes. All were clean on 2026-11-03 after the index above.
 
@@ -149,8 +148,13 @@ Set these in `.env.local` locally and in Vercel → Settings → Environment Var
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client + server (the project's publishable key) | No: RLS and the database functions protect data |
 | `DEMO_PASSWORD` | server only | **Yes**: shared password of the demo accounts, used by the one-click demo sign-in. Never prefix with `NEXT_PUBLIC_` |
 | `CRON_SECRET` | server only (Vercel Production) | **Yes**: protects `/api/health`, the daily keep-alive check. Vercel Cron sends it as `Authorization: Bearer …`. Never prefix with `NEXT_PUBLIC_` |
+| `SUPABASE_SERVICE_ROLE_KEY` | server only (Vercel Production) | **Yes**: used only by `lib/supabase/service.ts` for M-Pesa (Safaricom's callbacks have no user session). It calls only the `payment_*` functions granted to `service_role` |
+| `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY` | server only (Vercel Production) | **Yes**: the production Daraja app's keys |
+| `MPESA_SHORTCODE`, `MPESA_TRANSACTION_TYPE`, `MPESA_PARTY_B` | server only | No: shortcode `1242786`; `CustomerPayBillOnline` (default) or `CustomerBuyGoodsOnline`; `MPESA_PARTY_B` only for a till |
+| `MPESA_CALLBACK_TOKEN` | server only | **Yes**: 24+ random characters, part of the Safaricom callback URLs |
+| `MPESA_ENV`, `MPESA_CALLBACK_BASE_URL` | server only | No, optional: `sandbox`; and the site's address for callbacks (default `https://sparklebeauty.vercel.app`) |
 
-The app does **not** use the Supabase service-role key.
+The service-role key is used only for M-Pesa (above); everything else acts as the signed-in user.
 
 ## Demo accounts
 
@@ -191,7 +195,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   `lib/live.ts` joins each topic once per tab. `components/live-refresh.tsx` re-renders the current page in place (shop layout and admin shell). The cart and the POS re-confirm their prices and stock on stock events.
 - **Split payments at the till.** A customer can pay with several methods in one sale, e.g. KES 350 cash and the KES 150 balance by M-Pesa, card or bank, without leaving the till. After a part payment the till shows the balance with one-tap buttons to pay it by another method. M-Pesa takes either the customer's number (simulated STK prompt) or the code of a payment they already made to the till; card and bank take an optional reference. Order pages list each payment.
-- **M-Pesa checkout prompt.** `components/shop/mpesa-modal.tsx` opens after the order is placed: "Check your phone" with the customer's number (+254 …), the amount and the shop name, a 5-minute countdown ring, Resend Request (30 s cooldown) and Cancel Payment. It checks the order every 3 s and switches by itself to paid (then the confirmation), declined/failed, expired or cancelled, without reloading. Payments are simulated, so a separate "Demo mode" strip under the modal plays the customer's phone (Approve calls `pay_order`, Decline shows the failed state). With a real Daraja integration: set `DEMO_PAYMENTS` to false and send the STK request on place and resend; the watching and states stay.
+- **M-Pesa checkout prompt.** `components/shop/mpesa-modal.tsx` opens after the order is placed: "Check your phone" with the customer's number (+254 …), the amount and the shop name, a 5-minute countdown ring, Resend Request (30 s cooldown) and Cancel Payment. It checks the order every 3 s and switches by itself to paid (then the confirmation), declined/failed, expired or cancelled, without reloading. With real M-Pesa live (`store_settings.mpesa_live`), the server sends the STK Push on place and on resend (`startMpesaPayment`), and the modal asks the server every 4 s (`checkMpesaPayment`), which queries Safaricom if the callback is late. In demo mode a separate "Demo mode" strip under the modal plays the customer's phone (Approve calls `pay_order`, Decline shows the failed state). The modal looks the same either way. Admin → Payments uses the same modal for the KES 1/10 real-money test.
 - **Order confirmation.** After checkout, `components/shop/order-confirmed-modal.tsx` opens: "Thank you, <name>!", the order number, total, payment status, reference (copy button) and delivery, with Track Order, Continue Shopping and View Order Details. Closing it leaves a small card on the confirmation step that can open it again.
 - **Customer order page** (`/order/<number>`): account side menu, a summary strip, items with photos and variant tags, totals, a 4-stage customer timeline (the admin keeps the full status flow), payment and delivery details, and Download Invoice, Print Receipt and Track Order buttons. A paid order still at `pending` shows as Confirmed.
 - **Track Order** (`/order/<number>/track`): summary strip, 4-step progress with times (Confirmed, Processing, Out for Delivery, Delivered; packed counts as Processing. Pickup: Confirmed, Processing, Ready for Pickup, Collected), a delivery-update card, items, delivery details and "What's next?". It updates live on the order's private realtime topic (`components/shop/live-order.tsx`; polls every 30 s only if the connection is down). The banner uses the fixed image `public/brand/delivery-rider-banner.webp`; its text follows the status, with the staff-set `estimated_delivery_at` when out for delivery. Stages and loading are shared in `app/(shop)/order/[number]/order-data.tsx`.
@@ -208,7 +212,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261221120000`)
+## Database (as of migration `20261221140000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -285,6 +289,14 @@ Migrations, in order:
 54. `20261221090000_track_order_link.sql`: the announcement "Track your order" links to `/account#orders` (it linked to `/order/track`, which is not a page).
 55. `20261221100000_remove_loyalty_points.sql`: loyalty points are removed (Nicholas, 2026-12-21). Drops `loyalty_transactions` and `profiles.loyalty_points`; `advance_order_as()`, `pos_complete_sale()`, `guard_profile_privileges()` (role protection unchanged) and `demo_seed()` no longer award, guard or seed points, and the completed-order message no longer mentions them.
 56. `20261221120000_remove_reset_demo.sql`: Reset demo is removed (Nicholas, 2026-12-21). Drops `reset_demo()`, `demo_seed()`, `demo_images()`, `demo_kids_collection()`, `demo_ratings()` and `demo_product_details()`. `demo_seed()` deleted every product, order and customer, so on the real catalogue it would have wiped it (it also no longer ran, because held till sales block deleting variants).
+57. `20261221140000_mpesa_daraja.sql`: real M-Pesa through Safaricom Daraja (Nicholas, 2026-12-21; `docs/mpesa.md`).
+  - `store_settings.mpesa_live` (default false): checkout's live switch.
+  - `payment_transactions`: the M-Pesa ledger, one row per STK attempt or C2B payment, linked to order, payment and customer; `checkout_request_id` and `mpesa_receipt` unique.
+  - `payment_callbacks`: every message to or from Safaricom (append-only audit trail).
+  - Server-only functions (`service_role`): `payment_stk_check`, `payment_stk_record`, `payment_stk_result` (idempotent; pays only after Safaricom's status query confirms), `payment_c2b_record` (pays an order only on an exact order-number and amount match; confirms till codes; otherwise `unmatched`), `payment_log`.
+  - Staff: `payment_link`, `payment_resolve`. Admins: `payment_create_test_order` (KES 1/10, `is_test`), `payment_set_live` (needs one successful test).
+  - Internal: `payment_settle` (marks payment and order paid, event, notification; also used by `pay_order`), `mpesa_amount` (whole shillings).
+  - `pay_order` is refused in live mode and for test orders; `mpesa_reference()` refuses to invent a code in live mode (so the till needs the real code).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -305,6 +317,7 @@ Tables in `public`, all with RLS on:
 - **Sales:**
   - `orders`: channel `online`, `pos` or `wholesale`; `client_ref` (till sales, unique); holds a customer contact snapshot, `delivery_method`, `promotion_id` and `created_by`.
   - `order_items`, `payments`, `promotions`
+  - `payment_transactions` (M-Pesa ledger) and `payment_callbacks` (Safaricom audit trail)
   - `order_events`: the status timeline.
 - **Other:** `wishlists`, `wishlist_items`, and `activity_log` (staff actions).
 
@@ -319,7 +332,10 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 | Function | Who | What it does |
 | --- | --- | --- |
 | `place_order(items, contact, delivery, payment_method, promo_code, client_ref)` | signed-in customer | Returns the existing order when `client_ref` was already used by this customer (a resent checkout). Otherwise prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
-| `pay_order(order_id, phone)` | order's customer | Simulated M-Pesa/card success: marks the payment paid with a reference |
+| `pay_order(order_id, phone)` | order's customer | Simulated M-Pesa/card success (demo only: refused when `store_settings.mpesa_live` is on, and for test orders) |
+| `payment_stk_result(…)`, `payment_c2b_record(…)` | server (`service_role`) only | Record Safaricom's STK result or C2B payment; the only way an online M-Pesa payment is marked paid (`docs/mpesa.md`) |
+| `payment_link(transaction, order_number, note)` / `payment_resolve(transaction, note)` | staff | Match an unmatched M-Pesa payment to an order (amount must match), or record how it was settled |
+| `payment_create_test_order(amount, phone)` / `payment_set_live(on)` | admin | KES 1/10 real-money test order; checkout's live switch (needs one successful test) |
 | `advance_order(order_id, note)` | staff | Moves the order one lifecycle step. Handles payment confirmation and stock deduction on dispatch. A paid order skips confirm and paid |
 | `complete_delivered_orders()` | pg_cron (hourly) | Completes orders delivered 3+ days ago. Uses `advance_order_as()`, the internal step function |
 | `cancel_order(order_id, reason)` | staff | Cancels before dispatch and releases stock |
@@ -371,6 +387,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 | Date | Decision | By |
 | --- | --- | --- |
+| 2026-12-21 | Real M-Pesa through Safaricom Daraja (production app, shortcode 1242786), replacing the 2026-12-15 "keep pending" for Daraja only (card, stock count and eTIMS stay pending). Keys only in Vercel's server environment. An order is marked paid only by Safaricom's confirmed result (STK callback plus status query, or an exactly matching C2B payment), never by the browser; duplicates change nothing; payments that don't match exactly wait for staff. Checkout stays simulated until an admin switches it live after a real KES 1/10 test; while live, card is "Coming soon" and the till needs the customer's real M-Pesa code | Nicholas |
 | 2026-12-01 | Add/Edit Product: a single-item product (no options) has its price and stock on Basic Details, with "Same as retail" for the wholesale price (ticked only while the two prices match); the Pricing & Stock tab shows only for products with options. Goal: a non-expert adds a product from one screen | Nicholas |
 | 2026-12-02 | Agents merge their own PRs once checks pass and there are no conflicts, without asking (`AGENTS.md` §5). Decisions that are Nicholas's (business rules, design choices, deleting things) are still asked first | Nicholas |
 | 2026-12-01 | Keep every agent (Claude, Codex, Lovable, others) on the same page: `AGENTS.md` now asks each agent to read every WORKLOG entry since its own last one, to merge `main` before resuming a branch, to name overlapping PRs, and to follow the shared code rules in its new section 10 (first rules: `safeAction()`, `keepValues()`, unsaved work kept in the browser). New all-agent rules go there | Nicholas |
@@ -456,6 +473,12 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
   - **Searching in the browser (§36):** the POS loads the whole catalogue into the till on purpose, so it can sell offline. The admin and shop header search (`components/search-suggest.tsx`) loads products, categories and customers once per tab. That's fine at today's size, but it needs to move to database search, debounced and with stale requests cancelled, before the catalogue or customer list grows into the thousands.
   - **Checkout town (§22):** the county is a searchable list of Kenya's 47 counties (typing a big town such as Eldoret or Thika finds its county); the town itself is still typed, since there are too many to list.
 
+- **M-Pesa (Daraja) set-up:**
+  - Nicholas adds the Vercel variables (`docs/mpesa.md`) and runs the KES 1 test, then switches checkout live in Admin → Payments.
+  - It isn't confirmed whether shortcode 1242786 is a Paybill or a Buy Goods till; the default is Paybill (`MPESA_TRANSACTION_TYPE`).
+  - C2B URLs are registered from Admin → Payments; Safaricom usually accepts them once in production, so register after the domain is settled (or ask Safaricom to update them).
+  - The till's M-Pesa prompt is still simulated: in live mode the cashier types the customer's M-Pesa code (a real STK Push at the till is a later step).
+  - An STK payment whose callback is lost and whose customer closed the page is confirmed when an admin opens Admin → Payments (there's no frequent background job on the current plan).
 - **KRA eTIMS isn't connected yet.** Tax invoices and credit notes are issued and kept in order with `etims_status = 'pending'`; nothing is sent to KRA. Connecting needs Sparkle's eTIMS (OSCU) registration from KRA: the shop's KRA PIN, branch ID, device serial and communication key (server-only secret). Then a server job sends pending invoices (never `is_test` ones: test orders' documents) and stores KRA's reply (`etims_receipt_number`, `etims_signature`, `etims_internal_data`, `etims_sent_at`). Admin → Invoices shows how many are waiting.
 - **Orders from before VAT** (including the demo seed) have no VAT lines and no tax invoice. Reports and dashboard revenue use order totals, which now include VAT for new orders.
 - **Offline POS limits:**

@@ -11,10 +11,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireStaff();
   const supabase = await createClient();
-  const [{ count: newOrders }, { data: stockCounts }, store] = await Promise.all([
-    supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  const [{ count: newOrders }, { data: stockCounts }, store, { count: unmatched }] = await Promise.all([
+    supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending").eq("is_test", false),
     supabase.rpc("admin_stock_alert_counts").single<{ out_of_stock: number; low_stock: number }>(),
     getStoreSettings(),
+    supabase.from("payment_transactions").select("id", { count: "exact", head: true }).eq("status", "unmatched"),
   ]);
   const out = stockCounts?.out_of_stock ?? 0;
   const low = stockCounts?.low_stock ?? 0;
@@ -22,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // The bell lists what needs someone's attention now; each line links to the list that resolves it.
   const alerts: AdminAlert[] = [
     ...(newOrders ? [{ text: `${plural(newOrders, "new order", "new orders")} waiting`, href: "/admin/orders?tab=new", tone: "brand" as const }] : []),
+    ...(unmatched ? [{ text: `${plural(unmatched, "M-Pesa payment needs", "M-Pesa payments need")} matching`, href: "/admin/payments?tab=attention", tone: "rose" as const }] : []),
     ...(out ? [{ text: `${plural(out, "item is", "items are")} out of stock`, href: "/admin/inventory?filter=low", tone: "rose" as const }] : []),
     ...(low ? [{ text: `${plural(low, "item is", "items are")} running low`, href: "/admin/inventory?filter=low", tone: "amber" as const }] : []),
   ];

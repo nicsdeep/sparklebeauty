@@ -30,6 +30,7 @@ const FALLBACK: StoreSettings = {
   free_delivery_areas: [],
   kra_pin: null,
   vat_registered: true,
+  mpesa_live: false,
 };
 
 /** Shop details and delivery pricing from public.store_settings (edited in Admin → Settings). */
@@ -56,5 +57,6 @@ export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
     free_delivery_areas: data.free_delivery_areas ?? [],
     kra_pin: data.kra_pin ?? null,
     vat_registered: data.vat_registered ?? true,
+    mpesa_live: data.mpesa_live ?? false,
   };
 });

@@ -10,6 +10,9 @@ import { toQuoteLine, type PriceBreak, type PriceRule, type QuoteLine } from "@/
 import { ANNOUNCEMENT_ICONS } from "@/lib/announcement-types";
 import { getProfile } from "@/lib/auth";
 import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
+import { mpesaSetup, msisdn, registerC2bUrls } from "@/lib/mpesa";
+import { createServiceClient } from "@/lib/supabase/service";
+import { startMpesaPayment } from "@/app/(shop)/actions";
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 const fail = (e: unknown) => ({ ok: false as const, error: (e as { message?: string })?.message ?? "Something went wrong." });
@@ -534,5 +537,67 @@ export async function removeCustomerPrice(customerId: string, variantId: string)
   const { error } = await supabase.from("customer_prices").delete().eq("customer_id", customerId).eq("variant_id", variantId);
   if (error) return fail(error);
   revalidatePath(`/admin/customers/${customerId}`);
+  return { ok: true, data: undefined };
+}
+
+// M-Pesa (Admin → Payments, docs/mpesa.md) ---------------------------------------------------
+
+/** Admins: a real KES 1 or KES 10 M-Pesa payment for a test order (orders.is_test), sent to `phone`. */
+export async function startPaymentTest(amount: number, phone: string): Promise<ActionResult<{ orderId: string; orderNumber: string }>> {
+  const profile = await getProfile();
+  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can run a payment test." };
+  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet: add the environment variables listed above in Vercel, then redeploy." };
+  if (!msisdn(phone)) return { ok: false, error: "Enter a Safaricom number, e.g. 0712 345 678." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("payment_create_test_order", { p_amount: amount, p_phone: phone })
+    .single<{ order_id: string; order_number: string }>();
+  if (error) return fail(error);
+  const sent = await startMpesaPayment(data.order_id, phone);
+  revalidatePath("/admin/payments");
+  if (!sent.ok) return { ok: false, error: `${data.order_number}: ${sent.error}` };
+  return { ok: true, data: { orderId: data.order_id, orderNumber: data.order_number } };
+}
+
+/** Admins: real M-Pesa at checkout on or off. On needs the set-up complete and one successful test. */
+export async function setMpesaLive(on: boolean): Promise<ActionResult> {
+  const profile = await getProfile();
+  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can switch payments." };
+  if (on && !mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("payment_set_live", { p_on: on });
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  return { ok: true, data: undefined };
+}
+
+/** Admins: registers the C2B confirmation/validation URLs for the shortcode with Safaricom. */
+export async function registerC2b(): Promise<ActionResult<{ message: string }>> {
+  const profile = await getProfile();
+  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can register M-Pesa URLs." };
+  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet." };
+  try {
+    const res = await registerC2bUrls();
+    await createServiceClient().rpc("payment_log", { p_kind: "c2b_register", p_outcome: res.ok ? "registered" : "failed", p_payload: res.log, p_source_ip: null });
+    return res.ok ? { ok: true, data: { message: res.message } } : { ok: false, error: `Safaricom said: ${res.message}` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Staff: a received M-Pesa payment that matched nothing pays this order. */
+export async function linkPayment(transactionId: string, orderNumber: string, note?: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("payment_link", { p_transaction_id: transactionId, p_order_number: orderNumber, p_note: note || null });
+  if (error) return fail(error);
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined };
+}
+
+/** Staff: an unmatched payment was dealt with another way (e.g. refunded); the note says how. */
+export async function resolvePayment(transactionId: string, note: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("payment_resolve", { p_transaction_id: transactionId, p_note: note });
+  if (error) return fail(error);
+  revalidatePath("/admin", "layout");
   return { ok: true, data: undefined };
 }

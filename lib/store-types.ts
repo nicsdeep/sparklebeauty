@@ -24,6 +24,8 @@ export type StoreSettings = {
   kra_pin: string | null;
   /** VAT registered: the VAT inside each (VAT-inclusive) price is shown on receipts and invoices. */
   vat_registered: boolean;
+  /** Real M-Pesa (Daraja) at checkout; false keeps simulated payments. Switched in Admin → Payments. */
+  mpesa_live: boolean;
 };
 
 const ksh = (n: number) => "KES " + Math.round(n).toLocaleString("en-KE");

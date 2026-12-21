@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, RotateCw, Smartphone, X, XCircle } from "lucide-react";
 import { kes } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
-import { payOrder } from "@/app/(shop)/actions";
+import { checkMpesaPayment, payOrder, startMpesaPayment } from "@/app/(shop)/actions";
 import { safeAction } from "@/lib/safe-action";
 
 /**
@@ -12,12 +12,12 @@ import { safeAction } from "@/lib/safe-action";
  * counts down, watches the order and changes state by itself: waiting → paid, cancelled, expired
  * or failed. No page refresh.
  *
- * Payments are simulated (there's no M-Pesa/Daraja integration yet), so a separate demo strip
- * under the modal plays the customer's phone: approve or decline. The modal itself looks exactly
- * like the real flow. When Daraja is added, set DEMO_PAYMENTS to false and send the STK request
- * from placeOrder / resend; this modal's watching and states stay the same.
+ * `live` (store_settings.mpesa_live, or Admin → Payments' real-money test): the prompt was sent to the
+ * phone by the server (startMpesaPayment), and the modal asks the server how it stands
+ * (checkMpesaPayment); only Safaricom's confirmation marks the order paid. Otherwise payments are
+ * simulated: a demo strip under the modal plays the customer's phone (approve or decline). The
+ * modal looks the same either way. docs/mpesa.md
  */
-export const DEMO_PAYMENTS = true;
 
 const PINK = "var(--color-brand-600)";
 const EXPIRES_SECONDS = 5 * 60;
@@ -55,8 +55,8 @@ function Ring({ seconds }: { seconds: number }) {
   );
 }
 
-export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }: {
-  orderId: string; phone: string; amount: number; merchant: string;
+export function MpesaModal({ orderId, phone, amount, merchant, live, onPaid, onClose }: {
+  orderId: string; phone: string; amount: number; merchant: string; live: boolean;
   onPaid: (reference?: string) => void; onClose: () => void;
 }) {
   const [status, setStatus] = useState<Status>("waiting");
@@ -65,6 +65,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
   const [message, setMessage] = useState<string | null>(null);
   const [reference, setReference] = useState<string | undefined>();
   const [demoBusy, setDemoBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const done = useRef(false);
   const continued = useRef(false);
 
@@ -92,14 +93,27 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
     return () => clearInterval(t);
   }, [status]);
 
-  // Watch the order: it turns paid when M-Pesa confirms (the real callback, or the demo strip).
+  // Watch the order: it turns paid when M-Pesa confirms (Safaricom, or the demo strip).
   useEffect(() => {
-    if (status !== "waiting") return;
+    if (status !== "waiting" || !live) return;
+    let watching = true;
+    const check = async () => {
+      const res = await safeAction(() => checkMpesaPayment(orderId));
+      if (!watching || !res.ok) return;
+      if (res.data.status === "paid") succeed(res.data.reference);
+      else if (res.data.status !== "waiting") { setStatus(res.data.status); setMessage(res.data.message ?? null); }
+    };
+    const t = setInterval(check, 4000);
+    return () => { watching = false; clearInterval(t); };
+  }, [status, live, orderId, succeed]);
+
+  useEffect(() => {
+    if (status !== "waiting" || live) return;
     const supabase = createClient();
-    let live = true;
+    let watching = true;
     const check = async () => {
       const { data } = await supabase.from("orders").select("payment_status, payments(provider_reference, status)").eq("id", orderId).maybeSingle();
-      if (!live || !data) return;
+      if (!watching || !data) return;
       if (data.payment_status === "paid") {
         const paid = (data.payments as { provider_reference: string | null; status: string }[] | null)?.find((p) => p.status === "paid");
         succeed(paid?.provider_reference ?? undefined);
@@ -108,8 +122,8 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
       }
     };
     const t = setInterval(check, 3000);
-    return () => { live = false; clearInterval(t); };
-  }, [status, orderId, succeed]);
+    return () => { watching = false; clearInterval(t); };
+  }, [status, live, orderId, succeed]);
 
   // Escape closes (the order stays waiting for payment).
   useEffect(() => {
@@ -118,8 +132,15 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
     return () => window.removeEventListener("keydown", onKey);
   }, [status, onClose]);
 
-  function resend() {
+  async function resend() {
     // A new STK request (demo: there is none to send, so the countdown starts again).
+    if (live) {
+      setSending(true);
+      const res = await safeAction(() => startMpesaPayment(orderId, phone));
+      setSending(false);
+      if (!res.ok) { setStatus("failed"); setMessage(res.error); return; }
+      if (res.data.status === "paid") { succeed(res.data.reference); return; }
+    }
     setStatus("waiting"); setLeft(EXPIRES_SECONDS); setCooldown(RESEND_COOLDOWN); setMessage(null);
   }
 
@@ -184,7 +205,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
 
           {canResend && (
             <>
-              <button onClick={resend} disabled={status === "waiting" && cooldown > 0}
+              <button onClick={resend} disabled={sending || (status === "waiting" && cooldown > 0)}
                 className="mt-7 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-surface text-[15px] font-medium text-ink transition hover:bg-line disabled:cursor-not-allowed disabled:text-ink-muted">
                 <RotateCw className="size-5" />
                 {status === "waiting" ? (cooldown > 0 ? `Resend Request (${cooldown}s)` : "Resend Request") : "Send New Request"}
@@ -202,7 +223,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, onPaid, onClose }
         </svg>
       </div>
 
-      {DEMO_PAYMENTS && status === "waiting" && (
+      {!live && status === "waiting" && (
         <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-white/40 bg-ink/70 px-4 py-2.5 text-center text-[13px] text-white/85" style={{ width: "min(92vw, 520px)" }}>
           <span><span className="font-semibold text-white">Demo mode:</span> no real M-Pesa request is sent. Play the customer&apos;s phone:</span>
           <button onClick={() => demo(true)} disabled={demoBusy} className="rounded-full bg-white/15 px-3 py-1 font-semibold text-white hover:bg-white/25 disabled:opacity-50">{demoBusy ? "Approving…" : "Approve"}</button>

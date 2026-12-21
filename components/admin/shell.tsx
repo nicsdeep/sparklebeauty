@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LogOut, Menu, Package,
-  Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, X,
+  Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, Wallet, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
 import { NavTrail } from "@/components/admin/back-link";
@@ -33,6 +33,7 @@ const SECTIONS: { title?: string; links: { href: string; label: string; Icon: ty
     { href: "/admin/promotions", label: "Promotions", Icon: Percent },
   ] },
   { title: "Money", links: [
+    { href: "/admin/payments", label: "Payments", Icon: Wallet },
     { href: "/admin/reports", label: "Reports", Icon: BarChart3 },
     { href: "/admin/invoices", label: "Invoices", Icon: ReceiptText },
     { href: "/admin/insights", label: "Suggestions", Icon: Lightbulb },

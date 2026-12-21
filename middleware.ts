@@ -18,7 +18,8 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-// /api/health is left out: the keep-alive check needs no session (docs/supabase-keep-alive.md).
+// /api/health and /api/pay (Safaricom's M-Pesa callbacks) are left out: they need no session
+// (docs/supabase-keep-alive.md, docs/mpesa.md).
 export const config = {
-  matcher: ["/((?!api/health|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  matcher: ["/((?!api/health|api/pay/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };
