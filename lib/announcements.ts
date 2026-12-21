@@ -7,7 +7,7 @@ const FALLBACK: Omit<Announcement, "id">[] = [
   { text: "Free delivery in Nairobi on orders over *KES {free_threshold}*", mobile_text: "Free Nairobi delivery over *KES {free_threshold}*", icon: "truck", href: "/delivery", is_active: true, sort_order: 1 },
   { text: "Countrywide delivery available", mobile_text: "Countrywide delivery available", icon: "map-pin", href: "/delivery", is_active: true, sort_order: 2 },
   { text: "Fast, reliable delivery across Kenya", mobile_text: "Fast, reliable delivery across Kenya", icon: "shield", href: "/delivery", is_active: true, sort_order: 3 },
-  { text: "Track your order from purchase to delivery", mobile_text: "Track your order to delivery", icon: "package", href: "/order/track", is_active: true, sort_order: 4 },
+  { text: "Track your order from purchase to delivery", mobile_text: "Track your order to delivery", icon: "package", href: "/account#orders", is_active: true, sort_order: 4 },
 ];
 
 /** Every announcement (admins also see inactive ones), in display order. */

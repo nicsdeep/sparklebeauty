@@ -191,6 +191,27 @@ test("shop filters run in the database: a price filter holds on every card, and 
   await expect(page.getByText(new RegExp(`^Showing 1\\D9 of ${total} products$`)).filter({ visible: true })).toBeVisible();
 });
 
+test("every announcement bar message links to a page that exists", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/login");
+  await page.getByText("Shop as Grace Achieng").click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/");
+  // The bar shows one message at a time; collect each message's link as it rotates.
+  const links = new Set<string>();
+  const bar = page.getByRole("region", { name: "Announcements" });
+  for (let i = 0; i < 30 && links.size < 4; i++) {
+    const href = await bar.locator("a").first().getAttribute("href").catch(() => null);
+    if (href) links.add(href);
+    await page.waitForTimeout(1000);
+  }
+  expect(links.size, "announcement links seen").toBeGreaterThan(0);
+  for (const href of links) {
+    await page.goto(href);
+    await expect(page.getByText("could not be found"), `${href} is a missing page`).toHaveCount(0);
+  }
+});
+
 test("a signed-in customer's account page loads, even with a hidden product on the wishlist", async ({ page }) => {
   await page.goto("/login");
   await page.getByText("Shop as Grace Achieng").click();
