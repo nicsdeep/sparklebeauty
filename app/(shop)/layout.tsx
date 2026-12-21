@@ -25,7 +25,10 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </Suspense>
         <LiveRefresh />
         <ShopTrail />
-        <main className="mx-auto max-w-7xl px-4 pb-24 pt-6 md:pb-12">{children}</main>
+        {/* Soft blush page background, as in the approved storefront reference (2026-12-21). */}
+        <div className="bg-brand-50/60">
+          <main className="shop-container pb-24 pt-6 md:pb-12">{children}</main>
+        </div>
         <ShopFooter store={store} />
         <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />
       </CartProvider>

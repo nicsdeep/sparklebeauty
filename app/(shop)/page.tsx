@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { ShieldCheck, Truck } from "lucide-react";
-import { CARDS_PER_PAGE, ProductGrid } from "@/components/shop/product-card";
+import { BadgeCheck, ChevronRight, LayoutGrid, PackageOpen, ShieldCheck, Truck } from "lucide-react";
+import { SearchSuggest } from "@/components/search-suggest";
+import { CATEGORY_ICONS } from "@/components/shop/category-icons";
+import { ProductGrid } from "@/components/shop/product-card";
+import { cardsPerPage } from "@/lib/cards";
 import { Hero } from "@/components/shop/hero";
 import { ViewAll } from "@/components/shop/view-all";
 import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/catalog";
@@ -10,28 +13,31 @@ import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
 import { deliveryPromise } from "@/lib/store-types";
 
-// Home page (Nicholas's mobile designs, 2026-12-02): Hero → Shop by Category → New Arrivals →
-// Popular Now → a small trust strip; the footer follows from the layout.
-// Product sections show only products with their own photo, 9 each (3 rows), and hide when there are
-// none. Each "View all" opens the shop with the same order, own-photo products first. Contact, payment and delivery details live in the footer only.
+// Home page. Phones (Nicholas's mobile designs, 2026-12-02): Hero → trust strip → Shop by Category →
+// New Arrivals → Popular Now. Desktops follow the approved storefront reference (2026-12-21): a category
+// list beside the search bar and hero, then the same sections across the full width.
+// Product sections show only products with their own photo (9 on phones and tablets, 10 on desktops)
+// and hide when there are none. Each "View all" opens the shop with the same order, own-photo products first.
 
+/** The storefront's categories, in the order of the desktop category list and the Shop by Category tiles. */
 const CATEGORIES = [
   { slug: "wigs", name: "Wigs" },
   { slug: "braids", name: "Braids" },
+  { slug: "hair-care", name: "Hair Care" },
   { slug: "cosmetics", name: "Cosmetics" },
   { slug: "skincare", name: "Skincare" },
+  { slug: "personal-care", name: "Personal Care" },
   { slug: "perfumes", name: "Perfumes" },
+  { slug: "health-wellness", name: "Health & Wellness" },
   { slug: "accessories", name: "Accessories" },
 ];
 
+/** A section title on a Sparkle pink bar, with its "View all" pill. */
 function SectionHeader({ id, title, href, label }: { id: string; title: string; href: string; label: string }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3">
-      <div>
-        <h2 id={id} className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
-        <span className="mt-2 block h-1 w-12 rounded-full bg-brand-600" aria-hidden />
-      </div>
-      <ViewAll href={href} label={label} />
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-brand-600 px-4 py-3 text-white shadow-[0_8px_20px_-12px_rgba(208,35,122,0.7)] sm:px-6">
+      <h2 id={id} className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
+      <ViewAll href={href} label={label} onBrand />
     </div>
   );
 }
@@ -50,41 +56,83 @@ async function categoryPhotos(): Promise<Record<string, string>> {
 
 export default async function HomePage() {
   const supabase = await createClient();
+  const perSection = await cardsPerPage();
   const [hero, photos, newest, wishlist, { data: popularIds }, store] = await Promise.all([
     getHeroBanner(),
     categoryPhotos(),
-    listProducts({ sort: "newest", withPhoto: true, limit: CARDS_PER_PAGE }),
+    listProducts({ sort: "newest", withPhoto: true, limit: perSection }),
     getWishlistIds(),
     supabase.rpc("popular_product_ids", { p_limit: 24 }),
     getStoreSettings(),
   ]);
   const trust = [
-    { Icon: Truck, text: deliveryPromise(store) },
-    { Icon: ShieldCheck, text: "Secure Checkout" },
+    { Icon: Truck, title: "Fast Delivery", text: deliveryPromise(store).split(" · ")[0], href: "/delivery" },
+    { Icon: ShieldCheck, title: "Secure Payments", text: "M-Pesa, card or cash", href: "/policies" },
+    { Icon: BadgeCheck, title: "Trusted Store", text: "Original products, trusted brands", href: "/shop#brands" },
+    { Icon: PackageOpen, title: "Easy Returns", text: "See our return policy", href: "/returns" },
   ];
   // Best sellers with their own photo, in sales order, not repeating New Arrivals.
   const ids = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id));
   const ranked = ids.length ? await listProducts({ ids, withPhoto: true }) : [];
-  const popular = ids.map((id) => ranked.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, CARDS_PER_PAGE);
+  const popular = ids.map((id) => ranked.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, perSection);
   const stock = await getStock([...newest, ...popular].flatMap((p) => p.variants.map((v) => v.id)));
 
   return (
-    <div className="space-y-10 sm:space-y-14">
-      <Hero banner={hero} />
+    <div className="space-y-8 sm:space-y-10">
+      {/* Desktop: the category list beside the search bar and hero. Phones and tablets: the hero alone. */}
+      <div className="lg:grid lg:grid-cols-[clamp(15rem,17vw,20rem)_minmax(0,1fr)] lg:gap-5">
+        <nav aria-label="All categories" className="hidden overflow-hidden rounded-2xl border border-line/70 bg-white shadow-[0_6px_24px_-14px_rgba(31,26,29,0.25)] lg:flex lg:flex-col">
+          <Link href="/shop" className="flex items-center gap-3 bg-brand-600 px-5 py-3.5 text-lg font-bold text-white hover:bg-brand-700">
+            <LayoutGrid className="size-5" aria-hidden /> All Categories
+          </Link>
+          <ul className="flex flex-1 flex-col justify-between px-2 py-1.5">
+            {CATEGORIES.map((c) => {
+              const Icon = CATEGORY_ICONS[c.slug];
+              return (
+                <li key={c.slug} className="border-b border-line/70 last:border-0">
+                  <Link href={`/shop?category=${c.slug}`} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-bold text-ink transition-colors hover:bg-brand-50 hover:text-brand-700">
+                    <Icon className="size-5 shrink-0 text-brand-600" aria-hidden />
+                    <span className="flex-1 truncate">{c.name}</span>
+                    <ChevronRight className="size-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="flex min-w-0 flex-col gap-4">
+          <SearchSuggest scope="shop" button className="hidden lg:block" placeholder="Search for wigs, braids, cosmetics, skincare, supplements…"
+            inputClassName="h-[3.25rem] rounded-xl border border-line bg-white text-base shadow-sm focus:border-brand-500" />
+          <Hero banner={hero} />
+        </div>
+      </div>
+
+      <section aria-label="Why shop with Sparkle"
+        className="grid grid-cols-2 gap-y-4 rounded-2xl border border-line/70 bg-white px-2 py-4 shadow-[0_6px_24px_-16px_rgba(31,26,29,0.25)] lg:grid-cols-4 lg:divide-x lg:divide-line lg:py-5">
+        {trust.map(({ Icon, title, text, href }) => (
+          <Link key={title} href={href} className="group flex flex-col items-center gap-2 px-2 text-center sm:flex-row sm:justify-center sm:gap-4 sm:text-left">
+            <Icon className="size-8 shrink-0 text-brand-600 sm:size-9" strokeWidth={1.6} aria-hidden />
+            <span>
+              <span className="block text-sm font-bold text-ink group-hover:text-brand-700 sm:text-base">{title}</span>
+              <span className="block text-xs text-ink-muted sm:text-sm">{text}</span>
+            </span>
+          </Link>
+        ))}
+      </section>
 
       <section aria-labelledby="cat-title">
         <SectionHeader id="cat-title" title="Shop by Category" href="/shop" label="All categories" />
-        <div className="grid grid-cols-3 gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-9">
           {CATEGORIES.map((c) => {
             const photo = photos[c.slug] ?? CATEGORY_IMAGES[c.slug];
             return (
               <Link key={c.slug} href={`/shop?category=${c.slug}`}
-                className="group overflow-hidden rounded-2xl border border-line/80 bg-white shadow-[0_2px_10px_-4px_rgba(31,26,29,0.08)] transition hover:border-brand-200">
+                className="group overflow-hidden rounded-2xl border border-line/70 bg-white shadow-[0_4px_16px_-10px_rgba(31,26,29,0.2)] transition hover:-translate-y-0.5 hover:border-brand-200">
                 <div className="aspect-square overflow-hidden bg-brand-50">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={sized(photo, 320, 320)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
-                <p className="truncate bg-brand-50/60 px-1.5 py-2.5 text-center text-xs font-semibold tracking-tight min-[380px]:text-[13px] sm:text-base">{c.name}</p>
+                <p className="truncate px-1.5 py-2.5 text-center text-xs font-bold tracking-tight min-[380px]:text-[13px] sm:text-[15px]">{c.name}</p>
               </Link>
             );
           })}
@@ -104,14 +152,6 @@ export default async function HomePage() {
           <ProductGrid products={popular} stock={stock} wishlist={wishlist} />
         </section>
       )}
-
-      <section aria-label="Why shop with Sparkle" className="grid grid-cols-2 divide-x divide-brand-200 rounded-2xl bg-brand-50/70 py-4">
-        {trust.map(({ Icon, text }) => (
-          <p key={text} className="flex flex-col items-center gap-1.5 px-2 text-center text-xs font-semibold leading-tight sm:flex-row sm:justify-center sm:text-sm">
-            <Icon className="size-6 shrink-0 text-ink" strokeWidth={1.6} aria-hidden />{text}
-          </p>
-        ))}
-      </section>
     </div>
   );
 }

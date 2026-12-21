@@ -73,7 +73,7 @@ export function AnnouncementBar({ messages }: { messages: BarMessage[] }) {
       className="relative overflow-hidden bg-brand-600 text-white">
       {/* Soft sheen, as in the brand banners */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_180%_at_0%_0%,rgba(255,255,255,0.18),transparent_45%),radial-gradient(120%_180%_at_100%_100%,rgba(255,255,255,0.12),transparent_45%)]" />
-      <div className="relative mx-auto flex h-9 max-w-7xl items-center justify-center px-4 sm:h-10">
+      <div className="relative shop-container flex h-9 items-center justify-center sm:h-10">
         <div key={m.id} aria-live="off"
           className={cx("flex min-w-0 items-center gap-2.5 text-[13px] font-medium sm:text-sm",
             !still && "transition-[opacity,transform] ease-out motion-reduce:transition-none",

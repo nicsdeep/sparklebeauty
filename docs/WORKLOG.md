@@ -1,5 +1,21 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Storefront uses the full desktop width (approved reference)
+
+- **Why:** Nicholas sent an approved storefront reference and asked for the storefront to use about 94–96% of a desktop screen, with the reference's structure, without changing the logo, the colours or any behaviour.
+- **What:**
+  - Width: the new `shop-container` utility (`app/globals.css`, 95% width on desktops, `px-4` on phones) replaces `max-w-7xl` in the shop layout, header, announcement bar and footer. The cart and order pages no longer narrow themselves. The page background is a soft blush (`bg-brand-50/60`).
+  - Header (`components/shop/header.tsx`): one row with the logo; Home, Shop (the existing mega menu), Brands, Health & Wellness, Track Order and Help (`/faqs`); Sign in and Cart. Active links are pink with an underline. A desktop search bar with a pink Search button (`SearchSuggest` gains a `button` option) shows on every page but Home and Shop. Phone and tablet headers are unchanged.
+  - Home (`app/(shop)/page.tsx`): on desktops a category list (9 real categories with icons from the new shared `components/shop/category-icons.tsx`, also used by the Shop page) sits beside the search bar and hero. Below is a four-item trust strip: Fast Delivery (from `deliveryPromise()`), Secure Payments, Trusted Store and Easy Returns, each linking to its page; it replaces the old two-item strip at the bottom. Shop by Category, New Arrivals and Popular Now have pink title bars with white "View all" pills (still no arrows), and the category tiles fit one row on desktops.
+  - Hero: shorter on desktops (beside the list), and the headline wraps to two lines so it stays clear of the model's face. Its content still comes from `hero_banners`.
+  - Product grids: 5 per row on desktops (10 per page or section), 3 per row and 9 on phones and tablets, chosen by `cardsPerPage()` (`lib/cards.ts`, user agent). Nicholas chose this when asked.
+  - AGENTS.md §10 gains rule 8 (storefront width and card counts).
+- **Tested:**
+  - Locally against the live database, at 1710, 1440 and 1280px and on an iPhone 13: home, Shop, a category's page 2, cart, a product page and FAQs. None scrolls sideways, there are no error pages, and there are 10 cards on desktop and 9 on a phone.
+  - The storefront site tests pass against the local build. The sign-in tests can't run locally, and CI runs them after the deploy.
+  - tsc, lint and source tests pass. Tests are updated for 10 cards on a computer and 9 on a phone.
+- **Not changed:** the logo, colours, routes, search, cart, sign-in, delivery rules and WhatsApp number. Popular Now currently has one product because there is little sales data yet; that's data, not layout.
+
 ## 2026-12-21 — Claude — Reset demo removed
 
 - **Why:** found while removing loyalty points: Settings → Reset demo ran `reset_demo()` → `demo_seed()`, which deletes every product, order and customer and reloads the demo catalogue. On the live database, which holds the real catalogue, that would wipe it. It had also stopped working (held till sales in `pos_suspension_items` block deleting variants). Nicholas chose to remove it.

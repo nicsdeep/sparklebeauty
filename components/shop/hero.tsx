@@ -6,7 +6,7 @@ import type { HeroBanner } from "@/lib/hero";
 /** Responsive sources for a banner image: the 1024px copy (if one exists) for phones. */
 function sources(url: string) {
   const small = url.replace(/\.jpg$/, "-1024.jpg");
-  return url.endsWith(".jpg") ? { srcSet: `${small} 1024w, ${url} 2048w`, sizes: "(min-width: 1024px) 1280px, 100vw" } : {};
+  return url.endsWith(".jpg") ? { srcSet: `${small} 1024w, ${url} 2048w`, sizes: "(min-width: 1024px) 80vw, 100vw" } : {};
 }
 
 /**
@@ -34,10 +34,10 @@ export function Hero({ banner }: { banner: HeroBanner }) {
       </div>
 
       {/* Layer 2: content */}
-      <div className="relative px-6 py-8 sm:px-10 lg:flex lg:min-h-[540px] lg:max-w-[56%] lg:flex-col lg:justify-center lg:px-14 lg:py-14">
+      <div className="relative px-6 py-8 sm:px-10 lg:flex lg:min-h-[25rem] lg:max-w-[48%] lg:flex-col lg:justify-center lg:px-12 lg:py-10 2xl:min-h-[28rem]">
         {banner.show_logo && <div className="mb-6 hidden lg:block"><Logo size="sm" /></div>}
         {banner.eyebrow && <p className="text-sm font-bold uppercase tracking-[0.2em] text-brand-700">{banner.eyebrow}</p>}
-        <h1 className="mt-3 text-[2.5rem] font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl lg:text-[3.6rem]">
+        <h1 className="mt-3 text-[2.5rem] font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl lg:max-w-[8.2em] lg:text-[clamp(2.6rem,3vw,3.75rem)]">
           {banner.title}
           {banner.title_accent && <> <span className="text-brand-600">{banner.title_accent}</span></>}
         </h1>

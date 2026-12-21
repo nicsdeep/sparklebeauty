@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Brush, Droplets, Gem, LayoutGrid, SprayCan } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
+import { CATEGORY_ICONS } from "@/components/shop/category-icons";
 import { SearchSuggest } from "@/components/search-suggest";
-import { CARDS_PER_PAGE, ProductGrid } from "@/components/shop/product-card";
+import { ProductGrid } from "@/components/shop/product-card";
+import { cardsPerPage } from "@/lib/cards";
 import { ActiveFilters, FilterButton, FilterPanel, MoreCategories, SortMenu, type ShopCategory } from "@/components/shop/shop-controls";
 import { Pagination } from "@/components/admin/list-controls";
 import { EmptyState, cx } from "@/components/ui";
@@ -12,21 +14,12 @@ import { pageParams } from "@/lib/pagination";
 
 export const metadata: Metadata = { title: "Shop" };
 
-/** A simple hair silhouette (lucide has no hair icon). */
-function HairIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M7 21c-2-3-3-7-2.5-10.5C5 6 8 3 12 3s7 3 7.5 7.5C20 14 19 18 17 21" />
-      <path d="M9 20c-1-2.5-1.3-5-.8-7.5C8.7 10 10 8.5 12 8.5s3.3 1.5 3.8 4c.5 2.5.2 5-.8 7.5" />
-    </svg>
-  );
-}
-const TILE: Record<string, { Icon: typeof Brush | typeof HairIcon; label?: string }> = {
-  hair: { Icon: HairIcon, label: "Hair & Wigs" },
-  cosmetics: { Icon: Brush },
-  skincare: { Icon: Droplets },
-  perfumes: { Icon: SprayCan },
-  accessories: { Icon: Gem },
+const TILE: Record<string, { Icon: (typeof CATEGORY_ICONS)[string]; label?: string }> = {
+  hair: { Icon: CATEGORY_ICONS.hair, label: "Hair & Wigs" },
+  cosmetics: { Icon: CATEGORY_ICONS.cosmetics },
+  skincare: { Icon: CATEGORY_ICONS.skincare },
+  perfumes: { Icon: CATEGORY_ICONS.perfumes },
+  accessories: { Icon: CATEGORY_ICONS.accessories },
 };
 
 /** Quick category tiles shown before "More" (they fit one phone-width row). */
@@ -41,7 +34,7 @@ const QUICK = 4;
 export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopQuery> }) {
   const sp = await searchParams;
   const { page } = pageParams({ page: sp.page });
-  const size = CARDS_PER_PAGE;
+  const size = await cardsPerPage();
   // The database filters, sorts and pages (best sellers first for ?sort=bestselling; products with
   // their own photo first except in price sorts), so the page reads only the products it shows.
   const [categories, { products: shown, total, facets }, wishlist] = await Promise.all([

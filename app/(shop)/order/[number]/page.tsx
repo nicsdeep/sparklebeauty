@@ -68,7 +68,7 @@ export default async function OrderPage({ params }: Params) {
   const paidAt = payments.find((p) => p.paid_at)?.paid_at;
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[230px_1fr]">
+    <div className="grid gap-8 lg:grid-cols-[230px_1fr]">
       {/* Account menu (desktop) */}
       <aside className="hidden h-fit rounded-3xl border border-line bg-white p-4 lg:sticky lg:top-36 lg:block">
         <div className="flex items-center gap-3 border-b border-line px-2 pb-4">

@@ -134,7 +134,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
 
       {/* Tablets and desktops */}
       <div style={{ backgroundColor: NAVY }} className="hidden border-t-4 border-brand-500 md:block">
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+        <div className="shop-container space-y-6 py-8">
           <div className="flex flex-row items-start justify-between gap-6">
             <div className="flex items-center gap-4">
               <Logo size="md" tone="dark" />

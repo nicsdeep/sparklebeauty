@@ -92,6 +92,9 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
   };
 
   const current = pathname + (params.toString() ? `?${params}` : "");
+  // Desktop navigation links: pink with a short underline when on that page.
+  const navLink = (active: boolean) => cx("relative whitespace-nowrap px-3 py-2 text-[15px] font-semibold transition-colors hover:text-brand-700 xl:px-4",
+    active ? "text-brand-600 after:absolute after:inset-x-3 after:-bottom-1 after:h-[3px] after:rounded-full after:bg-brand-600 xl:after:inset-x-4" : "text-ink");
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : href === "/shop" ? pathname === "/shop" && !params.get("category") && !params.get("offers") : current === href;
 
@@ -100,7 +103,8 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
     <>
       <AnnouncementBar messages={announcements} />
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 lg:gap-8">
+        {/* One row, as in the approved storefront reference (2026-12-21): logo, main navigation, account and cart. */}
+        <div className="shop-container relative flex items-center gap-4 py-2 lg:gap-6 lg:py-2.5">
           {/* Phones and tablets: the menu button sits left of the logo, as on Jumia, Sephora and Amazon (Nicholas, 2026-12-02). */}
           <button className="-ml-2 rounded-full p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="size-6" />
@@ -108,40 +112,17 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
           <Logo />
           <SearchSuggest scope="shop" placeholder="Search wigs, braids, serums, perfumes…" defaultValue={params.get("q") ?? ""} className="hidden max-w-xl flex-1 md:block lg:hidden"
             inputClassName="h-11 rounded-full border border-line bg-surface focus:border-brand-500 focus:bg-white" />
-          <nav className="ml-auto flex items-center gap-0.5 sm:gap-1" aria-label="Account">
-            <button type="button" onClick={openSearch} className="rounded-full p-2.5 hover:bg-surface md:hidden" aria-label="Search products">
-              <Search className="size-5" />
-            </button>
-            {isStaff && (
-              <Link href="/admin" className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-surface sm:flex">
-                <LayoutDashboard className="size-5" /> Admin
-              </Link>
-            )}
-            <Link href={userName ? "/account" : "/login"} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold hover:bg-surface">
-              <User className="size-5" />
-              <span className="hidden sm:inline">{userName ? userName.split(" ")[0] : "Sign in"}</span>
-            </Link>
-            <Link href="/cart" className="relative flex items-center gap-1.5 rounded-full p-2.5 hover:bg-surface" aria-label={`Cart, ${count} items`}>
-              <ShoppingBag className="size-5" /><span className="hidden text-sm font-semibold lg:inline">Cart</span>
-              {ready && count > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
-                  {count}
-                </span>
-              )}
-            </Link>
-          </nav>
-        </div>
-        <nav className="relative mx-auto hidden max-w-7xl items-center justify-center gap-2 px-4 pb-2 lg:flex" aria-label="Main navigation">
-          <Link href="/" className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", pathname === "/" && "bg-brand-50 text-brand-700")}>Home</Link>
+          <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex xl:gap-2" aria-label="Main navigation">
+            <Link href="/" className={navLink(pathname === "/")}>Home</Link>
           <div className="static" onMouseEnter={openShop} onMouseLeave={scheduleShopClose}
             onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShopOpen(false); }}
             onKeyDown={(event) => { if (event.key === "Escape") { setShopOpen(false); shopButton.current?.focus(); } }}>
             <button ref={shopButton} type="button" aria-expanded={shopOpen} aria-controls="desktop-shop-menu"
               onClick={() => { clearShopTimer(); setShopOpen(true); }}
-              className={cx("flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors hover:text-brand-700", (shopOpen || pathname === "/shop") && "bg-brand-50 text-brand-700")}>
+              className={cx(navLink(shopOpen || pathname === "/shop"), "flex items-center gap-1")}>
               Shop <ChevronDown className={cx("size-4 transition-transform", shopOpen && "rotate-180")} aria-hidden />
             </button>
-            <div id="desktop-shop-menu" hidden={!shopOpen} className="absolute inset-x-4 top-full z-50 pt-2">
+            <div id="desktop-shop-menu" hidden={!shopOpen} className="absolute inset-x-4 top-full z-50 pt-2 lg:inset-x-[2.5vw]">
               <div className="grid grid-cols-[1fr_1fr_1fr_1.5fr] gap-6 rounded-2xl border border-line bg-white p-6 shadow-lg">
                 {[
                   { title: "Hair", links: [{ label: "Wigs", href: "/shop?category=wigs" }, { label: "Braids", href: "/shop?category=braids" }, { label: "Extensions", href: "/shop?category=extensions" }, { label: "Hair Care", href: "/shop?category=hair-care" }] },
@@ -169,15 +150,43 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
               </div>
             </div>
           </div>
-          {[
-            { label: "Brands", href: "/shop#brands" }, { label: "Track Order", href: "/account#orders" },
-          ].map((item) => <Link key={item.label} href={item.href} onClick={() => setShopOpen(false)}
-            className={cx("rounded-full px-4 py-2 text-sm font-semibold hover:text-brand-700", isActive(item.href) && "bg-brand-50 text-brand-700")}>{item.label}</Link>)}
-        </nav>
-        <div className="mx-auto hidden max-w-5xl px-4 pb-5 pt-2 lg:block">
-          <SearchSuggest scope="shop" placeholder="Search for wigs, braids, cosmetics, skincare…" defaultValue={params.get("q") ?? ""}
-            inputClassName="h-14 rounded-full border border-brand-200 bg-brand-50/30 focus:border-brand-500 focus:bg-white" />
+            {[
+              { label: "Brands", href: "/shop#brands" },
+              { label: "Health & Wellness", href: "/shop?category=health-wellness" },
+              { label: "Track Order", href: "/account#orders" },
+              { label: "Help", href: "/faqs" },
+            ].map((item) => <Link key={item.label} href={item.href} onClick={() => setShopOpen(false)} className={navLink(isActive(item.href))}>{item.label}</Link>)}
+          </nav>
+          <nav className="ml-auto flex items-center gap-0.5 sm:gap-1 lg:ml-0" aria-label="Account">
+            <button type="button" onClick={openSearch} className="rounded-full p-2.5 hover:bg-surface md:hidden" aria-label="Search products">
+              <Search className="size-5" />
+            </button>
+            {isStaff && (
+              <Link href="/admin" className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-surface sm:flex">
+                <LayoutDashboard className="size-5" /> Admin
+              </Link>
+            )}
+            <Link href={userName ? "/account" : "/login"} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold hover:bg-surface">
+              <User className="size-5" />
+              <span className="hidden sm:inline">{userName ? userName.split(" ")[0] : "Sign in"}</span>
+            </Link>
+            <Link href="/cart" className="relative flex items-center gap-1.5 rounded-full p-2.5 hover:bg-surface" aria-label={`Cart, ${count} items`}>
+              <ShoppingBag className="size-5" /><span className="hidden text-sm font-semibold lg:inline">Cart</span>
+              {ready && count > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                  {count}
+                </span>
+              )}
+            </Link>
+          </nav>
         </div>
+        {/* Desktop search on every page but Home (it sits beside the category list) and Shop (it has its own live search). */}
+        {pathname !== "/" && pathname !== "/shop" && (
+          <div className="shop-container hidden pb-3 lg:block">
+            <SearchSuggest scope="shop" button placeholder="Search for wigs, braids, cosmetics, skincare, supplements…" defaultValue={params.get("q") ?? ""}
+              inputClassName="h-12 rounded-xl border border-line bg-white focus:border-brand-500" />
+          </div>
+        )}
       </header>
 
       {/* Phone and tablet menu (Nicholas's design, 2026-12-02): a narrow panel with only what the header

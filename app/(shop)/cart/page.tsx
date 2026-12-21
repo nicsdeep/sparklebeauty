@@ -74,7 +74,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div>
       <Link href="/shop" className="inline-flex items-center gap-2 text-[15px] font-medium text-ink hover:underline"><ChevronLeft className="size-4" aria-hidden />Continue Shopping</Link>
       <div className="mt-4 flex items-center gap-3">
         <ShoppingCart className="size-9 shrink-0" style={{ color: PINK }} strokeWidth={2.25} />

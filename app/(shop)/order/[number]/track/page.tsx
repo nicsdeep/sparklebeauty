@@ -68,7 +68,7 @@ export default async function TrackOrderPage({ params }: Params) {
   const methodLabel = pickup ? "Store Pickup" : "Standard Delivery";
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div>
       <LiveOrder orderId={order.id} />
       <ShopBackLink fallback={`/order/${order.order_number}`} label={`Order ${order.order_number}`} className="inline-flex items-center gap-2 text-[15px] font-medium text-ink hover:underline" />
       <h1 className="mt-3 text-[30px] font-extrabold tracking-tight sm:text-[36px]" style={{ color: NAVY }}>Track Order</h1>
