@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Admin hydration error: the real cause and fix
+
+- **Why:** the POS hydration error (React #418) was still there after the previous fix. It wasn't only the POS: on live, about 2–3 in 8 fresh loads of any admin page hit it (dashboard, Products, Settings, POS), and no storefront page did.
+- **Correction:** the previous entry's cause (the 2 MB catalogue streaming before the page's HTML) was wrong. Moving the catalogue to `/admin/pos/catalog` stays, because it makes the till page 38 KB instead of 2 MB, but it didn't fix the error.
+- **Cause, found by reproducing it locally:** a local production build behind a proxy that delays scripts by 150–400 ms (as a CDN does) gave the same rate. React's client file in `node_modules` was temporarily patched to log the element it was hydrating; that patch was reverted and never committed. Every failure was the shell's `<main>` being hydrated while React's position was already inside `<main>`. A page whose client-component script hadn't arrived yet suspended hydration with no Suspense boundary between it and the root, and React (19.2 canary, as bundled with Next 15.5) resumed at the wrong position. It then gave up and rebuilt the whole page in the browser.
+- **Fix:** `components/admin/shell.tsx` wraps the page in `<Suspense>` inside `<main>`, so a page waiting for its script pauses on its own. With the same reproduction: 0 errors in 84 loads across seven admin pages, against about 1 in 7 before.
+- **Tested:** tsc, lint, source tests; the full POS flow again; repeated fresh loads on live after deploy (see the PR).
+
 ## 2026-12-21 — Claude — POS hydration error fixed
 
 - **Why:** Nicholas asked to fix the hydration error on the POS page (React #418, then `Cannot read properties of null (reading 'parentNode')` in `$RS`), seen on live in about half of fresh page loads.

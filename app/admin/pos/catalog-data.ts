@@ -8,9 +8,8 @@ import type { PosCatalog, PosCategory, PosCustomer, PosItem } from "./terminal";
 
 /**
  * Everything the till sells from, straight from the shared catalogue, stock, price and customer
- * tables. Served by `catalog/route.ts` and loaded by the till after it opens, not inlined in the
- * page: with every variant it is about 2 MB, which made the page's HTML stream long enough for
- * the browser to start hydrating before it ended (React error #418, then `$RS … parentNode`).
+ * tables. Served by `catalog/route.ts` and loaded by the till after it opens rather than inlined
+ * in the page, where every variant made the page about 2 MB.
  */
 export async function loadPosCatalog(): Promise<PosCatalog> {
   const supabase = await createClient();

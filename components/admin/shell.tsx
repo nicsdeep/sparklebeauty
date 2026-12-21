@@ -219,8 +219,11 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         </header>
         <LiveRefresh staff />
         <Suspense><NavTrail /></Suspense>
+        {/* The Suspense around the page lets a page that is still waiting for its script during
+            hydration pause on its own. Without it React resumed hydrating at the wrong place and
+            rebuilt the whole admin page in the browser (React error #418), often on live. */}
         <main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
-          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}>{children}</main>
+          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}><Suspense>{children}</Suspense></main>
       </div>
 
       {bottomBar && (
