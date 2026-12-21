@@ -42,17 +42,25 @@ export type StockRow = {
 };
 
 /** Orders (not cancelled) from the last `days` days, with their lines, for dashboards, reports and insights. */
-export async function loadSales(days: number): Promise<Sale[]> {
+export function loadSales(days: number): Promise<Sale[]> {
+  return loadSalesBetween(new Date(Date.now() - days * 86400000).toISOString());
+}
+
+/** Orders (not cancelled) created from `since` (included) up to `until` (excluded; open-ended if null). */
+export async function loadSalesBetween(since: string, until: string | null = null): Promise<Sale[]> {
   const supabase = await createClient();
-  const since = new Date(Date.now() - days * 86400000).toISOString();
-  const { data } = await supabase
-    .from("orders")
-    .select(`id, order_number, status, channel, payment_status, total_amount, created_at, customer_id, customer_name,
-      tier:pricing_tiers(code), payments(method),
-      order_items(variant_id, product_id, product_name, quantity, line_total, product:products(category:categories(slug, parent:parent_id(slug))))`)
-    .gte("created_at", since)
-    .neq("status", "cancelled")
-    .order("created_at", { ascending: false });
+  // Paged: a long period can hold more than the 1,000 rows one request returns.
+  const { data } = await fetchAll((from, to) => {
+    let query = supabase
+      .from("orders")
+      .select(`id, order_number, status, channel, payment_status, total_amount, created_at, customer_id, customer_name,
+        tier:pricing_tiers(code), payments(method),
+        order_items(variant_id, product_id, product_name, quantity, line_total, product:products(category:categories(slug, parent:parent_id(slug))))`)
+      .gte("created_at", since)
+      .neq("status", "cancelled");
+    if (until) query = query.lt("created_at", until);
+    return query.order("created_at", { ascending: false }).order("id").range(from, to);
+  });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (data ?? []).map((o: any) => ({
     id: o.id,

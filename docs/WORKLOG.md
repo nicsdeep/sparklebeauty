@@ -1,5 +1,34 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Dashboard date picker
+
+- **Why:** Nicholas asked for a date picker on the admin dashboard; the date range was only a label.
+- **What:**
+  - **Picker** (`components/admin/period-picker.tsx`), in the dashboard header:
+    - presets Today, Yesterday, Last 7, 14, 30 and 90 days, This month and Last month;
+    - a custom From–To range with Apply, which is disabled with a plain message when From is after To, To is in the future or the range is over a year;
+    - it closes with an outside click or Escape.
+  - **The choice is kept in the URL** (`?period=` or `?from=&to=`) with `router.replace`, as the admin list filters do. Refresh and links keep it.
+  - **Parsing** (`lib/period.ts`): `readPeriod()` reads the URL in Nairobi calendar days; anything invalid falls back to the default, Last 14 days, which is the old view.
+  - **What the period drives:**
+    - Sales trend: by hour for a single day, by day up to 62 days and by week beyond, with the range, total and order count;
+    - Best sellers;
+    - the Reports links, which pass `days` for 7/30/90.
+  - **Kept as they were:** the four figures on top are always "now" (today's sales against yesterday, open orders, customers, stock), and so are Recent orders and Low-stock.
+  - **Loader:** `lib/sales-data.ts` gains `loadSalesBetween(since, until)`. It reads in pages through `fetchAll`, because a year can hold more than 1,000 orders, and `loadSales(days)` now uses it. A period within the last 30 days reuses the dashboard's existing 30-day read.
+  - **Chart:** `BarChart` uses hairline gaps above 31 bars, so a year by week stays visible.
+  - `useDismiss` moved from the shell to `components/use-dismiss.ts`, shared with the picker.
+- **Tested:**
+  - tsc, lint and source tests, plus a new source test, "the dashboard date picker reads only sensible periods from the URL".
+  - A local production build against the live database, as the demo admin:
+    - today by hour, a custom November range, and a year by week;
+    - the validation message and the disabled Apply;
+    - outside click and Escape;
+    - the popup inside the screen at 320 and 390 px;
+    - no page errors.
+  - Clicking a preset locally didn't update the page. The existing Reports period links fail the same way on that local setup, and they work on production. The clicks are checked on production after deploy.
+- **No changes to:** database, routes, roles or permissions.
+
 ## 2026-12-21 — Claude — Admin dashboard: compact grid on desktop and phones
 
 - **Why:** Nicholas asked for a more compact, professional dashboard. On a phone it was a 3,667 px column of stacked cards, with a scrolling table. On desktop it was a long page.

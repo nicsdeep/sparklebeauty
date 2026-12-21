@@ -15,6 +15,7 @@ import { SearchSuggest } from "@/components/search-suggest";
 import { cx } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
 import { ActionForm } from "@/components/action-form";
+import { useDismiss } from "@/components/use-dismiss";
 
 // Grouped by the job staff are doing, so the menu reads as a few short lists.
 const SECTIONS: { title?: string; links: { href: string; label: string; Icon: typeof Package }[] }[] = [
@@ -50,20 +51,6 @@ const BOTTOM = [
 ];
 
 export type AdminAlert = { text: string; href: string; tone: "brand" | "amber" | "rose" };
-
-/** Closes a dropdown when the user clicks elsewhere or presses Escape. */
-function useDismiss(open: boolean, close: () => void) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) close(); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [open, close]);
-  return ref;
-}
 
 /**
  * Admin frame: sidebar (collapsible on desktop, a drawer on phones) and the top bar with search,

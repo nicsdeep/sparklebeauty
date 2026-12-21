@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { productType } from "../lib/product-type";
 import { callbackChecks, darajaTime, msisdn } from "../lib/mpesa";
 import { stkFailureMessage } from "../lib/mpesa-status";
+import { addDays, readPeriod, todayNairobi } from "../lib/period";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
 
@@ -84,4 +85,27 @@ test("M-Pesa keys stay on the server (docs/mpesa.md)", () => {
   expect(callbackChecks({ ...good, prompt: { ...prompt, status: "paid" } })).toEqual(["prompt_not_waiting"]);
   expect(callbackChecks({ ...good, prompt: null })).toEqual(["prompt_not_waiting"]);
   expect(callbackChecks({ ...good, receiptUsed: true })).toEqual(["receipt_already_used"]);
+});
+
+test("the dashboard date picker reads only sensible periods from the URL", () => {
+  const today = todayNairobi();
+  // Default and unknown presets: last 14 days, ending today.
+  for (const p of [{}, { period: "nonsense" }]) {
+    const r = readPeriod(p);
+    expect([r.key, r.days.length, r.toDay]).toEqual(["14d", 14, today]);
+  }
+  expect(readPeriod({ period: "today" }).days).toEqual([today]);
+  expect(readPeriod({ period: "yesterday" }).days).toEqual([addDays(today, -1)]);
+  const month = readPeriod({ period: "month" });
+  expect([month.fromDay, month.toDay]).toEqual([`${today.slice(0, 8)}01`, today]);
+  const last = readPeriod({ period: "last-month" });
+  expect(last.fromDay.endsWith("-01") && addDays(last.toDay, 1) === `${today.slice(0, 8)}01`).toBe(true);
+  // A valid custom range is kept, both days included, in Nairobi time.
+  const from = addDays(today, -9);
+  const custom = readPeriod({ from, to: today });
+  expect([custom.key, custom.days.length, custom.from]).toEqual(["custom", 10, new Date(`${from}T00:00:00+03:00`).toISOString()]);
+  // From after To, a future To, a bad date or over a year: the default instead.
+  for (const bad of [{ from: today, to: addDays(today, -1) }, { from: today, to: addDays(today, 1) }, { from: "2026-02-30", to: today }, { from: addDays(today, -400), to: today }]) {
+    expect(readPeriod(bad).key).toBe("14d");
+  }
 });

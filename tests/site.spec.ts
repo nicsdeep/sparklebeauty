@@ -127,6 +127,21 @@ test("demo admin can sign in and reach the dashboard", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/products/);
 });
 
+test("admin dashboard date picker changes the period and keeps it in the URL", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin");
+  await page.getByRole("button", { name: /Last 14 days/ }).click();
+  await page.getByRole("dialog", { name: "Choose dates" }).getByRole("button", { name: "Today" }).click();
+  await page.waitForURL(/period=today/, { waitUntil: "commit" });
+  await expect(page.getByRole("heading", { name: "Sales by hour" })).toBeVisible();
+  // A refresh keeps the period.
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Today/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sales by hour" })).toBeVisible();
+});
+
 test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the full menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
