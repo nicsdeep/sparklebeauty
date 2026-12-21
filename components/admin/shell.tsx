@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LogOut, Menu, Package,
+  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LayoutGrid, LogOut, Menu, Package,
   Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, Wallet, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
@@ -39,6 +39,14 @@ const SECTIONS: { title?: string; links: { href: string; label: string; Icon: ty
     { href: "/admin/insights", label: "Suggestions", Icon: Lightbulb },
   ] },
   { links: [{ href: "/admin/settings", label: "Settings", Icon: Settings }] },
+];
+
+// Phone bottom bar: the four places staff go most, and More for the full menu (the drawer).
+const BOTTOM = [
+  { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/admin/orders", label: "Orders", Icon: ShoppingCart },
+  { href: "/admin/pos", label: "POS", Icon: Store },
+  { href: "/admin/products", label: "Products", Icon: Package },
 ];
 
 export type AdminAlert = { text: string; href: string; tone: "brand" | "amber" | "rose" };
@@ -107,6 +115,9 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
     } else setDrawer(true);
   }
 
+  // Pages with their own bar at the bottom of a phone screen (the POS till's cart, the product
+  // form's Save bar) keep it; there the menu button opens the drawer as before.
+  const bottomBar = !till && !/^\/admin\/products\/(new|[^/]+\/edit)$/.test(pathname);
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "S";
   const badge = (href: string) => (href === "/admin/orders" && newOrders > 0 ? { n: newOrders, tone: "brand" } : href === "/admin/inventory" && lowStock > 0 ? { n: lowStock, tone: "amber" } : null);
@@ -223,8 +234,32 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         </header>
         <LiveRefresh staff />
         <Suspense><NavTrail /></Suspense>
-        <main className={till ? "px-4 py-4 lg:px-5" : "mx-auto max-w-[1440px] px-4 py-6 lg:px-8"}>{children}</main>
+        <main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" ? "max-w-[1920px]" : "max-w-[1440px]"),
+          bottomBar && "pb-24 lg:pb-6")}>{children}</main>
       </div>
+
+      {bottomBar && (
+        <nav aria-label="Quick menu" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+          <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-2 py-1.5">
+            {BOTTOM.map(({ href, label, Icon }) => {
+              const on = active(href);
+              return (
+                <Link key={href} href={href} aria-current={on ? "page" : undefined}
+                  className={cx("relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium", on ? "bg-brand-50 font-semibold text-brand-700" : "text-ink-muted")}>
+                  <Icon className={cx("size-[22px]", on && "text-brand-600")} strokeWidth={1.75} />{label}
+                  {href === "/admin/orders" && newOrders > 0 && (
+                    <span className="absolute left-1/2 top-0.5 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold tabular-nums text-white">{newOrders}</span>)}
+                </Link>
+              );
+            })}
+            <button onClick={() => setDrawer(true)} aria-label="More: open the full menu" aria-expanded={drawer}
+              className={cx("flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium",
+                !BOTTOM.some((b) => active(b.href)) ? "bg-brand-50 font-semibold text-brand-700" : "text-ink-muted")}>
+              <LayoutGrid className="size-[22px]" strokeWidth={1.75} />More
+            </button>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

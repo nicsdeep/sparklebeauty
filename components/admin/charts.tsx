@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ChartNoAxesColumnIncreasing, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, type LucideIcon } from "lucide-react";
 import { kes } from "@/lib/format";
 import { cx } from "@/components/ui";
 
@@ -17,7 +17,8 @@ function niceMax(max: number) {
  * Vertical bar chart (no chart library) with a KES axis and gridlines. The highlighted bar
  * (e.g. today) is solid pink with a callout; the others are a soft pink gradient.
  */
-export function BarChart({ data, height = 190 }: { data: { label: string; value: number; highlight?: boolean }[]; height?: number }) {
+/** `sparseLabels` shows every other date at all widths, for a chart in a narrow card. */
+export function BarChart({ data, height = 190, sparseLabels = false }: { data: { label: string; value: number; highlight?: boolean }[]; height?: number; sparseLabels?: boolean }) {
   const top = niceMax(Math.max(1, ...data.map((d) => d.value)));
   const ticks = [3, 2, 1, 0].map((i) => (top / 3) * i);
   // Up to ~14 date labels on wide screens, half that on phones.
@@ -55,7 +56,7 @@ export function BarChart({ data, height = 190 }: { data: { label: string; value:
         <div className="mt-2 flex gap-1.5 overflow-hidden sm:gap-2.5">
           {data.map((d, i) => (
             <span key={d.label} className={cx("min-w-0 flex-1 whitespace-nowrap text-center text-[11px] text-ink-muted", i === 0 && "text-left", i === data.length - 1 && "text-right",
-              (i / step) % 2 === 1 && "max-sm:invisible", i % step !== 0 && "invisible")}>{d.label}</span>
+              (i / step) % 2 === 1 && (sparseLabels ? "invisible" : "max-sm:invisible"), i % step !== 0 && "invisible")}>{d.label}</span>
           ))}
         </div>
       </div>
@@ -119,22 +120,21 @@ export function KpiCard({ label, value, Icon, tone, note, trend, href }: {
 }) {
   const noteColour = { mint: "text-mint-fg", rose: "text-rose-fg", brand: "text-brand-700", muted: "text-ink-muted" }[note?.tone ?? "muted"];
   const body = (
-    <div className="flex h-full items-start gap-4 rounded-2xl border border-line bg-white p-5 transition hover:border-brand-200 hover:shadow-sm">
-      <span className={cx("grid size-14 shrink-0 place-items-center rounded-2xl", KPI_TONE[tone])}><Icon className="size-7" strokeWidth={1.6} /></span>
+    <div className="relative flex h-full items-start gap-4 rounded-2xl border border-line bg-white p-3 transition hover:border-brand-200 hover:shadow-sm sm:p-4 xl:p-5">
+      {/* Phones: a small icon in the corner so the label gets the card's full width (2 × 2 grid). */}
+      <span className={cx("absolute right-3 top-3 grid size-7 shrink-0 place-items-center rounded-lg sm:static sm:size-12 sm:rounded-2xl", KPI_TONE[tone])}><Icon className="size-4 sm:size-6" strokeWidth={1.6} /></span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-medium text-ink-muted">{label}</p>
+        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 pr-8 sm:pr-0">
+          <p className="truncate text-xs font-medium leading-snug text-ink-muted sm:text-sm">{label}</p>
           {trend != null && Number.isFinite(trend) ? (
             <span className={cx("rounded-full px-2 py-0.5 text-xs font-bold", trend >= 0 ? "bg-mint-bg text-mint-fg" : "bg-rose-bg text-rose-fg")}
               title="Compared with yesterday">{trend >= 0 ? "↑" : "↓"} {Math.abs(Math.round(trend))}%</span>
-          ) : (
-            <ChartNoAxesColumnIncreasing className={cx("size-5", KPI_TONE[tone].split(" ")[1])} aria-hidden />
-          )}
+          ) : null}
         </div>
-        <p className="mt-1 text-[1.75rem] font-extrabold leading-tight tracking-tight">{value}</p>
+        <p className="mt-0.5 truncate text-xl font-extrabold leading-tight tracking-tight sm:mt-1 sm:text-[1.6rem] xl:text-[1.75rem]">{value}</p>
         {note && (
-          <p className={cx("mt-1 flex items-center gap-1 text-sm font-medium", noteColour)}>
-            {note.direction === "up" && <ArrowUp className="size-3.5" />}{note.direction === "down" && <ArrowDown className="size-3.5" />}{note.text}
+          <p className={cx("mt-0.5 flex items-center gap-1 text-xs font-medium leading-snug sm:mt-1 sm:text-sm", noteColour)}>
+            {note.direction === "up" && <ArrowUp className="size-3.5 shrink-0" />}{note.direction === "down" && <ArrowDown className="size-3.5 shrink-0" />}{note.text}
           </p>
         )}
       </div>

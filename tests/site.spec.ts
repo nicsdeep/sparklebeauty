@@ -127,6 +127,28 @@ test("demo admin can sign in and reach the dashboard", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/products/);
 });
 
+test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the full menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin");
+  // The four figures sit two to a row.
+  const sales = page.getByText("Today's sales").filter({ visible: true });
+  const orders = page.getByText("Orders to process").filter({ visible: true });
+  const [a, b] = [await sales.boundingBox(), await orders.boundingBox()];
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(4);
+  // No wide table on a phone, and nothing wider than the screen.
+  await expect(page.locator("main table")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const bar = page.getByRole("navigation", { name: "Quick menu" });
+  for (const name of ["Dashboard", "Orders", "POS", "Products"]) await expect(bar.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  await bar.getByRole("button", { name: /^More/ }).click();
+  const drawer = page.getByRole("dialog", { name: "Admin menu" });
+  await expect(drawer.getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Suggestions" })).toBeVisible();
+});
+
 test("admin orders, invoices and customers lists are paged", async ({ page }) => {
   await page.goto("/login");
   await page.getByText("Sparkle Admin", { exact: true }).click();
