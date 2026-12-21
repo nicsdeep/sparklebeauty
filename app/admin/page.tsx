@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { BarChart3, Calendar, ChevronRight, ClipboardList, Megaphone, Package, PackagePlus, ShoppingBag, ShoppingCart, TriangleAlert, Trophy, UserPlus, Users, Zap } from "lucide-react";
+import { BarChart3, ChevronRight, ClipboardList, Megaphone, Package, PackagePlus, ShoppingBag, ShoppingCart, TriangleAlert, Trophy, UserPlus, Users, Zap } from "lucide-react";
 import { Badge, Card, StatusBadge, cx } from "@/components/ui";
 import { BarChart, KpiCard } from "@/components/admin/charts";
+import { PeriodPicker } from "@/components/admin/period-picker";
 import { ProductImage } from "@/components/shop/product-image";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, kes, startOfTodayNairobi, channelMeta } from "@/lib/format";
-import { dayKey, loadSales, loadStock, stockState } from "@/lib/sales-data";
+import { dayKey, loadSales, loadSalesBetween, loadStock, stockState } from "@/lib/sales-data";
+import { dayLabel, rangeLabel, readPeriod, todayNairobi } from "@/lib/period";
 
 export const metadata = { title: "Dashboard" };
 
@@ -31,16 +33,23 @@ const ViewAll = ({ href, label = "View All" }: { href: string; label?: string })
   <Link href={href} className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-600">{label} <ChevronRight className="size-4" aria-hidden /></Link>
 );
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
   const supabase = await createClient();
-  const [sales, stock, { data: recent }, { count: customers }, { count: newCustomers }] = await Promise.all([
+  // The date picker's period drives Sales trend and Best sellers; the figures on top are "now".
+  const period = readPeriod(await searchParams);
+  const since30 = new Date(Date.now() - 30 * 86400000).toISOString();
+  const inLast30 = period.from >= since30;
+  const [sales, stock, { data: recent }, { count: customers }, { count: newCustomers }, olderSales] = await Promise.all([
     loadSales(30),
     loadStock(),
     supabase.from("orders").select("id, order_number, customer_name, customer_id, channel, status, total_amount, created_at, order_items(quantity)")
       .eq("is_test", false).order("created_at", { ascending: false }).limit(5),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()),
+    // A period inside the last 30 days is cut from those sales; an older one is read on its own.
+    inLast30 ? null : loadSalesBetween(period.from, period.to),
   ]);
+  const periodSales = olderSales ?? sales.filter((s) => s.created_at >= period.from && s.created_at < period.to);
 
   const sum = (xs: typeof sales) => xs.reduce((t, s) => t + s.total, 0);
   const today = startOfTodayNairobi();
@@ -54,16 +63,34 @@ export default async function DashboardPage() {
     .sort((a, b) => a.available / Math.max(1, a.reorder_level) - b.available / Math.max(1, b.reorder_level));
   const outCount = attention.filter((r) => stockState(r) === "out").length;
 
-  const days = [...Array(14)].map((_, i) => dayKey(new Date(Date.now() - (13 - i) * 86400000).toISOString()));
-  const byDay = new Map(days.map((d) => [d, 0]));
-  for (const s of sales) if (byDay.has(dayKey(s.created_at))) byDay.set(dayKey(s.created_at), byDay.get(dayKey(s.created_at))! + s.total);
-  const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00+03:00`).toLocaleDateString("en-KE", opts);
-  const trend = days.map((d, i) => ({ label: dayLabel(d, { day: "numeric", month: "short" }), value: byDay.get(d)!, highlight: i === 13 }));
-  const range = `${dayLabel(days[0], { month: "short", day: "numeric", year: "numeric" })} – ${dayLabel(days[13], { month: "short", day: "numeric", year: "numeric" })}`;
+  // Sales trend: by hour for one day, by day up to two months, by week beyond.
+  const todayDay = todayNairobi();
+  const oneDay = period.days.length === 1;
+  const weekly = period.days.length > 62;
+  const hourOf = (iso: string) => Number(new Date(iso).toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Nairobi" })) % 24;
+  const buckets = oneDay
+    ? [...Array(24)].map((_, h) => ({ key: String(h), label: `${String(h).padStart(2, "0")}:00` }))
+    : weekly
+      ? period.days.filter((_, i) => i % 7 === 0).map((d) => ({ key: d, label: dayLabel(d, false) }))
+      : period.days.map((d) => ({ key: d, label: dayLabel(d, false) }));
+  const bucketOf = (iso: string) => {
+    if (oneDay) return String(hourOf(iso));
+    const d = dayKey(iso);
+    if (!weekly) return d;
+    const i = period.days.indexOf(d);
+    return i < 0 ? d : period.days[i - (i % 7)];
+  };
+  const byBucket = new Map(buckets.map((b) => [b.key, 0]));
+  for (const s of periodSales) { const k = bucketOf(s.created_at); if (byBucket.has(k)) byBucket.set(k, byBucket.get(k)! + s.total); }
+  // The current day (or week) is highlighted with its total; an hour-by-hour day highlights nothing.
+  const nowBucket = period.toDay === todayDay && !oneDay ? bucketOf(new Date().toISOString()) : null;
+  const trend = buckets.map((b) => ({ label: b.label, value: byBucket.get(b.key)!, highlight: b.key === nowBucket }));
+  const periodTotal = sum(periodSales);
+  const reportDays = ({ "7d": 7, "30d": 30, "90d": 90 } as Record<string, number>)[period.key];
 
-  // Best sellers by product over 30 days, with each product's photo.
+  // Best sellers by product over the period, with each product's photo.
   const best = new Map<string, { name: string; qty: number; revenue: number }>();
-  for (const s of sales) for (const l of s.lines) {
+  for (const s of periodSales) for (const l of s.lines) {
     const key = l.product_id ?? l.product_name;
     const b = best.get(key) ?? { name: l.product_name.split(" – ")[0], qty: 0, revenue: 0 };
     b.qty += l.quantity; b.revenue += l.line_total;
@@ -92,7 +119,7 @@ export default async function DashboardPage() {
           <h1 className="text-2xl font-extrabold tracking-tight lg:text-3xl">Dashboard</h1>
           <p className="mt-0.5 text-sm text-ink-muted lg:text-[15px]">Today at Sparkle Beauty &amp; Cosmetics, online and in-store.</p>
         </div>
-        <span className="hidden items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-sm sm:flex"><Calendar className="size-4 text-ink-muted" aria-hidden /> {range}</span>
+        <PeriodPicker period={{ key: period.key, label: period.label, fromDay: period.fromDay, toDay: period.toDay }} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
@@ -108,13 +135,14 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:gap-5 min-[1024px]:grid-cols-2 min-[1440px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
         <Card className="min-[1024px]:col-span-2 min-[1440px]:col-span-1">
-          <SectionTitle Icon={BarChart3} title="Sales trend" subtitle={`Last 14 days · ${kes(trend.reduce((t, d) => t + d.value, 0))}`}
-            action={<ViewAll href="/admin/reports" label="Reports" />} />
+          <SectionTitle Icon={BarChart3} title={oneDay ? "Sales by hour" : weekly ? "Sales by week" : "Sales trend"}
+            subtitle={`${rangeLabel(period.fromDay, period.toDay)} · ${kes(periodTotal)} · ${periodSales.length} order${periodSales.length === 1 ? "" : "s"}`}
+            action={<ViewAll href={reportDays ? `/admin/reports?days=${reportDays}` : "/admin/reports"} label="Reports" />} />
           <div className="px-4 pb-4 pt-9 lg:px-5"><BarChart data={trend} height={170} sparseLabels /></div>
         </Card>
 
         <Card>
-          <SectionTitle Icon={Trophy} title="Best sellers" subtitle="Last 30 days" tone="text-amber-fg" action={<ViewAll href="/admin/reports" />} />
+          <SectionTitle Icon={Trophy} title="Best sellers" subtitle={period.label} tone="text-amber-fg" action={<ViewAll href={reportDays ? `/admin/reports?days=${reportDays}` : "/admin/reports"} />} />
           {bestSellers.length ? (
             <ol className="p-2 lg:p-3">
               {bestSellers.map(([id, b], i) => {
@@ -129,7 +157,7 @@ export default async function DashboardPage() {
                 );
               })}
             </ol>
-          ) : <p className="p-5 text-sm text-ink-muted">No sales in the last 30 days.</p>}
+          ) : <p className="p-5 text-sm text-ink-muted">No sales in this period.</p>}
         </Card>
 
         <Card>

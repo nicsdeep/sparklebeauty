@@ -23,6 +23,8 @@ export function BarChart({ data, height = 190, sparseLabels = false }: { data: {
   const ticks = [3, 2, 1, 0].map((i) => (top / 3) * i);
   // Up to ~14 date labels on wide screens, half that on phones.
   const step = Math.ceil(data.length / 14);
+  // Many bars (a year by week) need hairline gaps, or the gaps leave the bars no width.
+  const gap = data.length > 31 ? "gap-px" : "gap-1.5 sm:gap-2.5";
   return (
     <div className="flex gap-3">
       <div className="flex flex-col justify-between pb-6 text-right text-[11px] text-ink-muted" style={{ height: height + 24 }} aria-hidden>
@@ -31,7 +33,7 @@ export function BarChart({ data, height = 190, sparseLabels = false }: { data: {
       <div className="min-w-0 flex-1">
         <div className="relative" style={{ height }}>
           {ticks.map((t) => <div key={t} className="absolute inset-x-0 border-t border-dashed border-line" style={{ top: `${100 - (t / top) * 100}%` }} aria-hidden />)}
-          <div className="relative flex h-full items-end gap-1.5 sm:gap-2.5" role="img" aria-label="Sales by day">
+          <div className={cx("relative flex h-full items-end", gap)} role="img" aria-label="Sales chart">
             {data.map((d) => (
               <div key={d.label} className="group relative flex h-full flex-1 flex-col justify-end">
                 {d.highlight && (
@@ -53,7 +55,7 @@ export function BarChart({ data, height = 190, sparseLabels = false }: { data: {
           </div>
         </div>
         {/* The end labels line up with the chart's edges, and no label can reach past them (even a hidden one would widen the page). */}
-        <div className="mt-2 flex gap-1.5 overflow-hidden sm:gap-2.5">
+        <div className={cx("mt-2 flex overflow-hidden", gap)}>
           {data.map((d, i) => (
             <span key={d.label} className={cx("min-w-0 flex-1 whitespace-nowrap text-center text-[11px] text-ink-muted", i === 0 && "text-left", i === data.length - 1 && "text-right",
               (i / step) % 2 === 1 && (sparseLabels ? "invisible" : "max-sm:invisible"), i % step !== 0 && "invisible")}>{d.label}</span>
