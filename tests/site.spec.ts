@@ -204,6 +204,9 @@ test("admin orders: compact rows and a filter sheet on a phone, a preview drawer
 });
 
 test("POS: cards add to the current sale, payment is a step, and phones keep the bottom menu", async ({ page }) => {
+  // No hydration or other page errors (the till once inlined a 2 MB catalogue, which broke hydration).
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
   await page.getByText("Sparkle Admin", { exact: true }).click();
@@ -227,6 +230,7 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   await page.getByRole("button", { name: /^More filters/ }).click();
   await expect(page.getByRole("dialog", { name: "More filters" }).getByText("Size / Length")).toBeVisible();
   await noSidewaysScroll(page);
+  expect(errors).toEqual([]);
 });
 
 test("POS customer picker works from the keyboard", async ({ page }) => {

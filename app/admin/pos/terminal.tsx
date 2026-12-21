@@ -66,11 +66,49 @@ function settle(tenders: Tender[], total: number) {
 }
 const isNetworkError = (e: unknown) => e instanceof TypeError || /fetch|network|failed to fetch/i.test(String((e as Error)?.message ?? e));
 
-export function PosTerminal({ items, categories, customers, walkInSheet, threshold, store, cashier, activity }: {
+/** What the till sells from (`catalog-data.ts`, served at /admin/pos/catalog). */
+export type PosCatalog = {
   items: PosItem[]; categories: PosCategory[]; customers: PosCustomer[]; walkInSheet: Sheet; threshold: number;
-  store: StoreSettings; cashier: string | null;
   /** Variant ids by real sales: best sellers (90 days), fast movers (7 days), this cashier's recent sales. */
   activity: { quick: string[]; fast: string[]; recent: string[] };
+};
+
+/**
+ * Loads the catalogue once the page is open, and again whenever the page is re-rendered (a live
+ * update or a finished sale gives a new `version`). While a reload runs, the till keeps working
+ * with what it has.
+ */
+export function PosTerminal({ store, cashier, version }: { store: StoreSettings; cashier: string | null; version: number }) {
+  const [catalog, setCatalog] = useState<PosCatalog | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch("/admin/pos/catalog", { cache: "no-store", signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((c: PosCatalog) => { setCatalog(c); setFailed(false); })
+      .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
+    return () => ctrl.abort();
+  }, [version, attempt]);
+
+  if (catalog) return <Till {...catalog} store={store} cashier={cashier} />;
+  return (
+    <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
+      {failed ? (
+        <div className="space-y-3 text-center">
+          <p className="flex items-center justify-center gap-2 font-semibold"><CircleAlert className="size-5 text-rose-fg" /> Couldn&apos;t load products and prices.</p>
+          <p className="text-sm text-ink-muted">Check the connection and try again.</p>
+          <Button size="sm" onClick={() => { setFailed(false); setAttempt((a) => a + 1); }}><RefreshCw className="size-4" /> Try again</Button>
+        </div>
+      ) : (
+        <p className="flex items-center gap-2 text-sm text-ink-muted"><RefreshCw className="size-4 animate-spin" /> Opening the till…</p>
+      )}
+    </div>
+  );
+}
+
+function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, activity }: PosCatalog & {
+  store: StoreSettings; cashier: string | null;
 }) {
   const router = useRouter();
   const itemsBy = useMemo(() => new Map(items.map((i) => [i.variantId, i])), [items]);

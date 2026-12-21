@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — POS hydration error fixed
+
+- **Why:** Nicholas asked to fix the hydration error on the POS page (React #418, then `Cannot read properties of null (reading 'parentNode')` in `$RS`), seen on live in about half of fresh page loads.
+- **Cause:** the page inlined the whole till catalogue (3,602 variants, the walk-in price sheet and customers) as page data: about 1.7 MB of a 2 MB document. Inside the admin loading boundary, that data streams *before* the page's own HTML, so the browser often started hydrating before the HTML arrived. React then rebuilt the page in the browser, and the late HTML had nowhere to go. My earlier guess (the clock) was wrong.
+- **What:** the till's queries moved unchanged from `app/admin/pos/page.tsx` to `loadPosCatalog()` in `app/admin/pos/catalog-data.ts`, served as JSON by `app/admin/pos/catalog/route.ts` (staff only, `no-store`; 403 otherwise, like `products/export`). `PosTerminal` loads it once the page opens (a short "Opening the till…" state, with Try again if it fails), and again whenever the page re-renders, because the page passes a new `version`. So live stock and price updates and the refresh after a sale still work, and the till keeps working with what it has while a reload runs. The page document went from 2,060,199 to about 38,000 characters.
+- **Tested:** tsc, lint, source tests. Local production build against the live database: the full till flow (cards, search + Enter, quantity, discount, payment step, More Filters, paging, phone sheet), the cart kept across Recent Sales and back, a re-render reloading the catalogue, and a signed-out request to the endpoint getting 403. The POS smoke test now also fails on any page error. Live: repeated fresh loads after deploy (see the PR).
+
 ## 2026-12-21 — Claude — POS revamp (cashier workspace on desktop and phones)
 
 - **Why:** Nicholas asked for the POS to feel like a dedicated, compact cashier workspace on phones and laptops. UX/UI only.
