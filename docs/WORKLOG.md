@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — "Track your order" link fixed; storefront regression sweep
+
+- **Why:** Nicholas asked whether anything on the website had regressed. A sweep of the live shop found one regression from #146: the announcement bar's "Track your order" message linked to `/order/track`, which is not a page. Customers saw "404 This page could not be found", and guests were sent to sign in and then to the same 404.
+- **What:** migration `20261221090000_track_order_link.sql` points it at `/account#orders`, where the header and footer "Track Order" links already go, and the `lib/announcements.ts` fallback matches. New site test: "every announcement bar message links to a page that exists".
+- **Tested:** the sweep loaded 241 live storefront pages (all 135 products, the shop, cart, checkout, account, every policy page and the category links) as a guest at 390 and 1280px and as the demo customer at 390px, checking for error pages, HTTP errors, browser errors, broken images and sideways scrolling. The only problem was this link. Every internal link on the home, shop, product, delivery and cart pages resolves. The new test failed against the live site before the fix. tsc, lint, source tests.
+
 ## 2026-12-20 — Claude — Chart date labels stay inside the chart
 
 - **Why:** the admin phone test still failed after #148. Hiding elements one at a time on the live page found the real cause: the "Revenue by day" chart. Since #145 its date labels can shrink, and the last one ("20 Dec", centred) spilled past the chart's right edge. Hidden labels count towards page width too. The #148 `Card` change stays; it is still right for wide tables in grids.

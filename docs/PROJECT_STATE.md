@@ -209,7 +209,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261220090000`)
+## Database (as of migration `20261221090000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -283,6 +283,7 @@ Migrations, in order:
 51. `20261219130000_county_decides_nairobi.sql`: `in_nairobi()` goes by the county; the town counts only when there is no county (checkout's town starts as "Nairobi", so it can't decide).
 52. `20261219140000_announcement_messages.sql`: the bar's four messages (free Nairobi delivery over the threshold; countrywide delivery; fast, reliable delivery across Kenya; track your order); "Original products, trusted brands" kept inactive.
 53. `20261220090000_product_details.sql`: `products.details` (jsonb, default `{}`) holds the optional category facts: `short_description`, `product_type`, `skin_type`, `fragrance_type`, `size`, `scent_notes`, `suitable_for`, `label_claims`, `warnings`, `important_info`. The `products_details_shape` check allows only those keys, each text of at most 2,000 characters. `admin_create_product()` / `admin_update_product()` save `p_product->'details'` (trimmed, without empty values; an update without the key leaves them).
+54. `20261221090000_track_order_link.sql`: the announcement "Track your order" links to `/account#orders` (it linked to `/order/track`, which is not a page).
 
 Tables in `public`, all with RLS on:
 - **People:**
