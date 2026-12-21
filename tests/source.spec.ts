@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { productType } from "../lib/product-type";
-import { darajaTime, msisdn } from "../lib/mpesa";
+import { callbackChecks, darajaTime, msisdn } from "../lib/mpesa";
 import { stkFailureMessage } from "../lib/mpesa-status";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
@@ -71,4 +71,17 @@ test("M-Pesa keys stay on the server (docs/mpesa.md)", () => {
   // Customers never see Safaricom's raw text (e.g. 4999 "Wrong credentials"); every message is a full sentence.
   for (const code of [1, 2001, 1001, 4999, null]) expect(stkFailureMessage(code)).toMatch(/^[A-Z].*No money was taken\.( .*\.)?$/);
   expect(stkFailureMessage(4999)).not.toMatch(/credentials/i);
+  // A success callback settles at once only when every check passes; otherwise the status query decides.
+  const prompt = { status: "pending", merchant_request_id: "f53c-1", amount: "1.00", phone: "254727939626" };
+  const good = { ip: "196.201.214.200", prompt, merchantRequestId: "f53c-1", amount: 1, phone: 254727939626, receipt: "ULLBX7G6XA" };
+  expect(callbackChecks(good)).toEqual([]);
+  expect(callbackChecks({ ...good, ip: "203.0.113.9" })).toEqual(["source_ip"]);
+  expect(callbackChecks({ ...good, ip: null })).toEqual(["source_ip"]);
+  expect(callbackChecks({ ...good, merchantRequestId: "other" })).toEqual(["merchant_request_id"]);
+  expect(callbackChecks({ ...good, amount: 10 })).toEqual(["amount"]);
+  expect(callbackChecks({ ...good, phone: 254700000000 })).toEqual(["phone"]);
+  expect(callbackChecks({ ...good, receipt: undefined })).toEqual(["receipt"]);
+  expect(callbackChecks({ ...good, prompt: { ...prompt, status: "paid" } })).toEqual(["prompt_not_waiting"]);
+  expect(callbackChecks({ ...good, prompt: null })).toEqual(["prompt_not_waiting"]);
+  expect(callbackChecks({ ...good, receiptUsed: true })).toEqual(["receipt_already_used"]);
 });

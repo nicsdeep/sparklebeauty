@@ -212,7 +212,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261221140000`)
+## Database (as of migration `20261221160000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -293,10 +293,11 @@ Migrations, in order:
   - `store_settings.mpesa_live` (default false): checkout's live switch.
   - `payment_transactions`: the M-Pesa ledger, one row per STK attempt or C2B payment, linked to order, payment and customer; `checkout_request_id` and `mpesa_receipt` unique.
   - `payment_callbacks`: every message to or from Safaricom (append-only audit trail).
-  - Server-only functions (`service_role`): `payment_stk_check`, `payment_stk_record`, `payment_stk_result` (idempotent; pays only after Safaricom's status query confirms), `payment_c2b_record` (pays an order only on an exact order-number and amount match; confirms till codes; otherwise `unmatched`), `payment_log`.
+  - Server-only functions (`service_role`): `payment_stk_check`, `payment_stk_record`, `payment_stk_result` (idempotent; pays when the route verified the callback, or after Safaricom's status query confirms; see migration 58), `payment_c2b_record` (pays an order only on an exact order-number and amount match; confirms till codes; otherwise `unmatched`), `payment_log`.
   - Staff: `payment_link`, `payment_resolve`. Admins: `payment_create_test_order` (KES 1/10, `is_test`), `payment_set_live` (needs one successful test).
   - Internal: `payment_settle` (marks payment and order paid, event, notification; also used by `pay_order`), `mpesa_amount` (whole shillings).
   - `pay_order` is refused in live mode and for test orders; `mpesa_reference()` refuses to invent a code in live mode (so the till needs the real code).
+58. `20261221160000_mpesa_settle_on_callback.sql`: a verified Safaricom success callback settles the payment at once instead of waiting 15–40 s for the status query (Nicholas, 2026-12-21). `payment_transactions.verified_by` gains `stk_callback`, and `payment_stk_result()` records which one confirmed the payment. The checks themselves are in the callback route (`callbackChecks()` in `lib/mpesa.ts`); the status query stays as the fallback.
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -387,6 +388,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 | Date | Decision | By |
 | --- | --- | --- |
+| 2026-12-21 | A Safaricom STK success callback settles the payment at once when every check passes: the secret URL token; Safaricom's published callback IPs; the CheckoutRequestID and MerchantRequestID of our waiting prompt; the exact amount and phone; a new, well-formed receipt code. The database still re-checks the order and amount and stays idempotent. STK Push Query is now the fallback only: callbacks that fail a check, missed callbacks, pending prompts and reconciliation | Nicholas |
 | 2026-12-21 | Real M-Pesa through Safaricom Daraja (production app, shortcode 1242786), replacing the 2026-12-15 "keep pending" for Daraja only (card, stock count and eTIMS stay pending). Keys only in Vercel's server environment. An order is marked paid only by Safaricom's confirmed result (STK callback plus status query, or an exactly matching C2B payment), never by the browser; duplicates change nothing; payments that don't match exactly wait for staff. Checkout stays simulated until an admin switches it live after a real KES 1/10 test; while live, card is "Coming soon" and the till needs the customer's real M-Pesa code | Nicholas |
 | 2026-12-01 | Add/Edit Product: a single-item product (no options) has its price and stock on Basic Details, with "Same as retail" for the wholesale price (ticked only while the two prices match); the Pricing & Stock tab shows only for products with options. Goal: a non-expert adds a product from one screen | Nicholas |
 | 2026-12-02 | Agents merge their own PRs once checks pass and there are no conflicts, without asking (`AGENTS.md` §5). Decisions that are Nicholas's (business rules, design choices, deleting things) are still asked first | Nicholas |

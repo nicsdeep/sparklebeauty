@@ -12,15 +12,26 @@ customers who pay the shortcode directly. Added 2026-12-21 (migration `202612211
    - records the attempt (`payment_stk_record`).
 
    The phone shows the M-Pesa PIN prompt. The checkout modal looks the same as before.
-2. **Safaricom's result.** Safaricom posts the result to `/api/pay/stk/callback/<token>`. The route
-   records it with `payment_stk_result` (receipt code, phone, time), then asks Safaricom's **STK Push
-   Query** how the payment ended. The order is marked paid only when that query says success, and
-   only if the order still wants exactly that amount.
+2. **Safaricom's result.** Safaricom posts the result to `/api/pay/stk/callback/<token>`.
+   - **A success callback settles at once when it passes every check** (`callbackChecks()` in
+     `lib/mpesa.ts`; since 2026-12-21, migration `20261221160000`):
+     - the secret token in the URL;
+     - one of Safaricom's published callback IPs;
+     - the CheckoutRequestID and MerchantRequestID of a prompt we sent that is still waiting;
+     - exactly the amount and phone we asked;
+     - a well-formed M-Pesa receipt code that isn't already in the ledger.
+
+     The route then calls `payment_stk_result(…, p_verified => true)`, which settles in the same
+     request: `verified_by 'stk_callback'`.
+   - The database still re-checks everything else: the order isn't cancelled or already paid, the
+     amount it owes, the receipt code is new, and a finished attempt is never changed (idempotent).
+   - **A success callback that fails any check** is only recorded (`awaiting_verification`; the
+     failed checks are saved with it as `sparkle_checks`). The route answers Safaricom at once and
+     asks Safaricom's **STK Push Query** afterwards (`after()`), which then decides
+     (`verified_by 'stk_query'`). Before 2026-12-21 every payment waited for this query, which took
+     15–40 s.
    - Payment, order and invoice are updated through `payment_settle`, the same path every M-Pesa
-     payment takes.
-   - The callback alone never marks an order paid, and nothing in the browser can.
-   - The route answers Safaricom at once and runs the status query afterwards (`after()`), so
-     Safaricom doesn't resend the callback while it waits.
+     payment takes. Nothing in the browser can mark an order paid.
 3. **Seeing the result, and lost callbacks.**
    - While the checkout modal is open, it reads the order and its latest prompt straight from the
      database every 2 s (`mpesaState()` in `lib/mpesa-status.ts`), so it shows "Payment successful"
@@ -139,9 +150,9 @@ Test money goes to the shop's M-Pesa account and is not refunded automatically.
   M-Pesa receipt code (e.g. `TLK4ABC123`), `paid_at` set.
 - `payment_transactions`: one row, `source 'stk'`, `status 'paid'`, `amount 1`, `phone 2547…`,
   `checkout_request_id ws_CO_…`, `mpesa_receipt` the same code, `result_code '0'`, `verified_by
-  'stk_query'`, `verified_at` set, `is_test true`, and linked to the order and payment.
-- `payment_callbacks`: `stk_request` (accepted), `stk_callback` (awaiting_verification) and
-  `stk_query` (paid), plus `duplicate` rows if Safaricom repeats itself.
+  'stk_callback'` (or `'stk_query'` if a callback check failed), `verified_at` set, `is_test true`, and linked to the order and payment.
+- `payment_callbacks`: `stk_request` (accepted) and `stk_callback` (paid, with `sparkle_checks`
+  `{verified: true, failed: []}`), plus `duplicate` rows if Safaricom repeats itself.
 - `order_events`: "M-Pesa payment test started", then "M-Pesa payment of KES 1 received from 2547… (CODE)".
 - `notifications`: "Payment received" for the admin account.
 - `inventory_levels` and `stock_movements`: unchanged.
@@ -152,8 +163,12 @@ Test money goes to the shop's M-Pesa account and is not refunded automatically.
   Passkey, the STK password or the service-role key. The source test "M-Pesa keys stay on the server"
   fails the build if a client file imports `lib/mpesa.ts` or `lib/supabase/service.ts`, or if a key
   gets a `NEXT_PUBLIC_` name.
-- Callbacks must carry the secret token. An STK success is also confirmed by Safaricom's own status
-  query before the order is paid. C2B has no query API, so it relies on the token, exact
+- Callbacks must carry the secret token. An STK success settles straight from the callback only when
+  it also comes from Safaricom's published IPs and matches the prompt we sent (request IDs, amount,
+  phone, a new receipt code). Otherwise Safaricom's own status query must confirm it before the order
+  is paid. The IP list (`SAFARICOM_CALLBACK_IPS` in `lib/mpesa.ts`) is Safaricom's published one. If
+  Safaricom adds an address, payments from it still complete through the status query, only slower.
+  Add the new address to the list in a PR. C2B has no query API, so it relies on the token, exact
   order-number and amount matching, and staff review of everything else. Each request's source IP
   is kept in the audit trail.
 - Only `service_role` can run `payment_stk_check`, `payment_stk_record`, `payment_stk_result`,
