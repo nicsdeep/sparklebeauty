@@ -19,7 +19,12 @@
   - A rolled-back migration run on the live database covered: a verified callback pays at once (`verified_by stk_callback`, receipt stored on the payment, order paid); a repeated callback is a duplicate; a callback with a receipt code already used stays pending and the query decides (`stk_query`).
   - Unit checks cover each failed check.
   - tsc, lint and source tests pass.
-  - Live: see the timestamps from Nicholas's KES 1 test, recorded after the deploy.
+  - Live: Nicholas's KES 1 test after the deploy (SPK-1180, receipt ULLBX7GNMN). The prompt was sent at 14:25:55.5 UTC, and Safaricom's
+    TransactionDate was 14:26:12. Safaricom's callback arrived at 14:26:13.29 from 196.201.214.200 and passed every check
+    (`sparkle_checks.failed = []`). In that same database transaction, the payment transaction became paid with `verified_by
+    stk_callback`, and the payment, the order and its order event were also written. All share the timestamp 14:26:13.290705.
+    No status query was needed. Before this change (SPK-1176), the callback at 13:38:52.7 waited for two queries, and the
+    order was paid at 13:39:07.8: 15 s later.
 
 ## 2026-12-21 — Claude — M-Pesa result shows within seconds
 
