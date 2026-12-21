@@ -16,17 +16,23 @@ export async function cancelAsTest(browser: Browser, orderNumber: string) {
   await page.goto(`/admin/search?q=${orderNumber}`);
   await page.locator('a[href^="/admin/orders/"]', { hasText: orderNumber }).first().click();
   await expect(page.getByRole("heading", { name: `Order ${orderNumber}` })).toBeVisible();
-  await page.waitForLoadState("networkidle"); // buttons only respond once the page has hydrated
-  await page.getByRole("button", { name: "Cancel Order" }).click();
-  await page.getByLabel(/This was a test order/).check();
-  await page.getByRole("button", { name: "Yes, Cancel Order" }).click();
-  await expect(page.getByText("Test order", { exact: true })).toBeVisible({ timeout: 15_000 });
+  // Cancel until the page shows it as a test order. Right after a deploy a click can go unanswered,
+  // so each try reloads first and stops if an earlier try already cancelled it.
+  await expect(async () => {
+    await page.reload();
+    await page.waitForLoadState("networkidle"); // buttons only respond once the page has hydrated
+    if (await page.getByText("Test order", { exact: true }).isVisible()) return;
+    await page.getByRole("button", { name: "Cancel Order" }).click();
+    await page.getByLabel(/This was a test order/).check();
+    await page.getByRole("button", { name: "Yes, Cancel Order" }).click();
+    await expect(page.getByText("Test order", { exact: true })).toBeVisible({ timeout: 15_000 });
+  }).toPass({ timeout: 75_000 });
   await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
   await admin.close();
 }
 
 test("checkout: place an order, pay with simulated M-Pesa, then cancel it as a test", async ({ page, browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000); // room for the cancel retries, so a slow run never leaves its order behind
   let orderNumber: string | null = null;
   let cancelled = false;
   try {

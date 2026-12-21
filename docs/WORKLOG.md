@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Checkout test can't leave its order behind; hero extras off; test orders cancelled
+
+- **Why:** two of the checkout smoke test's orders were left pending (SPK-1136 on 19 Dec, and SPK-1154 after #153's deploy). In #153's run, the admin's "Yes, Cancel Order" click went unanswered right after the deploy, and the test ran out of time before its clean-up could try again. CI's retry then passed, so nobody noticed.
+- **What:** `tests/checkout.spec.ts` `cancelAsTest()` now retries: it reloads, stops if the order already shows "Test order", otherwise cancels again, for up to 75 s. The test timeout is 240 s, so the clean-up always has time.
+- **Data (Nicholas, 2026-12-21):**
+  - SPK-1136 and SPK-1154 were cancelled as test orders through `cancel_order(…, true)`. No order is left waiting.
+  - The live hero banner's extras are switched off, as he asked: `show_logo` false, and no secondary button or trust line. These are the same settings as Settings → Hero.
+- **Tested:** the checkout test passed against production, and its order was cancelled as a test order.
+
 ## 2026-12-21 — Claude — Storefront uses the full desktop width (approved reference)
 
 - **Why:** Nicholas sent an approved storefront reference and asked for the storefront to use about 94–96% of a desktop screen, with the reference's structure, without changing the logo, the colours or any behaviour.
