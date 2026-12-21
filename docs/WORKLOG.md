@@ -1,5 +1,37 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Admin dashboard: compact grid on desktop and phones
+
+- **Why:** Nicholas asked for a more compact, professional dashboard. On a phone it was a 3,667 px column of stacked cards, with a scrolling table. On desktop it was a long page.
+- **What:**
+  - `app/admin/page.tsx`, same queries, figures, links and routes. The layout follows his mockups:
+    - **Header:** title with the date range at the right. The gradient banner and its art are gone (no unnecessary gradients); `public/brand/admin-dashboard-art.jpg` is deleted, as nothing uses it now.
+    - **Figures:** 4 figures, 2 × 2 on phones and 4 in a row from 1280 px.
+    - **Second row:**
+      - Sales trend (chart 170 px, every other date);
+      - Best sellers (top 3; top 5 from 1440 px);
+      - Quick actions (2 × 2; a single column with chevrons from 1440 px; one brand style instead of four colours).
+      - From 1440 px the three cards sit in one row; from 1024 px Sales trend is full width with the other two side by side.
+    - **Third row:**
+      - Recent orders: 5, as a table from 1280 px with Order, Customer, Channel, Amount, Status, Date and a chevron (the Items column is on the Orders page). Below that they are compact rows, each opening the order.
+      - Low-stock items: the 4 most urgent, as a list with photo, name, variant and a status badge, linking to Inventory filtered to low stock.
+      - From 1440 px the two cards sit side by side.
+    - **Removed:** Sales by channel and Retail vs wholesale, which are both on Reports (no duplication).
+    - The dashboard alone uses up to 1920 px of width; other admin pages keep 1440 px.
+  - `components/admin/charts.tsx`:
+    - `KpiCard` is compact on phones (a small icon in the corner) and no longer shows the decorative bar icon;
+    - `BarChart` gains `sparseLabels`.
+  - `components/admin/shell.tsx`: a phone bottom bar ("Quick menu": Dashboard, Orders with the new-orders badge, POS, Products, More). More opens the existing drawer and is highlighted on other pages. The bar is hidden on the POS till and Add/Edit Product, which keep their own bottom bars; `main` gets bottom padding above it.
+  - `app/admin/loading.tsx`: the skeleton uses the 2 × 2 grid.
+- **Tested:**
+  - tsc, lint and source tests.
+  - A local production build against the live database, signed in as the demo admin.
+    - Widths: 320, 390, 1024, 1280, 1440, 1600 and 1920 px.
+    - Nothing wider than the screen, and no table scrolling inside its card. More opens the drawer, the bar is hidden on Add Product, and More is highlighted on Payments. No page errors.
+    - Page height: phone 3,667 → 1,970 px; 1600 px desktop 1,548 → 1,091 px.
+  - New smoke test: "admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the full menu".
+- **No changes to:** database, queries, routes, roles or permissions.
+
 ## 2026-12-21 — Claude — Admin sidebar polish (presentation only)
 
 - **Why:** Nicholas asked for a cleaner, more compact admin sidebar without regressing anything. On a 1440×900 laptop, Invoices, Suggestions and Settings were below the fold. The active row was a heavy pink block with a shadow, and the phone drawer didn't show Settings.
