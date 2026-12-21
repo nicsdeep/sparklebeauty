@@ -104,7 +104,7 @@ export async function startMpesaPayment(orderId: string, phone: string): Promise
 }
 
 /**
- * Where this order's M-Pesa payment stands. The pop-up reads the database itself every 2 seconds;
+ * Where this order's M-Pesa payment stands. The pop-up reads the database itself every second;
  * it calls this only when no answer has come for a while: if Safaricom's callback hasn't arrived
  * 20 seconds after the prompt, this asks Safaricom directly (at most every 15 seconds), so a lost
  * callback still completes the order.
