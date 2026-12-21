@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Reset demo removed
+
+- **Why:** found while removing loyalty points: Settings → Reset demo ran `reset_demo()` → `demo_seed()`, which deletes every product, order and customer and reloads the demo catalogue. On the live database, which holds the real catalogue, that would wipe it. It had also stopped working (held till sales in `pos_suspension_items` block deleting variants). Nicholas chose to remove it.
+- **What:** migration `20261221120000_remove_reset_demo.sql` drops `reset_demo()`, `demo_seed()`, `demo_images()`, `demo_kids_collection()`, `demo_ratings()` and `demo_product_details()`; nothing else calls them. Settings loses the "Demo data" card (`app/admin/settings/reset-demo.tsx` deleted, `resetDemo` removed from `app/admin/actions.ts`), and Price lists now spans the full width. The demo sign-in accounts are unchanged. The PROJECT_STATE known issue is closed.
+- **Tested:** a rolled-back run of the migration on the live database left no demo functions and all 1,769 product rows. tsc, lint, source tests.
+
 ## 2026-12-21 — Claude — Loyalty points removed
 
 - **Why:** Nicholas: "remove loyalty points" (instead of building redemption). He also approved cancelling the waiting demo orders as test orders, and keeping the till receipt and checkout thank-you pop-ups as they are.

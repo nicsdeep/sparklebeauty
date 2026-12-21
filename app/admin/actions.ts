@@ -188,17 +188,6 @@ export async function posQuote(customerId: string | null, items: { variant_id: s
   return { ok: true, data: ((data ?? []) as Record<string, unknown>[]).map(toQuoteLine) };
 }
 
-export async function resetDemo(formData: FormData): Promise<ActionResult> {
-  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "RESET") {
-    return { ok: false, error: "Type RESET to confirm." };
-  }
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("reset_demo");
-  if (error) return fail(error);
-  revalidatePath("/", "layout");
-  return { ok: true, data: undefined };
-}
-
 // Settings (admins only: enforced by RLS on store_settings and by the user functions) -------
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
