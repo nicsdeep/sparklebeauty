@@ -86,6 +86,17 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   }, []);
   useEffect(() => { setDrawer(false); setBell(false); setMenu(false); }, [pathname]);
 
+  // The phone drawer reopens where it was scrolled to, and closes with Escape like any dialog.
+  const drawerScroll = useRef<HTMLDivElement>(null);
+  const drawerTop = useRef(0);
+  useEffect(() => {
+    if (!drawer) return;
+    if (drawerScroll.current) drawerScroll.current.scrollTop = drawerTop.current;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawer(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawer]);
+
   function toggleMenu() {
     if (window.matchMedia("(min-width: 1024px)").matches) {
       if (till) { setTillMenu((o) => !o); return; }
@@ -100,24 +111,28 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "S";
   const badge = (href: string) => (href === "/admin/orders" && newOrders > 0 ? { n: newOrders, tone: "brand" } : href === "/admin/inventory" && lowStock > 0 ? { n: lowStock, tone: "amber" } : null);
 
-  const nav = (mini: boolean) => (
+  // `roomy` gives phone rows a 40 px touch target; the desktop rail stays compact so the whole menu
+  // fits a laptop screen without scrolling.
+  const nav = (mini: boolean, roomy = false) => (
     <nav aria-label="Admin">
       {SECTIONS.map(({ title, links }, si) => (
-        <div key={si} className={cx("space-y-1", si > 0 && (mini || !title ? "mt-2 border-t border-line pt-2" : "mt-4"))}>
-          {title && !mini && <p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</p>}
+        <div key={si} className={cx("space-y-0.5", si > 0 && (mini || !title ? "mt-2 border-t border-line pt-2" : "mt-3"))}>
+          {title && !mini && <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted/80">{title}</p>}
           {links.map(({ href, label, Icon }) => {
             const on = active(href);
             const b = badge(href);
             return (
               <Link key={href} href={href} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
-                className={cx("relative flex items-center gap-3.5 rounded-xl py-3 text-[15px] font-medium transition-colors", mini ? "justify-center px-0" : "px-4",
-                  on ? "bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgba(208,35,122,0.6)]" : "text-ink hover:bg-brand-50")}>
-                <Icon className="size-5 shrink-0" strokeWidth={1.8} />
-                {!mini && <span className="flex-1">{label}</span>}
+                className={cx("group relative flex items-center gap-3 rounded-lg text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
+                  roomy ? "min-h-10 py-2" : "min-h-9 py-1.5", mini ? "justify-center px-0" : "px-3",
+                  on ? "bg-brand-50 font-semibold text-brand-700" : "font-medium text-ink hover:bg-surface")}>
+                {on && <span aria-hidden className={cx("absolute inset-y-1.5 w-[3px] rounded-full bg-brand-600", mini ? "left-0" : "-left-px")} />}
+                <Icon className={cx("size-[18px] shrink-0", on ? "text-brand-600" : "text-ink-muted group-hover:text-ink")} strokeWidth={1.75} />
+                {!mini && <span className="flex-1 truncate">{label}</span>}
                 {b && (mini
-                  ? <span className={cx("absolute right-2 top-2 size-2.5 rounded-full", b.tone === "brand" ? "bg-brand-600" : "bg-amber-fg")} aria-label={`${b.n} need attention`} />
-                  : <span className={cx("grid min-w-6 place-items-center rounded-full px-1.5 py-0.5 text-xs font-bold",
-                      b.tone === "brand" ? (on ? "bg-white text-brand-700" : "bg-brand-600 text-white") : "bg-amber-bg text-amber-fg")}>{b.n}</span>)}
+                  ? <span className={cx("absolute right-2.5 top-1.5 size-2 rounded-full ring-2 ring-white", b.tone === "brand" ? "bg-brand-600" : "bg-amber-fg")} aria-label={`${b.n} need attention`} />
+                  : <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none",
+                      b.tone === "brand" ? "bg-brand-600 text-white" : "bg-amber-bg text-amber-fg")}>{b.n}</span>)}
               </Link>
             );
           })}
@@ -128,35 +143,35 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
 
   const support = (mini: boolean) => supportHref && (
     <a href={supportHref} target="_blank" rel="noopener noreferrer" title={mini ? "Contact support" : undefined}
-      className={cx("mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 text-[15px] transition hover:bg-brand-100", mini ? "justify-center p-3" : "p-4")}>
-      <Headset className="size-7 shrink-0 text-brand-600" strokeWidth={1.6} />
-      {!mini && <span><strong className="block font-semibold">Need help?</strong><span className="text-brand-700">Contact support</span></span>}
+      className={cx("mt-3 flex shrink-0 items-center gap-3 rounded-xl border border-brand-100 bg-brand-50/70 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
+        mini ? "justify-center p-2.5" : "px-3 py-2.5")}>
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-brand-600"><Headset className="size-[18px]" strokeWidth={1.75} /></span>
+      {!mini && <span className="leading-tight"><strong className="block text-[13px] font-semibold text-ink">Need help?</strong><span className="text-[13px] text-brand-700">Contact support</span></span>}
     </a>
   );
 
   return (
     <div className="min-h-screen bg-surface">
-      <aside className={cx("no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] lg:flex", mini ? "w-20 p-3" : "w-64 p-4")}>
-        <div className={cx("mb-6 pt-1", mini ? "flex justify-center" : "px-2")}>
-          {mini ? <Logo href="/admin" size="sm" /> : <Logo href="/admin" size="md" />}
+      <aside className={cx("no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] lg:flex", mini ? "w-20 px-2.5 py-3" : "w-60 px-3 py-3")}>
+        <div className={cx("mb-3 shrink-0", mini ? "flex justify-center" : "px-2")}>
+          <Logo href="/admin" size="sm" />
         </div>
-        <div className="flex-1 overflow-y-auto">{nav(mini)}</div>
+        <div className="-mx-1 flex-1 overflow-y-auto px-1">{nav(mini)}</div>
         {support(mini)}
       </aside>
 
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 flex-col overflow-y-auto bg-white p-4">
-            <div className="mb-5 flex items-center justify-between px-2"><Logo href="/admin" size="sm" />
-              <button onClick={() => setDrawer(false)} aria-label="Close menu" className="p-2"><X className="size-6" /></button></div>
-            <div className="flex-1">{nav(false)}</div>
-            {support(false)}
+          <div className="absolute inset-0 bg-ink/30 fade-in" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-[17rem] max-w-[85vw] flex-col bg-white shadow-xl drawer-in">
+            <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2.5"><Logo href="/admin" size="sm" />
+              <button onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button></div>
+            <div ref={drawerScroll} onScroll={(e) => { drawerTop.current = e.currentTarget.scrollTop; }} className="flex-1 overflow-y-auto px-3 py-3">{nav(false, true)}{support(false)}</div>
           </div>
         </div>
       )}
 
-      <div className={cx("transition-[padding]", mini ? "lg:pl-20" : "lg:pl-64")}>
+      <div className={cx("transition-[padding]", mini ? "lg:pl-20" : "lg:pl-60")}>
         <header className="no-print sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:px-8">
           <button onClick={toggleMenu} className="rounded-full p-2 hover:bg-surface" aria-label={mini ? "Expand menu" : "Menu"}><Menu className="size-6" /></button>
           <SearchSuggest scope="admin" placeholder="Search orders, products, customers…" className="hidden max-w-md flex-1 sm:block"
