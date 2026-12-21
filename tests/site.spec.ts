@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 
 // Smoke tests of the live site (BASE_URL, default production). Read-only: no orders are placed.
 // Counts use visible elements only: while Next.js streams a page, a hidden copy of the content can
@@ -39,13 +39,13 @@ test("admin pages have no sideways scrolling on a phone", async ({ page }) => {
   }
 });
 
-test("home New Arrivals: at most 9 cards, and View all opens the same products first", async ({ page }) => {
+test("home New Arrivals: at most 10 cards on a computer, and View all opens the same products first", async ({ page }) => {
   await page.goto("/");
   const section = page.locator('section[aria-labelledby="new-title"]');
   await page.waitForLoadState("networkidle");
   const titles = await section.locator("article:visible h3").allTextContents();
   expect(titles.length).toBeGreaterThan(0);
-  expect(titles.length).toBeLessThanOrEqual(9);
+  expect(titles.length).toBeLessThanOrEqual(10);
   await section.getByRole("link", { name: "All new arrivals" }).click();
   await expect(page).toHaveURL(/\/shop\?sort=newest/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New Arrivals");
@@ -53,10 +53,15 @@ test("home New Arrivals: at most 9 cards, and View all opens the same products f
   expect(await page.locator("article:visible h3").allTextContents()).toEqual(titles);
 });
 
-test("shop shows 9 products per page, and Back from a product returns to the same page", async ({ page }) => {
+test("shop shows 10 products per page on a computer (9 on a phone), and Back from a product returns to the same page", async ({ page, browser }) => {
+  const phone = await browser.newContext({ ...devices["iPhone 13"] });
+  const phonePage = await phone.newPage();
+  await phonePage.goto("/shop?page=2");
+  await expect(phonePage.locator("article:visible")).toHaveCount(9);
+  await phone.close();
   await page.goto("/shop?page=2");
   const cards = page.locator("article:visible");
-  await expect(cards).toHaveCount(9);
+  await expect(cards).toHaveCount(10);
   const first = await cards.first().locator("h3").textContent();
   await cards.first().locator("h3 a").click();
   await expect(page).toHaveURL(/\/product\//);
@@ -188,7 +193,7 @@ test("shop filters run in the database: a price filter holds on every card, and 
     const price = Number(text.match(/KES\s*([\d,]+)/)![1].replace(/,/g, ""));
     expect(price).toBeLessThanOrEqual(300);
   }
-  await expect(page.getByText(new RegExp(`^Showing 1\\D9 of ${total} products$`)).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Showing 1\\D10 of ${total} products$`)).filter({ visible: true })).toBeVisible();
 });
 
 test("every announcement bar message links to a page that exists", async ({ page }) => {

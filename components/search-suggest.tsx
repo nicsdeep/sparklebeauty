@@ -87,9 +87,11 @@ function Mark({ text, ws }: { text: string; ws: string[] }) {
   return <>{text.split(re).map((part, i) => (i % 2 ? <mark key={i} className="bg-transparent font-bold text-brand-700">{part}</mark> : part))}</>;
 }
 
-export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus, className, inputClassName, onNavigate, live, id }: {
+export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus, className, inputClassName, onNavigate, live, id, button }: {
   scope: "shop" | "admin"; placeholder: string; defaultValue?: string; autoFocus?: boolean;
   className?: string; inputClassName?: string; onNavigate?: () => void; live?: boolean; id?: string;
+  /** Show a pink "Search" button beside the box (the storefront's desktop search). */
+  button?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -200,7 +202,8 @@ export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus
   const show = open && q.trim().length > 0;
   return (
     <div ref={box} className={cx("relative", className)}>
-      <form onSubmit={submit} role="search">
+      <form onSubmit={submit} role="search" className={cx(button && "flex gap-3")}>
+        <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" aria-hidden />
         <input id={id} type="search" enterKeyHint="search" value={q} autoFocus={autoFocus} placeholder={placeholder} aria-label={placeholder}
           role="combobox" aria-expanded={show} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
@@ -218,6 +221,8 @@ export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus
             className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-4" /></button>
         )}
         {loading && <Loader2 className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-ink-muted" aria-hidden />}
+        </div>
+        {button && <button type="submit" className="shrink-0 rounded-xl bg-brand-600 px-8 text-base font-bold text-white shadow-sm transition hover:bg-brand-700 xl:px-12">Search</button>}
       </form>
       {show && (
         <ul id={listId} role="listbox" className="absolute left-0 right-0 z-50 mt-1.5 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-white pb-2 shadow-xl">
