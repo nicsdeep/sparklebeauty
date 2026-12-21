@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Plain M-Pesa failure messages; first live test result
+
+- **Why:** Nicholas's first KES 1 test showed Safaricom's raw text in the pop-up: "Wrong credentials No money was taken." This was unclear, unpunctuated, and wrong for customers to see.
+- **What:**
+  - A failed payment now shows plain words from `stkFailureMessage()` (`lib/mpesa.ts`): not enough balance, wrong PIN, another payment in progress, or "M-Pesa couldn't complete this payment right now…".
+  - A request Safaricom refused outright shows `STK_NOT_SENT`.
+  - Every message is a complete sentence. The pop-up no longer adds "No money was taken. Please try again." after every message, which had contradicted the unmatched-payment message ("please don't pay again").
+  - Safaricom's own text stays for staff in Admin → Payments and in `payment_callbacks`.
+  - The source test checks the wording.
+- **Live test result:** see PROJECT_STATE known issues (M-Pesa). Daraja accepted all four requests and its callbacks reached us from Safaricom's servers with the right token. Each answer was `4999 Wrong credentials`, so no prompt reached the phone and no money moved. The orders stayed unpaid. The shortcode, Passkey and till pairing needs checking on Safaricom's side.
+- **Tested:** tsc, lint and source tests.
+
 ## 2026-12-21 — Claude — Real M-Pesa through Safaricom Daraja (STK Push and C2B)
 
 - **Why:** Nicholas has an approved production Daraja app ("Prod-KARRY BRANDING AND SUPPLIES", shortcode 1242786; Lipa na M-Pesa, C2B v2, Dynamic QR). He asked for real M-Pesa payments with a safe test flow, without changing the checkout or POS design, and with the database as the source of truth. This replaces the 2026-12-15 "keep Daraja pending" for Daraja only.

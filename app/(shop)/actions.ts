@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { mpesaSetup, msisdn, stkPush, verifyStk } from "@/lib/mpesa";
+import { mpesaSetup, msisdn, STK_NOT_SENT, stkFailureMessage, stkPush, verifyStk } from "@/lib/mpesa";
 import type { PaymentMethod } from "@/lib/format";
 import { toQuoteLine, type QuoteLine } from "@/lib/pricing";
 
@@ -100,7 +100,7 @@ export async function startMpesaPayment(orderId: string, phone: string): Promise
     p_error: sent.ok ? null : sent.error, p_payload: sent.log,
   });
   if (recordError) console.error(JSON.stringify({ event: "mpesa_stk_record", status: "db_error", message: recordError.message }));
-  if (!sent.ok) return { ok: false, error: sent.error };
+  if (!sent.ok) return { ok: false, error: STK_NOT_SENT }; // Safaricom's own reason is kept for staff (Admin → Payments)
   return { ok: true, data: { status: "waiting" } };
 }
 
@@ -113,7 +113,7 @@ export async function checkMpesaPayment(orderId: string): Promise<ActionResult<M
   const supabase = await createClient();
   const read = () => Promise.all([
     supabase.from("orders").select("payment_status, payments(provider_reference, status)").eq("id", orderId).maybeSingle(),
-    supabase.from("payment_transactions").select("status, checkout_request_id, created_at, checked_at, result_desc")
+    supabase.from("payment_transactions").select("status, checkout_request_id, created_at, checked_at, result_code")
       .eq("order_id", orderId).eq("source", "stk").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   let [{ data: order }, { data: tx }] = await read();
@@ -133,7 +133,7 @@ export async function checkMpesaPayment(orderId: string): Promise<ActionResult<M
   switch (tx?.status) {
     case "cancelled": return { ok: true, data: { status: "cancelled" } };
     case "timeout": return { ok: true, data: { status: "expired" } };
-    case "failed": return { ok: true, data: { status: "failed", message: tx.result_desc ?? undefined } };
+    case "failed": return { ok: true, data: { status: "failed", message: tx.result_code ? stkFailureMessage(tx.result_code) : STK_NOT_SENT } };
     case "unmatched": return { ok: true, data: { status: "failed", message: "We received a payment we couldn't match to this order automatically. The shop will check it and contact you; please don't pay again." } };
     default: return { ok: true, data: { status: "waiting" } };
   }

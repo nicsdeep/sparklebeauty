@@ -118,7 +118,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, live, onPaid, onC
         const paid = (data.payments as { provider_reference: string | null; status: string }[] | null)?.find((p) => p.status === "paid");
         succeed(paid?.provider_reference ?? undefined);
       } else if (data.payment_status === "failed") {
-        setStatus("failed"); setMessage("M-Pesa declined the payment.");
+        setStatus("failed"); setMessage("M-Pesa declined the payment. No money was taken.");
       }
     };
     const t = setInterval(check, 3000);
@@ -145,7 +145,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, live, onPaid, onC
   }
 
   async function demo(approve: boolean) {
-    if (!approve) { setStatus("failed"); setMessage("The payment was declined on the phone."); return; }
+    if (!approve) { setStatus("failed"); setMessage("The payment was declined on the phone. No money was taken."); return; }
     setDemoBusy(true);
     const res = await safeAction(() => payOrder(orderId, phone));
     setDemoBusy(false);
@@ -201,7 +201,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, live, onPaid, onC
 
           {status === "expired" && <p className="mt-3 text-[16px] text-ink" aria-live="polite">The payment request to <strong className="text-ink">{number}</strong> timed out. Send a new one to try again.</p>}
           {status === "cancelled" && <p className="mt-3 text-[16px] text-ink" aria-live="polite">No payment was taken. Your order is saved; you can pay whenever you&apos;re ready.</p>}
-          {status === "failed" && <p className="mt-3 text-[16px] text-ink" aria-live="polite">{message ?? "The payment didn't go through."} No money was taken. Please try again.</p>}
+          {status === "failed" && <p className="mt-3 text-[16px] text-ink" aria-live="polite">{message ?? "The payment didn't go through. No money was taken. Please try again."}</p>}
 
           {canResend && (
             <>

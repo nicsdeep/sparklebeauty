@@ -37,7 +37,8 @@ customers who pay the shortcode directly. Added 2026-12-21 (migration `202612211
    finished attempt is never changed again. A repeated callback or confirmation is logged as
    `duplicate` and changes nothing. A second successful payment for an already-paid order is
    `unmatched` (to refund), never a second credit.
-6. **Audit trail.** Every message is stored as received in `payment_callbacks`: STK requests (never
+6. **What customers read.** A failed payment shows plain words (`stkFailureMessage()` in `lib/mpesa.ts`): not enough balance, wrong PIN, another payment in progress, or "M-Pesa couldn't complete this payment right now". Safaricom's own text (e.g. `4999 Wrong credentials`) is kept for staff in Admin → Payments and the audit trail.
+7. **Audit trail.** Every message is stored as received in `payment_callbacks`: STK requests (never
    the password), callbacks, status queries, C2B validation and confirmation, and URL registration.
    Staff can read it; nobody can change it from the app.
 
