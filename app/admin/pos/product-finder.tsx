@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { Flame, History, Plus, ScanBarcode, Search, TriangleAlert, X, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Flame, History, Plus, ScanBarcode, Search, SlidersHorizontal, TriangleAlert, X, Zap } from "lucide-react";
+import { useDismiss } from "@/components/use-dismiss";
 import { Combobox, FilterChips, type ComboOption } from "@/components/combobox";
-import { ProductResultRow, stockText, variantText } from "@/components/product-result-row";
+import { ProductResultRow, variantText } from "@/components/product-result-row";
 import { ProductImage } from "@/components/shop/product-image";
 import { cx } from "@/components/ui";
 import { kes } from "@/lib/format";
@@ -19,17 +20,19 @@ import type { PosCategory, PosItem } from "./terminal";
 
 type Sheet = Record<string, PriceBreak[]>;
 type Section = "quick" | "recent" | "fast" | "low";
-const SECTIONS: { id: Section; label: string; Icon: typeof Zap; empty: string }[] = [
-  { id: "quick", label: "Quick Picks", Icon: Zap, empty: "Best sellers of the last 90 days appear here." },
-  { id: "recent", label: "Recent Products", Icon: History, empty: "Products you sell appear here." },
-  { id: "fast", label: "Fast-Moving", Icon: Flame, empty: "No sales in the last 7 days yet." },
-  { id: "low", label: "Low Stock", Icon: TriangleAlert, empty: "Nothing is running low." },
+const SECTIONS: { id: Section; label: string; short: string; Icon: typeof Zap; empty: string }[] = [
+  { id: "quick", label: "Quick Picks", short: "Quick Picks", Icon: Zap, empty: "Best sellers of the last 90 days appear here." },
+  { id: "recent", label: "Recent Products", short: "Recent", Icon: History, empty: "Products you sell appear here." },
+  { id: "fast", label: "Fast-Moving", short: "Fast-Moving", Icon: Flame, empty: "No sales in the last 7 days yet." },
+  { id: "low", label: "Low Stock", short: "Low Stock", Icon: TriangleAlert, empty: "Nothing is running low." },
 ];
 const STOCK: ComboOption[] = [{ value: "in", label: "In stock" }, { value: "low", label: "Low stock" }, { value: "out", label: "Out of stock" }];
 type Filters = { category: string; color: string; length: string; brand: string; stock: string };
 const NO_FILTERS: Filters = { category: "", color: "", length: "", brand: "", stock: "" };
 const STATE_KEY = "sparkle-pos-finder-v1";
 const MAX_RESULTS = 10;
+/** Cards per page: whole rows at 2, 3, 4 and 6 across. */
+const PAGE_SIZE = 12;
 
 const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 const stockOf = (i: PosItem) => (i.available <= 0 ? "out" : i.low ? "low" : "in");
@@ -98,7 +101,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
       || Number(a.available <= 0) - Number(b.available <= 0) || a.name.localeCompare(b.name)).slice(0, MAX_RESULTS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, items, filters]);
-  const filtered = useMemo(() => (filtering && !words.length ? items.filter((i) => match(i)).slice(0, 60) : []),
+  const filtered = useMemo(() => (filtering && !words.length ? items.filter((i) => match(i)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, filters, filtering, query]);
 
@@ -143,115 +146,179 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
   const meta = (i: PosItem) => [categoryName(i.category), i.brand].filter(Boolean).join(" · ");
   const showList = open && words.length > 0;
 
+  // More Filters (colour, size, stock) is a bottom sheet on phones and a panel on wider screens;
+  // where the product area is wide enough, all five filters sit in one row instead.
+  const [more, setMore] = useState(false);
+  const moreRef = useDismiss(more, () => setMore(false));
+  const moreCount = [filters.color, filters.length, filters.stock].filter(Boolean).length;
+  const [page, setPage] = useState(0);
+  useEffect(() => { setPage(0); }, [filters, section, query]);
+
+  const browsing = filtering && !words.length;
+  const list = browsing ? filtered : sectionItems;
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const at = Math.min(page, pages - 1);
+  const shown = list.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
+
   return (
-    <div className="space-y-4">
-      <div ref={boxRef} className="relative">
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
-        <input ref={searchRef} autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
-          className="h-13 w-full rounded-2xl border border-line bg-white pl-12 pr-20 text-base shadow-sm focus:border-ink/40 focus:outline-none"
-          placeholder="Search product, SKU, barcode, brand or supplier…" aria-label="Search products or scan barcode" autoComplete="off"
-          role="combobox" aria-expanded={showList} aria-controls="pos-results" aria-activedescendant={showList && results[active] ? `pos-result-${active}` : undefined} />
-        <span className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2 text-ink-muted">
-          {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"><X className="size-5" /></button>}
-          <ScanBarcode className="size-5" aria-hidden />
-        </span>
-        {showList && (
-          <div className="absolute z-30 mt-1.5 w-full rounded-2xl border border-line bg-white p-1.5 shadow-xl">
-            {results.length ? (
-              <ul id="pos-results" ref={listRef} role="listbox" aria-label="Matching products" className="max-h-[min(28rem,60vh)] overflow-y-auto">
-                {results.map((i, n) => (
-                  <li key={i.variantId} id={`pos-result-${n}`} data-index={n} role="option" aria-selected={n === active} aria-disabled={left(i) <= 0}>
-                    <button type="button" onClick={() => add(i)} onMouseEnter={() => setActive(n)} disabled={left(i) <= 0} className="block w-full">
-                      <ProductResultRow image={i.image} category={i.category} name={i.name} variant={variantText(i)} meta={meta(i)} sku={i.sku}
-                        price={breakFor(sheet?.[i.variantId], 1)?.unit_price ?? i.retail} available={i.available} low={i.low} active={n === active} lastKnown={!online} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="px-4 py-6 text-center" role="status">
-                <p className="text-sm">No products found for “{query.trim()}”{filtering ? " with these filters" : ""}.</p>
-                <div className="mt-3 flex justify-center gap-2">
-                  {filtering && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Clear filters</button>}
-                  <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Try another search</button>
+    <div className="@container space-y-3">
+      <div className="flex gap-2">
+        <div ref={boxRef} className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted sm:left-4" />
+          <input ref={searchRef} autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
+            className="h-12 w-full rounded-2xl border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base shadow-sm focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            placeholder="Search product, SKU, barcode…" aria-label="Search products or scan barcode" autoComplete="off"
+            role="combobox" aria-expanded={showList} aria-controls="pos-results" aria-activedescendant={showList && results[active] ? `pos-result-${active}` : undefined} />
+          {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"
+            className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button>}
+          {showList && (
+            <div className="absolute z-30 mt-1.5 w-full rounded-2xl border border-line bg-white p-1.5 shadow-xl">
+              {results.length ? (
+                <ul id="pos-results" ref={listRef} role="listbox" aria-label="Matching products" className="max-h-[min(28rem,60vh)] overflow-y-auto">
+                  {results.map((i, n) => (
+                    <li key={i.variantId} id={`pos-result-${n}`} data-index={n} role="option" aria-selected={n === active} aria-disabled={left(i) <= 0}>
+                      <button type="button" onClick={() => add(i)} onMouseEnter={() => setActive(n)} disabled={left(i) <= 0} className="block w-full">
+                        <ProductResultRow image={i.image} category={i.category} name={i.name} variant={variantText(i)} meta={meta(i)} sku={i.sku}
+                          price={breakFor(sheet?.[i.variantId], 1)?.unit_price ?? i.retail} available={i.available} low={i.low} active={n === active} lastKnown={!online} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="px-4 py-6 text-center" role="status">
+                  <p className="text-sm">No products found for “{query.trim()}”{filtering ? " with these filters" : ""}.</p>
+                  <div className="mt-3 flex justify-center gap-2">
+                    {filtering && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Clear filters</button>}
+                    <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Try another search</button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+        </div>
+        {/* Barcode scanners type the code and press Enter; this puts the cursor in search ready for one (F2). */}
+        <button type="button" onClick={() => searchRef.current?.focus()} aria-label="Scan barcode" title="Scan barcode (F2)"
+          className="grid size-12 shrink-0 place-items-center rounded-2xl border border-line bg-white text-ink shadow-sm hover:border-brand-200 hover:text-brand-700"><ScanBarcode className="size-5" strokeWidth={1.75} /></button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 @3xl:grid-cols-5">
         <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
-        <Combobox label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
-        <Combobox label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
         <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
-        <Combobox label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
+        <Combobox className="hidden @3xl:block" label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
+        <Combobox className="hidden @3xl:block" label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
+        <Combobox className="hidden @3xl:block" label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
+        <div ref={moreRef} className="relative @3xl:hidden">
+          <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} aria-haspopup="dialog" aria-label={`More filters${moreCount ? `, ${moreCount} on` : ""}`}
+            className={cx("flex h-10 items-center gap-1.5 rounded-xl border bg-white px-3 text-sm font-semibold", moreCount ? "border-brand-300 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
+            <SlidersHorizontal className="size-4" strokeWidth={1.75} /><span className="max-[359px]:sr-only">More</span>
+            {moreCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{moreCount}</span>}
+          </button>
+          {more && (
+            <>
+              <div className="fixed inset-0 z-40 bg-ink/30 sm:hidden" aria-hidden onClick={() => setMore(false)} />
+              <div role="dialog" aria-label="More filters"
+                className="drawer-up fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 sm:rounded-2xl sm:border sm:border-line">
+                <div className="flex items-center justify-between">
+                  <p className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="size-4 text-brand-600" /> More filters</p>
+                  <button type="button" onClick={() => setMore(false)} aria-label="Close more filters" className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
+                </div>
+                <Combobox label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
+                <Combobox label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
+                <Combobox label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button type="button" onClick={() => setFilters((f) => ({ ...f, color: "", length: "", stock: "" }))} className="h-11 rounded-xl border border-line text-sm font-semibold">Clear</button>
+                  <button type="button" onClick={() => setMore(false)} className="h-11 rounded-xl bg-brand-600 text-sm font-semibold text-white">Done</button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
       <FilterChips chips={chips} onClearAll={() => setFilters(NO_FILTERS)} />
 
-      {filtering && !words.length ? (
-        <div>
-          <p className="mb-2 text-sm font-semibold">{filtered.length === 60 ? "First 60 matches" : `${filtered.length} match${filtered.length === 1 ? "" : "es"}`}</p>
-          <ProductGrid list={filtered} sheet={sheet} online={online} qtyOf={qtyOf} onAdd={add} categoryName={categoryName}
-            empty={<>No products match these filters. <button onClick={() => setFilters(NO_FILTERS)} className="font-semibold text-brand-700">Clear filters</button></>} />
-        </div>
+      {browsing ? (
+        <p className="text-sm font-semibold">{filtered.length} match{filtered.length === 1 ? "" : "es"}</p>
       ) : (
-        <div>
-          <div className="mb-3 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
-            {SECTIONS.map(({ id, label, Icon }) => (
-              <button key={id} role="tab" aria-selected={section === id} onClick={() => setSection(id)}
-                className={cx("-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-semibold transition",
-                  section === id ? "border-brand-600 text-ink" : "border-transparent text-ink-muted hover:text-ink")}>
-                <Icon className={cx("size-4", section === id && "text-brand-600")} />{label}
-              </button>
-            ))}
-          </div>
-          <ProductGrid list={sectionItems} sheet={sheet} online={online} qtyOf={qtyOf} onAdd={add} categoryName={categoryName} empty={SECTIONS.find((s) => s.id === section)!.empty} />
+        <div className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1 [scrollbar-width:none]" role="tablist" aria-label="Product sections">
+          {SECTIONS.map(({ id, label, short, Icon }) => (
+            <button key={id} role="tab" aria-selected={section === id} onClick={() => setSection(id)}
+              className={cx("-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm font-semibold transition",
+                section === id ? "border-brand-600 text-brand-700" : "border-transparent text-ink-muted hover:text-ink")}>
+              <Icon className={cx("size-4", section === id && "text-brand-600")} strokeWidth={1.75} />
+              <span className="@xl:hidden">{short}</span><span className="hidden @xl:inline">{label}</span>
+            </button>
+          ))}
         </div>
+      )}
+      <ProductGrid list={shown} sheet={sheet} online={online} qtyOf={qtyOf} onAdd={add}
+        empty={browsing ? <>No products match these filters. <button onClick={() => setFilters(NO_FILTERS)} className="font-semibold text-brand-700">Clear filters</button></> : SECTIONS.find((s) => s.id === section)!.empty} />
+      {list.length > PAGE_SIZE && (
+        <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <p className="text-sm text-ink-muted">Showing {at * PAGE_SIZE + 1}–{Math.min(list.length, (at + 1) * PAGE_SIZE)} of {list.length} products</p>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setPage(at - 1)} disabled={at === 0} aria-label="Previous page" className="grid size-9 place-items-center rounded-lg border border-line bg-white disabled:opacity-40"><ChevronLeft className="size-4" /></button>
+            {Array.from({ length: pages }, (_, n) => n).filter((n) => pages <= 5 || Math.abs(n - at) <= 1 || n === 0 || n === pages - 1).map((n, k, shownPages) => (
+              <span key={n} className="flex items-center gap-1">
+                {k > 0 && n - shownPages[k - 1] > 1 && <span className="px-0.5 text-sm text-ink-muted" aria-hidden>…</span>}
+                <button type="button" onClick={() => setPage(n)} aria-current={n === at ? "page" : undefined} aria-label={`Page ${n + 1}`}
+                  className={cx("grid h-9 min-w-9 place-items-center rounded-lg border px-1.5 text-sm font-semibold tabular-nums", n === at ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{n + 1}</button>
+              </span>
+            ))}
+            <button type="button" onClick={() => setPage(at + 1)} disabled={at >= pages - 1} aria-label="Next page" className="grid size-9 place-items-center rounded-lg border border-line bg-white disabled:opacity-40"><ChevronRight className="size-4" /></button>
+          </div>
+        </nav>
       )}
     </div>
   );
 }
 
 /**
- * Operational cards, one per exact SKU (§29–§32): name, variant, SKU, price, the wholesale break,
- * compact stock text and one Add. White, subtle border, pink only for the price and Add.
+ * Compact cards, one per exact SKU (§29–§32): photo, name, variant, price, stock and one Add.
+ * The whole card adds it; a product that is out of stock (or all in the cart) is greyed out and
+ * can't be added. White with a subtle border; pink only for the price-side Add.
  */
-function ProductGrid({ list, sheet, online, qtyOf, onAdd, categoryName, empty }: {
-  list: PosItem[]; sheet: Sheet | undefined; online: boolean; qtyOf: (id: string) => number; onAdd: (i: PosItem) => void;
-  categoryName: (slug: string) => string; empty: React.ReactNode;
+function ProductGrid({ list, sheet, online, qtyOf, onAdd, empty }: {
+  list: PosItem[]; sheet: Sheet | undefined; online: boolean; qtyOf: (id: string) => number; onAdd: (i: PosItem) => void; empty: React.ReactNode;
 }) {
-  if (!list.length) return <p className="rounded-xl border border-dashed border-line py-10 text-center text-sm text-ink-muted">{empty}</p>;
+  if (!list.length) return <p className="rounded-2xl border border-dashed border-line py-10 text-center text-sm text-ink-muted">{empty}</p>;
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @3xl:grid-cols-4 @6xl:grid-cols-6">
       {list.map((i) => {
         const inCart = qtyOf(i.variantId);
         const left = i.available - inCart;
         const price = breakFor(sheet?.[i.variantId], 1)?.unit_price ?? i.retail;
         const bulk = nextBreak(sheet?.[i.variantId], 1);
-        const stock = stockText(i.available, i.low);
         const variant = variantText(i);
+        const out = i.available <= 0;
+        const stock = out ? { text: "Out of stock", Icon: CircleX, tone: "bg-rose-bg text-rose-fg" }
+          : left <= 0 ? { text: "All in cart", Icon: CircleCheck, tone: "bg-surface text-ink-muted" }
+          : i.low ? { text: `Low stock (${i.available})`, Icon: TriangleAlert, tone: "bg-amber-bg text-amber-fg" }
+          : { text: `In stock (${i.available})`, Icon: CircleCheck, tone: "bg-mint-bg text-mint-fg" };
         return (
-          <article key={i.variantId} className="flex flex-col rounded-lg border border-line bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,56,0.04)]">
-            <div className="flex items-start gap-2.5">
-              <span className="size-12 shrink-0"><ProductImage category={i.category} name={i.name} image={i.image} size="sm" className="rounded-md" /></span>
-              <div className="min-w-0 text-right">
-                <p className="text-[15px] font-bold text-brand-700 tabular-nums">{kes(price)}</p>
-                <p className={cx("text-xs font-medium", stock.className)}>{stock.text}{!online && i.available > 0 ? " (last known)" : ""}</p>
-                {inCart > 0 && <p className="text-xs text-ink-muted">{inCart} in cart</p>}
-              </div>
-            </div>
-            <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-snug" title={i.name}>{i.name}</p>
-            <p className="text-xs font-medium text-ink">{variant || categoryName(i.category)}</p>
-            <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">SKU {i.sku}</p>
-            {bulk && <p className="mt-0.5 text-[11px] text-ink-muted">Wholesale: {bulk.min_qty}+ → {kes(bulk.unit_price)} each</p>}
-            <span className="h-2" aria-hidden />
-            <button onClick={() => onAdd(i)} disabled={left <= 0}
-              className="mt-auto flex h-8 items-center justify-center gap-1 rounded-md border border-brand-200 text-sm font-semibold text-brand-700 transition hover:bg-brand-50 disabled:border-line disabled:text-ink-muted">
-              <Plus className="size-4" /> {left <= 0 && i.available > 0 ? "All in cart" : "Add"}
-            </button>
-          </article>
+          <button key={i.variantId} type="button" onClick={() => onAdd(i)} disabled={left <= 0}
+            aria-label={`Add ${i.name}${variant ? ` (${variant})` : ""}, ${kes(price)}`}
+            title={[`SKU ${i.sku}`, bulk && `Wholesale: ${bulk.min_qty}+ at ${kes(bulk.unit_price)} each`, !online && "Stock is the last known count"].filter(Boolean).join(" · ")}
+            className={cx("group flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 text-left shadow-[0_1px_2px_rgba(15,23,56,0.04)] transition",
+              left > 0 ? "hover:border-brand-200 hover:shadow-md active:scale-[0.99]" : "cursor-not-allowed", out && "opacity-60")}>
+            <span className="flex gap-2">
+              <span className="relative size-14 shrink-0">
+                <ProductImage category={i.category} name={i.name} image={i.image} size="sm" className="rounded-xl" />
+                {inCart > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white tabular-nums">{inCart}</span>}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-[13px] font-semibold leading-snug">{i.name}</span>
+                {variant && <span className="block truncate text-xs text-ink-muted">{variant}</span>}
+                <span className="mt-0.5 block text-[15px] font-bold tabular-nums">{kes(price)}</span>
+              </span>
+            </span>
+            <span className="mt-auto flex items-center justify-between gap-1">
+              <span className={cx("inline-flex min-w-0 items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-semibold", stock.tone)}>
+                <stock.Icon className="size-3.5 shrink-0" strokeWidth={2} /><span className="truncate">{stock.text}</span>
+              </span>
+              <span aria-hidden className={cx("grid size-8 shrink-0 place-items-center rounded-full transition",
+                left > 0 ? "bg-brand-50 text-brand-600 group-hover:bg-brand-600 group-hover:text-white" : "bg-surface text-ink-muted")}><Plus className="size-4" strokeWidth={2.25} /></span>
+            </span>
+          </button>
         );
       })}
     </div>

@@ -203,6 +203,32 @@ test("admin orders: compact rows and a filter sheet on a phone, a preview drawer
   await expect(preview).toBeHidden();
 });
 
+test("POS: cards add to the current sale, payment is a step, and phones keep the bottom menu", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/pos");
+  // Nothing is sold here: the cart is only built, priced and cleared.
+  const sale = page.getByRole("region", { name: "Current sale" });
+  await page.locator('button[aria-label^="Add "]:not([disabled])').first().click();
+  await expect(sale.getByRole("list", { name: "Cart" }).locator("li")).toHaveCount(1);
+  await sale.getByRole("button", { name: /Proceed to Payment/ }).click();
+  await expect(sale.getByRole("radio", { name: /Cash/ })).toBeVisible();
+  // The whole till fits the screen: the page itself doesn't scroll.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+  await sale.getByRole("button", { name: /^Cart$/ }).click();
+  await sale.getByRole("button", { name: "Clear sale" }).click();
+  await expect(sale.getByText("Tap a product or scan a barcode to start a sale.")).toBeVisible();
+  // A phone: the cart bar sits above the bottom menu, and colour, size and stock are under More.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("navigation", { name: "Quick menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Open Cart/ })).toBeVisible();
+  await page.getByRole("button", { name: /^More filters/ }).click();
+  await expect(page.getByRole("dialog", { name: "More filters" }).getByText("Size / Length")).toBeVisible();
+  await noSidewaysScroll(page);
+});
+
 test("POS customer picker works from the keyboard", async ({ page }) => {
   await page.goto("/login");
   await page.getByText("Sparkle Admin", { exact: true }).click();

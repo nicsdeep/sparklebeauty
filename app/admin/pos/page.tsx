@@ -37,16 +37,18 @@ export default async function PosPage() {
     .gte("order.created_at", since).neq("order.status", "cancelled").not("variant_id", "is", null)
     .order("created_at", { referencedTable: "order", ascending: false }).limit(3000);
   const week = Date.now() - 7 * 86400000;
+  // Only products still on sale count, so a hidden best seller doesn't leave a section short or empty.
+  const onSale = new Set(products.flatMap((p) => p.variants.map((v) => v.id)));
   const tally = (rows: typeof sold) => {
     const m = new Map<string, number>();
-    for (const r of rows ?? []) m.set(r.variant_id!, (m.get(r.variant_id!) ?? 0) + r.quantity);
+    for (const r of rows ?? []) if (onSale.has(r.variant_id!)) m.set(r.variant_id!, (m.get(r.variant_id!) ?? 0) + r.quantity);
     return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 12);
   };
   const order = (r: NonNullable<typeof sold>[number]) => r.order as unknown as { created_at: string; created_by: string | null };
   const activity = {
     quick: tally(sold),
     fast: tally((sold ?? []).filter((r) => new Date(order(r).created_at).getTime() >= week)),
-    recent: [...new Set((sold ?? []).filter((r) => me && order(r).created_by === me.id)
+    recent: [...new Set((sold ?? []).filter((r) => me && order(r).created_by === me.id && onSale.has(r.variant_id!))
       .sort((a, b) => order(b).created_at.localeCompare(order(a).created_at)).map((r) => r.variant_id!))].slice(0, 12),
   };
   const rateBy = new Map(((rates ?? []) as { variant_id: string; tax_type: TaxType; tax_rate: number }[]).map((r) => [r.variant_id, r]));
