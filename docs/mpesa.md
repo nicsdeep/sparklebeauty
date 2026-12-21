@@ -34,7 +34,7 @@ customers who pay the shortcode directly. Added 2026-12-21 (migration `202612211
      payment takes. Nothing in the browser can mark an order paid.
 3. **Seeing the result, and lost callbacks.**
    - While the checkout modal is open, it reads the order and its latest prompt straight from the
-     database every 2 s (`mpesaState()` in `lib/mpesa-status.ts`), so it shows "Payment successful"
+     database every second (`mpesaState()` in `lib/mpesa-status.ts`), so it shows "Payment successful"
      within about 2 s of the order being paid.
    - If 25 s pass without an answer, it asks the server instead, at most every 15 s
      (`checkMpesaPayment`). The server queries Safaricom itself when no callback has come for 20 s.

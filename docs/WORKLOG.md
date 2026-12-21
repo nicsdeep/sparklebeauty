@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — The M-Pesa pop-up checks every second
+
+- **Why.** Since #158 a verified Safaricom callback settles the order in the same request (SPK-1180: callback, transaction, payment
+  and order all at 14:26:13.29 UTC). The only delay left on our side is the live pop-up, which read the order every 2 s, so a
+  customer saw "Payment successful" up to 2 s after the order was paid.
+- **Change.** `components/shop/mpesa-modal.tsx` now reads the order and its latest prompt every second (two small reads of the
+  customer's own rows through RLS). The 25 s server check (`checkMpesaPayment`, at most every 15 s) and everything else are
+  unchanged. Docs updated (`docs/mpesa.md`, PROJECT_STATE, the `checkMpesaPayment` comment).
+- **What is left is not ours.** The ~17 s from prompt to payment is the customer entering the PIN plus Safaricom's processing.
+  Safaricom's callback reached us about 1 s after its own TransactionDate.
+- **Tested.** tsc, lint and source tests.
+
 ## 2026-12-21 — Claude — A verified M-Pesa callback settles the payment at once
 
 - **Why:** Nicholas found in the live database that successful STK callbacks reached Sparkle quickly, but the route always called `payment_stk_result()` with `p_verified = false`. The order then waited 15–40 s for a separate STK Push Query.

@@ -95,7 +95,7 @@ export function MpesaModal({ orderId, phone, amount, merchant, live, onPaid, onC
   }, [status]);
 
   // Watch the order: it turns paid when M-Pesa confirms (Safaricom, or the demo strip). Live: read
-  // the order and its latest prompt straight from the database every 2 s (fast, no queue behind
+  // the order and its latest prompt straight from the database every second (fast, no queue behind
   // server calls); only when 25 s pass without an answer, ask the server, which asks Safaricom.
   useEffect(() => {
     if (status !== "waiting" || !live) return;
@@ -119,9 +119,9 @@ export function MpesaModal({ orderId, phone, amount, merchant, live, onPaid, onC
       if (!watching) return;
       if (state?.status === "paid") { succeed(state.reference); return; }
       if (state && state.status !== "waiting") { setStatus(state.status); setMessage(state.message ?? null); return; }
-      timer = setTimeout(tick, 2000);
+      timer = setTimeout(tick, 1000);
     };
-    timer = setTimeout(tick, 2000);
+    timer = setTimeout(tick, 1000);
     return () => { watching = false; clearTimeout(timer); };
   }, [status, live, orderId, succeed]);
 
