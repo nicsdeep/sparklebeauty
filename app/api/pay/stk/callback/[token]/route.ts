@@ -1,11 +1,14 @@
 import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { callbackTokenOk, darajaTime, sourceIp, verifyStk } from "@/lib/mpesa";
+import { callbackChecks, callbackTokenOk, darajaTime, sourceIp, verifyStk, type SentPrompt } from "@/lib/mpesa";
 
-// Safaricom's M-Pesa Express (STK Push) result. The callback alone never marks an order paid: its
-// result is recorded (receipt code, phone, time), then, after answering Safaricom, its status query confirms it and the
-// database settles the order (payment_stk_result: idempotent, a repeat changes nothing).
-// docs/mpesa.md
+// Safaricom's M-Pesa Express (STK Push) result. A success callback settles the payment at once when
+// it passes every check (secret token in the URL, Safaricom's callback IPs, the CheckoutRequestID and
+// MerchantRequestID of a prompt we sent that is still waiting, the exact amount and phone, a
+// well-formed receipt code not already in the ledger): payment_stk_result(p_verified => true). The database re-checks the
+// order and the amount owed, and is idempotent (a repeat or a reused receipt code changes nothing).
+// A success callback that fails any check is only recorded, and Safaricom's status query, run
+// after answering, decides (the fallback). docs/mpesa.md
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,28 +31,44 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const items = ((cb.CallbackMetadata as { Item?: Item[] } | undefined)?.Item ?? []);
   const value = (name: string) => items.find((i) => i.Name === name)?.Value;
   const resultCode = Number(cb.ResultCode);
+  const receipt = value("MpesaReceiptNumber") ? String(value("MpesaReceiptNumber")) : null;
 
-  const { error } = await db.rpc("payment_stk_result", {
+  // Only a success can settle; compare it with the prompt we sent.
+  let failedChecks: string[] = ["not_success"];
+  if (resultCode === 0) {
+    const [{ data: prompt }, { count: receiptUses }] = await Promise.all([
+      db.from("payment_transactions").select("status, merchant_request_id, amount, phone")
+        .eq("checkout_request_id", checkoutRequestId).eq("source", "stk").maybeSingle<SentPrompt>(),
+      db.from("payment_transactions").select("id", { count: "exact", head: true }).eq("mpesa_receipt", (receipt ?? "").toUpperCase()),
+    ]);
+    failedChecks = callbackChecks({ ip, prompt: prompt ?? null, merchantRequestId: cb.MerchantRequestID,
+      amount: value("Amount"), phone: value("PhoneNumber"), receipt, receiptUsed: (receiptUses ?? 0) > 0 });
+  }
+  const verified = failedChecks.length === 0;
+
+  const { data, error } = await db.rpc("payment_stk_result", {
     p_checkout_request_id: checkoutRequestId,
     p_kind: "stk_callback",
     p_result_code: resultCode,
     p_result_desc: String(cb.ResultDesc ?? ""),
-    p_receipt: value("MpesaReceiptNumber") ? String(value("MpesaReceiptNumber")) : null,
+    p_receipt: receipt,
     p_amount: value("Amount") !== undefined ? Number(value("Amount")) : null,
     p_phone: value("PhoneNumber") ? String(value("PhoneNumber")) : null,
     p_transaction_at: darajaTime(value("TransactionDate")),
-    p_verified: false,
-    p_payload: body,
+    p_verified: verified,
+    // Safaricom's message as received, plus which of our checks failed (kept for the audit trail).
+    p_payload: resultCode === 0 ? { ...body, sparkle_checks: { verified, failed: failedChecks } } : body,
     p_source_ip: ip,
   });
   if (error) {
     console.error(JSON.stringify({ event: "mpesa_stk_callback", status: "db_error", message: error.message }));
     return Response.json({ ResultCode: 1, ResultDesc: "Try again" }, { status: 500 });
   }
-  // Answer Safaricom at once (a slow answer makes it send the callback again), then confirm with its
-  // status query. Safaricom may still be finishing the payment, so ask a few times; if it still
-  // can't say, the checkout's status check or Admin → Payments asks later.
-  if (resultCode === 0) {
+  // Not settled by the callback itself (a check failed): answer Safaricom at once (a slow answer
+  // makes it send the callback again), then confirm with its status query. Safaricom may still be
+  // finishing the payment, so ask a few times; if it still can't say, the checkout's status check
+  // or Admin → Payments asks later.
+  if (resultCode === 0 && data !== "paid" && data !== "unmatched") {
     after(async () => {
       for (let attempt = 0; attempt < 5; attempt++) {
         if (attempt) await new Promise((r) => setTimeout(r, 2000));

@@ -1,5 +1,26 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — A verified M-Pesa callback settles the payment at once
+
+- **Why:** Nicholas found in the live database that successful STK callbacks reached Sparkle quickly, but the route always called `payment_stk_result()` with `p_verified = false`. The order then waited 15–40 s for a separate STK Push Query.
+- **What:**
+  - The callback route checks a success callback itself (`callbackChecks()` in `lib/mpesa.ts`). The checks are:
+    - the secret URL token (as before);
+    - a source IP in Safaricom's published callback list (Vercel sets the IP headers);
+    - a prompt we sent that is still `pending`, with the same CheckoutRequestID and MerchantRequestID;
+    - the exact amount and phone we asked;
+    - a well-formed receipt code not already in the ledger.
+  - If every check passes, the route calls `payment_stk_result(…, p_verified => true)`. The database settles payment transaction, payment and order in that same request, through the unchanged order and amount checks, idempotency and `payment_settle()`.
+  - Any failed check falls back to the STK Push Query in `after()`, as before. The failed checks are saved in the callback's audit row (`sparkle_checks`).
+  - Migration `20261221160000_mpesa_settle_on_callback.sql`: `verified_by` gains `stk_callback`, so the ledger shows which path confirmed each payment.
+  - The STK Push Query stays as the fallback, for missed or doubtful callbacks, prompts still pending in the checkout or Admin → Payments, and reconciliation.
+  - **AGENTS.md §10 rule 9 is updated** to say this.
+- **Tested:**
+  - A rolled-back migration run on the live database covered: a verified callback pays at once (`verified_by stk_callback`, receipt stored on the payment, order paid); a repeated callback is a duplicate; a callback with a receipt code already used stays pending and the query decides (`stk_query`).
+  - Unit checks cover each failed check.
+  - tsc, lint and source tests pass.
+  - Live: see the timestamps from Nicholas's KES 1 test, recorded after the deploy.
+
 ## 2026-12-21 — Claude — M-Pesa result shows within seconds
 
 - **Why:** Nicholas's first successful live tests (SPK-1169 KES 1 `ULLBX7G6XA`, SPK-1170 KES 10 `ULLBX7G6YK`) were paid in the database about 4 s after Safaricom's callback. The pop-up still took a long time to show it.

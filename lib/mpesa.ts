@@ -87,6 +87,41 @@ export function sourceIp(request: Request) {
   return request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
 }
 
+/**
+ * Safaricom's published Daraja callback addresses. A callback from anywhere else is still recorded,
+ * but never settles an order on its own: it waits for Safaricom's status query (the fallback).
+ * Vercel sets x-real-ip / x-forwarded-for itself, so a caller can't fake them.
+ */
+const SAFARICOM_CALLBACK_IPS = new Set([
+  "196.201.214.200", "196.201.214.206", "196.201.213.114", "196.201.214.207", "196.201.214.208", "196.201.213.44",
+  "196.201.212.127", "196.201.212.138", "196.201.212.129", "196.201.212.136", "196.201.212.74", "196.201.212.69",
+]);
+export const fromSafaricom = (ip: string | null) => !!ip && SAFARICOM_CALLBACK_IPS.has(ip);
+
+/** The STK Push we sent, as recorded by payment_stk_record (what a success callback must match). */
+export type SentPrompt = { status: string; merchant_request_id: string | null; amount: number | string; phone: string | null };
+
+/**
+ * May a success callback settle the payment by itself? Every check must pass: it came from
+ * Safaricom's addresses, answers a prompt we sent that is still waiting (same CheckoutRequestID
+ * and MerchantRequestID), for exactly the amount and phone we asked, with a well-formed M-Pesa
+ * receipt code that isn't already in the ledger. (The token in the URL is checked before this; the database then re-checks the
+ * order, the amount it owes and that the receipt code is new.) Returns which checks failed.
+ */
+export function callbackChecks(p: { ip: string | null; prompt: SentPrompt | null; merchantRequestId: unknown; amount: unknown; phone: unknown; receipt: unknown; receiptUsed?: boolean }) {
+  const failed: string[] = [];
+  if (!fromSafaricom(p.ip)) failed.push("source_ip");
+  if (!p.prompt || p.prompt.status !== "pending") failed.push("prompt_not_waiting");
+  else {
+    if (!p.prompt.merchant_request_id || String(p.merchantRequestId ?? "") !== p.prompt.merchant_request_id) failed.push("merchant_request_id");
+    if (p.amount === undefined || Number(p.amount) !== Number(p.prompt.amount)) failed.push("amount");
+    if (!p.prompt.phone || String(p.phone ?? "") !== p.prompt.phone) failed.push("phone");
+  }
+  if (!/^[A-Z0-9]{10}$/.test(String(p.receipt ?? ""))) failed.push("receipt");
+  else if (p.receiptUsed) failed.push("receipt_already_used");
+  return failed;
+}
+
 let cachedToken: { value: string; expires: number } | null = null;
 
 async function accessToken() {
