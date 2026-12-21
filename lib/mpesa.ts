@@ -74,6 +74,22 @@ export function msisdn(phone: string) {
   return /^[17]\d{8}$/.test(n) ? `254${n}` : null;
 }
 
+/**
+ * What the customer reads when an M-Pesa payment fails: plain words, never Safaricom's own text
+ * (that stays in payment_transactions.result_desc and the audit trail for staff).
+ */
+export function stkFailureMessage(code: string | number | null | undefined) {
+  switch (Number(code)) {
+    case 1: return "Your M-Pesa balance isn't enough for this payment. No money was taken.";
+    case 2001: return "The M-Pesa PIN entered was wrong. No money was taken. Please try again.";
+    case 1001: return "Another M-Pesa payment is still in progress on this phone. Wait a minute, then try again. No money was taken.";
+    default: return "M-Pesa couldn't complete this payment right now. No money was taken. Please try again in a few minutes, or contact the shop.";
+  }
+}
+
+/** The STK Push request itself didn't reach the phone (Safaricom refused it or couldn't be reached). */
+export const STK_NOT_SENT = "We couldn't send the M-Pesa request to your phone. No money was taken. Please try again in a few minutes, or contact the shop.";
+
 /** Daraja times (yyyyMMddHHmmss, Nairobi time) → Date. */
 export function darajaTime(value: unknown) {
   const m = String(value ?? "").match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);

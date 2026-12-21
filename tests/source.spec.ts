@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { productType } from "../lib/product-type";
-import { darajaTime, msisdn } from "../lib/mpesa";
+import { darajaTime, msisdn, stkFailureMessage } from "../lib/mpesa";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
 
@@ -67,4 +67,7 @@ test("M-Pesa keys stay on the server (docs/mpesa.md)", () => {
   expect([msisdn("0712 345 678"), msisdn("+254 112 345 678"), msisdn("254712345678"), msisdn("12345")])
     .toEqual(["254712345678", "254112345678", "254712345678", null]);
   expect(darajaTime("20261221093015")).toBe("2026-12-21T06:30:15.000Z");
+  // Customers never see Safaricom's raw text (e.g. 4999 "Wrong credentials"); every message is a full sentence.
+  for (const code of [1, 2001, 1001, 4999, null]) expect(stkFailureMessage(code)).toMatch(/^[A-Z].*No money was taken\.( .*\.)?$/);
+  expect(stkFailureMessage(4999)).not.toMatch(/credentials/i);
 });

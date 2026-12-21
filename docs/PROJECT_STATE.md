@@ -475,7 +475,8 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 - **M-Pesa (Daraja) set-up:**
   - Nicholas adds the Vercel variables (`docs/mpesa.md`) and runs the KES 1 test, then switches checkout live in Admin → Payments.
-  - It isn't confirmed whether shortcode 1242786 is a Paybill or a Buy Goods till; the default is Paybill (`MPESA_TRANSACTION_TYPE`).
+  - 1242786 is set up as Buy Goods (`MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline`, till 1713359 in `MPESA_PARTY_B`), as Nicholas confirmed.
+  - The first KES 1 tests (2026-12-21, SPK-1164 and SPK-1165) were accepted by Daraja, but Safaricom answered `4999 Wrong credentials` within a second, so no prompt reached the phone and no money moved. The Consumer Key and Secret work. The shortcode, Passkey and till pairing needs checking on the Daraja portal or the M-Pesa business portal, or with Safaricom API support (request ID `ws_CO_21122026154252639727939626`).
   - C2B URLs are registered from Admin → Payments; Safaricom usually accepts them once in production, so register after the domain is settled (or ask Safaricom to update them).
   - The till's M-Pesa prompt is still simulated: in live mode the cashier types the customer's M-Pesa code (a real STK Push at the till is a later step).
   - An STK payment whose callback is lost and whose customer closed the page is confirmed when an admin opens Admin → Payments (there's no frequent background job on the current plan).
