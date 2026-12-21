@@ -1,5 +1,23 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Loyalty points removed
+
+- **Why:** Nicholas: "remove loyalty points" (instead of building redemption). He also approved cancelling the waiting demo orders as test orders, and keeping the till receipt and checkout thank-you pop-ups as they are.
+- **What:**
+  - Migration `20261221100000_remove_loyalty_points.sql` drops `loyalty_transactions` and `profiles.loyalty_points`. It also updates `advance_order_as()` (no points on completion, and the "Order … is complete." message no longer mentions points), `pos_complete_sale()` (no points on till sales), `guard_profile_privileges()` (keeps the role protection) and `demo_seed()` (seeds no points). Each was copied from its live definition, with only the loyalty parts taken out.
+  - Admin: the Loyalty page (`app/admin/loyalty`) and its nav link are deleted. The Points column, the loyalty card and the "Loyalty points" figure are gone from the customer list and customer page, the POS customer line no longer shows points, and the Settings row about the loyalty rule is removed.
+  - Receipts (screen and PDF) no longer show "Loyalty points earned"; `ReceiptData.pointsEarned` and `POINTS_PER_KES` are gone.
+  - Shop: My Account loses the points card and loyalty history, checkout's sign-in step no longer promises points, the loyalty FAQ is removed, and Terms and Privacy drop the loyalty clauses.
+  - Docs: AGENTS.md §6 drops the `loyalty_points` access rule (the role rule stays). PROJECT_STATE, README and the UX doctrine no longer list loyalty.
+- **Tested:**
+  - Rolled-back runs on the live database:
+    - the migration applies;
+    - an order moves from dispatched to completed, and its message has no points;
+    - a customer can still edit their own profile, but changing their role is refused.
+  - Nothing was left behind: 20 points holders and the history table are still there until this migration is applied.
+  - tsc, lint and source tests pass.
+- **Found, not fixed:** `demo_seed()` (Settings → Reset demo) already fails on the live database. Held till sales (`pos_suspension_items`) block it from deleting products. It also deletes the whole catalogue when it does run, so it must not be made to work as it is.
+
 ## 2026-12-21 — Claude — "Track your order" link fixed; storefront regression sweep
 
 - **Why:** Nicholas asked whether anything on the website had regressed. A sweep of the live shop found one regression from #146: the announcement bar's "Track your order" message linked to `/order/track`, which is not a page. Customers saw "404 This page could not be found", and guests were sent to sign in and then to the same 404.

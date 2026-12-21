@@ -5,7 +5,6 @@ export type CustomerRow = {
   full_name: string | null;
   phone: string | null;
   email: string | null;
-  loyalty_points: number;
   marketing_consent: boolean;
   created_at: string;
   business: string | null;
@@ -18,7 +17,7 @@ export type CustomerRow = {
 export async function listCustomers(): Promise<CustomerRow[]> {
   const supabase = await createClient();
   const [{ data: profiles }, { data: orders }, { data: wholesale }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, phone, email, loyalty_points, marketing_consent, created_at").eq("role", "customer"),
+    supabase.from("profiles").select("id, full_name, phone, email, marketing_consent, created_at").eq("role", "customer"),
     supabase.from("orders").select("customer_id, total_amount, created_at").neq("status", "cancelled").not("customer_id", "is", null),
     supabase.from("wholesale_accounts").select("profile_id, business_name"),
   ]);

@@ -15,13 +15,12 @@ import { SpecialPrices, type SpecialPrice } from "./special-prices";
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: c }, { data: orders }, { data: addresses }, { data: notes }, { data: loyalty }, { data: biz }, sales] = await Promise.all([
+  const [{ data: c }, { data: orders }, { data: addresses }, { data: notes }, { data: biz }, sales] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
     supabase.from("orders").select("id, order_number, status, channel, total_amount, created_at, order_items(product_name, quantity, line_total)")
       .eq("customer_id", id).eq("is_test", false).order("created_at", { ascending: false }),
     supabase.from("customer_addresses").select("*").eq("user_id", id).order("is_default", { ascending: false }),
     supabase.from("customer_notes").select("id, note, created_at, by:profiles!customer_notes_created_by_fkey(full_name)").eq("customer_id", id).order("created_at", { ascending: false }),
-    supabase.from("loyalty_transactions").select("id, points, reason, created_at").eq("customer_id", id).order("created_at", { ascending: false }).limit(5),
     supabase.from("wholesale_accounts").select("business_name, business_location").eq("profile_id", id).maybeSingle(),
     loadSales(180),
   ]);
@@ -68,13 +67,12 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             {c.email && <a href={`mailto:${c.email}`} className={buttonClass({ variant: "secondary" })}><Mail className="size-4" /> Email</a>}
           </div>
         </div>
-        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-3 lg:grid-cols-5">
           {[
             ["Date joined", formatDate(c.created_at)],
             ["Last purchase", valid[0] ? formatDate(valid[0].created_at) : "-"],
             ["Total orders", String(valid.length)],
             ["Total spend", kes(spend)],
-            ["Loyalty points", String(c.loyalty_points)],
             ["Marketing consent", c.marketing_consent ? "Yes" : "No"],
           ].map(([k, v]) => (
             <div key={k}><dt className="text-sm text-ink-muted">{k}</dt><dd className="text-lg font-bold">{v}</dd></div>
@@ -129,12 +127,6 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               retail: Number(v?.product_prices?.find((p: any) => p.tier?.code === "retail")?.amount ?? 0) } satisfies SpecialPrice;
           })} />}
-          <Card>
-            <CardHeader title="Loyalty" subtitle={`${c.loyalty_points} points`} />
-            <ul className="divide-y divide-line">
-              {(loyalty ?? []).map((t) => <li key={t.id} className="flex justify-between px-5 py-2.5 text-[15px]"><span>{t.reason}<span className="block text-xs text-ink-muted">{formatDate(t.created_at)}</span></span><span className="font-semibold text-mint-fg">+{t.points}</span></li>)}
-            </ul>
-          </Card>
           <Card>
             <CardHeader title="Notes" />
             <ul className="divide-y divide-line">

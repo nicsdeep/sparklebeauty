@@ -138,4 +138,3 @@ export function deliveryLabel(method: string | null | undefined, address: { city
   return method === "delivery" && address && !inNairobi(address) ? "Courier's charges" : "Free";
 }
 
-export const POINTS_PER_KES = 100;

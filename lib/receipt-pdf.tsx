@@ -110,7 +110,6 @@ function ReceiptPdf({ r, store, origin }: { r: ReceiptData; store: StoreSettings
         ) : r.payments.map((p, i) => <View key={i} style={s.row}><Text>{PAYMENT_LABEL[p.method]}:</Text>{money(kes(p.amount), false)}</View>)}
         <View style={s.row}><Text>Amount paid:</Text>{money(kes(handedOver))}</View>
         {r.change ? <View style={s.row}><Text>Change:</Text>{money(kes(r.change))}</View> : null}
-        {r.pointsEarned ? <View style={s.row}><Text style={{ color: C.muted }}>Loyalty points earned</Text><Text style={{ color: C.muted }}>+{r.pointsEarned}</Text></View> : null}
         {r.invoiceNumber ? <View style={s.row}><Text style={{ color: C.muted }}>Tax invoice</Text><Text style={{ color: C.muted }}>{r.invoiceNumber}</Text></View> : null}
 
         {/* Thanks, eTIMS, slogan */}

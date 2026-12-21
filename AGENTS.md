@@ -92,8 +92,7 @@ Nothing else counts as truth. That includes chat history, an agent's memory, oth
 - Test risky changes on the live database inside a single block that ends by raising an exception, so everything rolls back. Then confirm nothing was left behind.
 - **Row Level Security is on for every table, with no exceptions.** Every new table ships with policies in the same migration.
 - Access rules that exist today. Don't weaken them:
-  - Only an `admin` can change a user's `role`.
-  - Only `staff` or `admin` can change `loyalty_points`. A trigger, `guard_profile_privileges`, enforces both.
+  - Only an `admin` can change a user's `role`. A trigger, `guard_profile_privileges`, enforces it.
   - `is_admin()` is true for staff **and** admins. `is_role_admin()` is true for admins only.
 - **Never commit secrets.**
   - Keys go in `.env.local` locally, which git ignores, and in the hosting provider's environment settings.

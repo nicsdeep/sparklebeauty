@@ -32,7 +32,6 @@ A digital commerce and business management platform for Sparkle Beauty & Cosmeti
 - inventory
 - CRM
 - payments, including M-Pesa
-- loyalty
 - reporting
 - AI-assisted insights
 
@@ -59,7 +58,7 @@ The current build is a **CEO demo of the full Order-to-Cash flow**:
 | `design/` | Written design system |
 | `td/`, `td2/` | Reference mockups (visual only) |
 | `app/(shop)/` | Customer website:<br>• home, shop, product and cart pages<br>• `checkout/` (5-step wizard)<br>• `order/[number]` (tracking)<br>• `account/`<br>• `contact/`<br>• `actions.ts` (server actions) |
-| `app/admin/` | Admin, framed by `components/admin/shell.tsx`: a collapsible sidebar with badges and a support link, plus a top bar with search, View Store, an alerts bell and the user menu:<br>• dashboard (matches Nicholas's approved mockup)<br>• orders, POS (`pos/terminal.tsx`)<br>• products (+ `products/new`, `products/[id]/edit`, shared `product-form.tsx`), categories, inventory<br>• customers (CRM, + `customers/new`; each customer page has an "Online access" card)<br>• retail, wholesale, promotions (+ `promotions/new`), loyalty<br>• reports, insights, settings (demo reset)<br>• `search/` (orders, products, customers)<br>• `actions.ts` |
+| `app/admin/` | Admin, framed by `components/admin/shell.tsx`: a collapsible sidebar with badges and a support link, plus a top bar with search, View Store, an alerts bell and the user menu:<br>• dashboard (matches Nicholas's approved mockup)<br>• orders, POS (`pos/terminal.tsx`)<br>• products (+ `products/new`, `products/[id]/edit`, shared `product-form.tsx`), categories, inventory<br>• customers (CRM, + `customers/new`; each customer page has an "Online access" card)<br>• retail, wholesale, promotions (+ `promotions/new`)<br>• reports, insights, settings (demo reset)<br>• `search/` (orders, products, customers)<br>• `actions.ts` |
 | `app/login/` | Sign-in page with one-click demo accounts; `actions.ts` (sign in/out) |
 | `components/` | Shared UI:<br>• `ui.tsx`: buttons, badges, cards, `SuggestionCard` (rule-based suggestions)<br>• `shop/`, `admin/`<br>• `order-timeline.tsx`<br>• `action-form.tsx`: `ActionForm`, a form that posts straight to a server action through `safeAction()`/`keepValues()` (sign-in, sign-out, preferences)<br>• `error-screen.tsx`: what a crashed page shows ("Something went wrong", Try again, a way home), used by `app/error.tsx`, `app/global-error.tsx`, `app/(shop)/error.tsx` and `app/admin/error.tsx` |
 | `lib/` | `supabase/server.ts` (server client), plus:<br>• `store.ts`: `getStoreSettings()` reads `store_settings`<br>• `store-types.ts`: settings type, `telHref`, `whatsappHref`, `deliveryPromise` (the one delivery sentence used everywhere), `deliverySummary` (fees) (client-safe)<br>• `images.ts`: hero, category and fallback photos, plus `sized()` for Unsplash URLs<br>• `catalog.ts`: products, prices, stock<br>• `sales-data.ts`: orders and stock for reports<br>• `insights.ts`: rule-based suggestions (no AI) for the admin Suggestions page<br>• `format.ts`: KES, dates, status labels, delivery fee<br>• `cart.tsx`, `checkout-state.ts`: client state<br>• `client-ref.ts`: `newClientRef()`, the reference that makes a resent sale or checkout return the same order (`orders.client_ref`)<br>• `safe-action.ts`: `safeAction()` and `keepValues()` for calling server actions from the browser<br>• `auth.ts`, `customers.ts` |
@@ -209,7 +208,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261221090000`)
+## Database (as of migration `20261221100000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -284,11 +283,12 @@ Migrations, in order:
 52. `20261219140000_announcement_messages.sql`: the bar's four messages (free Nairobi delivery over the threshold; countrywide delivery; fast, reliable delivery across Kenya; track your order); "Original products, trusted brands" kept inactive.
 53. `20261220090000_product_details.sql`: `products.details` (jsonb, default `{}`) holds the optional category facts: `short_description`, `product_type`, `skin_type`, `fragrance_type`, `size`, `scent_notes`, `suitable_for`, `label_claims`, `warnings`, `important_info`. The `products_details_shape` check allows only those keys, each text of at most 2,000 characters. `admin_create_product()` / `admin_update_product()` save `p_product->'details'` (trimmed, without empty values; an update without the key leaves them).
 54. `20261221090000_track_order_link.sql`: the announcement "Track your order" links to `/account#orders` (it linked to `/order/track`, which is not a page).
+55. `20261221100000_remove_loyalty_points.sql`: loyalty points are removed (Nicholas, 2026-12-21). Drops `loyalty_transactions` and `profiles.loyalty_points`; `advance_order_as()`, `pos_complete_sale()`, `guard_profile_privileges()` (role protection unchanged) and `demo_seed()` no longer award, guard or seed points, and the completed-order message no longer mentions them.
 
 Tables in `public`, all with RLS on:
 - **People:**
   - `profiles`: 1:1 with `auth.users`; `role` is `app_role` (customer, staff or admin); also stores email, date of birth and notification preferences.
-  - `customer_addresses`, `customer_notes`, `loyalty_transactions`
+  - `customer_addresses`, `customer_notes`
   - `wholesale_accounts`: business name and price tier per wholesale customer.
   - `notifications`: per customer, written by the order functions.
 - **Catalogue:**
@@ -311,7 +311,6 @@ Tables in `public`, all with RLS on:
 - Placing an online order **reserves** stock.
 - **Dispatch** deducts it.
 - **Cancel** releases it.
-- **Completed** retail orders earn 1 loyalty point per KES 100.
 - **POS sales** are created as `completed` and deduct stock immediately.
 
 Business functions. All are `SECURITY DEFINER` and validate the caller and their input; the app calls them with the user's session:
@@ -320,10 +319,10 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 | --- | --- | --- |
 | `place_order(items, contact, delivery, payment_method, promo_code, client_ref)` | signed-in customer | Returns the existing order when `client_ref` was already used by this customer (a resent checkout). Otherwise prices every line through the pricing engine (wholesale accounts get their tier; 10+ units get wholesale), records channel `online` or `wholesale`, checks and reserves stock, applies the promo, works out delivery, and creates the order, items, pending payment, event and notification |
 | `pay_order(order_id, phone)` | order's customer | Simulated M-Pesa/card success: marks the payment paid with a reference |
-| `advance_order(order_id, note)` | staff | Moves the order one lifecycle step. Handles payment confirmation, stock deduction on dispatch and loyalty on completion. A paid order skips confirm and paid |
-| `complete_delivered_orders()` | pg_cron (hourly) | Completes orders delivered 3+ days ago (loyalty points awarded). Uses `advance_order_as()`, the internal step function |
+| `advance_order(order_id, note)` | staff | Moves the order one lifecycle step. Handles payment confirmation and stock deduction on dispatch. A paid order skips confirm and paid |
+| `complete_delivered_orders()` | pg_cron (hourly) | Completes orders delivered 3+ days ago. Uses `advance_order_as()`, the internal step function |
 | `cancel_order(order_id, reason)` | staff | Cancels before dispatch and releases stock |
-| `pos_complete_sale(customer, items, discount, payments, client_ref, offline_at)` | staff | In-store sale priced by the engine (no manual tier). Records channel `pos` or `wholesale`, deducts stock atomically, and records payments and loyalty. `payments` is a list of up to 5 `{method, amount, phone?, reference?}` (cash, M-Pesa, card, bank transfer): cash is the amount received and gives change; the others can't add up to more than the total. An M-Pesa code can be used only once. Returns the recorded payments. Idempotent by `client_ref`. Offline sales must be cash |
+| `pos_complete_sale(customer, items, discount, payments, client_ref, offline_at)` | staff | In-store sale priced by the engine (no manual tier). Records channel `pos` or `wholesale`, deducts stock atomically, and records payments. `payments` is a list of up to 5 `{method, amount, phone?, reference?}` (cash, M-Pesa, card, bank transfer): cash is the amount received and gives change; the others can't add up to more than the total. An M-Pesa code can be used only once. Returns the recorded payments. Idempotent by `client_ref`. Offline sales must be cash |
 | `apply_order_tax(order)` | internal | Adds VAT to an order: spreads the discount over the lines, VAT per line by the product's tax type, VAT on delivery at the standard rate; sets `orders.tax_amount` and the total. `lib/tax.ts` repeats the same rule so screens match to the cent |
 | `tax_rate(type)` / `effective_tax_type(type)` / `variant_tax_rates()` | anyone | VAT % for an eTIMS tax type (B 16, E 8, others 0; all 0 and type D when the shop isn't VAT registered), and every active variant's rate |
 | `issue_tax_documents()` (trigger on `orders`) | internal | When an order becomes paid, issues its tax invoice (`INV-…`) with a snapshot of the lines and the VAT summary per tax type; when a paid order is refunded, issues a credit note (`CN-…`). Both start as eTIMS `pending` |
@@ -348,7 +347,7 @@ Business functions. All are `SECURITY DEFINER` and validate the caller and their
 | `admin_product_search(q, category, brand, stock, show, sort, offset, limit)` | staff | One page of Admin → Products ids, the total, the summary-card counts and the brand list (jsonb) |
 | `is_admin()` / `is_role_admin()` | signed-in | Staff-or-admin / admin-only checks used by policies |
 
-Other triggers: `handle_new_user` (creates the profile, with email), `guard_profile_privileges` (protects `role` and `loyalty_points`), and the event trigger `ensure_rls`.
+Other triggers: `handle_new_user` (creates the profile, with email), `guard_profile_privileges` (protects `role`), and the event trigger `ensure_rls`.
 
 Policy conventions:
 - one permissive policy per role per action
@@ -392,6 +391,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | 2026-12-19 | Free delivery over KES 10,000 is within Nairobi only; countrywide delivery is available and outside Nairobi the normal fee applies. Wording everywhere comes from `deliveryPromise()`: "Free delivery over KES 10,000 within Nairobi · Countrywide delivery available" | Nicholas |
 | 2026-12-19 | Delivery within Nairobi is by bike for KES 300 (free over KES 10,000 and to CBD); the rest of Kenya goes by the customer's preferred courier at the courier's charges, named at checkout and not added to the order total. The "rest of Kenya" fee is gone | Nicholas |
 | 2026-12-20 | Add/Edit Product step 3 is category-aware: `lib/product-details.ts` maps each top-level category to its fields, sections and labels (hair, beauty, perfume, Health & Wellness with "What the label says" and warnings, general). The same file decides the shop product page's sections (About this product with brand/category/type/size, How to use, Ingredients / Contents, What the label says, Important information), shown only when they have content. Admin keeps its own design; the storefront reference is for the shop page only | Nicholas |
+| 2026-12-21 | No loyalty points. The programme (1 point per KES 100, 100 welcome points, no redemption) is removed everywhere: admin Loyalty page and nav, customer list and page, POS, receipts, My Account, checkout, FAQs, Terms and Privacy, and the database. The design system's checklist still lists loyalty areas; they are no longer in use | Nicholas |
 | 2026-12-19 | The POS till uses the full screen on laptops and desktops: no centred container, the menu starts as icons, products on the left, and the sale panel fills the height with totals and Pay always in view (only the cart scrolls). Phones keep the stacked layout | Nicholas |
 | 2026-12-14 | A product with no photo of its own shows a drawn tile instead of its category's stock photo (replaces that part of the 2026-12-10 row): the kind of product, read from its name (`productType()` in `lib/product-type.ts`, e.g. Lotion, Fragrance, Faux locs), as an icon on a soft theme tint picked from its name, tagged "Photo coming soon". No stock picture stands in for a product anywhere (cards, product page, cart, checkout, orders, admin, POS). `CATEGORY_IMAGES` is only for the home page's category tiles. Real photos still come from Sparkle's bulk upload (audit G12) | Nicholas |
 | 2026-12-14 | Demo stock counts (10 per variant) stay visible in the shop during testing, so stock, low-stock alerts and checkout can be tested. The real stock count is loaded before go-live (audit G5) | Nicholas |
@@ -413,6 +413,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
+- **Reset demo is broken and dangerous (found 2026-12-21):** `reset_demo()` → `demo_seed()` fails on the live database, because held till sales (`pos_suspension_items`) still reference product variants it deletes. When it does run, it deletes every product, so it would wipe the real catalogue. It needs Nicholas's decision: remove Reset demo, or limit it to demo data.
 - **Constitution gaps:** the compliance audit against `ALL_SYSTEMS.md` (2026-12-14) lists the open gaps and conflicts in `docs/ALL_SYSTEMS_AUDIT.md`. Remediation waits for Nicholas's approval.
 - **Saving when the server can't be reached:** every browser call to a server action goes through `safeAction()` (`lib/safe-action.ts`; now a shared rule, `AGENTS.md` §10), so a request that never completes (connection dropped, or a page from before a deploy) shows "Couldn't reach the server…" instead of a blank "Application error" page. Forms submit with `keepValues()` instead of `<form action>`, because React's form actions clear typed fields after every submit, even a failed one. Still open:
   - turning on Vercel Skew Protection, if the plan allows it, would also stop the after-deploy case.
@@ -439,8 +440,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
   - delivery times and failed deliveries;
   - the return window, non-returnable items, and refund timing;
   - the liability limit;
-  - marketing consent and data retention;
-  - loyalty point expiry.
+  - marketing consent and data retention.
   Confirm or change each clause, remove its tag, and update `POLICIES_UPDATED`. Fees, the address and opening hours come from `store_settings`.
 - **TikTok and YouTube links aren't set.** Their footer icons appear once an admin adds the links in Settings.
 - **Not yet compliant with `UX_NAVIGATION_DOCTRINE.md`** (audit of 2026-11-04; fix these as each area is next touched, or in dedicated PRs):
@@ -470,7 +470,6 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 - **Admin colours:** the dashboard mockup uses purple for the Customers card and the "New Customer" action. These use teal instead, because purple is reserved for AI (`app/globals.css`).
 - **Products without reviews** (e.g. newly added by staff) show "New arrival" on product cards instead of empty stars, and "No reviews yet" on their page. Ratings are never invented for real products.
 - **Seeded ratings:** `products.rating` and `review_count` for the demo catalogue are demo numbers from `demo_seed()`, not real reviews. Written reviews start empty, and real ones are added on top of these counts.
-- **Loyalty points can't be redeemed yet.** They are only earned and displayed.
 - **Wholesale prices are readable by everyone, on purpose:** `product_prices` includes the wholesale tier, which is the 10+ unit price the product page already shows every visitor ("Buy 10+ and pay …"). There are only two tiers, so nothing private is exposed. Negotiated prices (`customer_prices`) are readable only by that customer and staff. Revisit if a hidden tier is ever added (checked 2026-12-16).
 - **Work users are created directly in Supabase Auth by a database function:** this keeps the service-role key out of the app. There's no email invite or self-service password reset yet. Admins set a temporary password and share it privately.
 - **Unconfirmed contact channels:** no shop email has been confirmed (`store_settings.email` is empty). An admin can add one in Settings. The Facebook and Instagram links are set.

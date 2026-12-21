@@ -24,7 +24,7 @@ export function ResetDemo() {
   return (
     <div className="space-y-3">
       <p className="text-[15px] text-ink-muted">
-        Restores products, stock, customers, orders, payments, loyalty and reports to the seeded starting state, so the demo can be run again.
+        Restores products, stock, customers, orders, payments and reports to the seeded starting state, so the demo can be run again.
         Demo logins stay signed in.
       </p>
       {!open ? (

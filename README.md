@@ -1,6 +1,6 @@
 # Sparkle Beauty & Cosmetics
 
-Sparkle Beauty & Cosmetics digital commerce and business management platform integrating ecommerce, POS, retail and wholesale sales, inventory, CRM, payments, loyalty, reporting and AI-assisted insights. Built to demonstrate a complete Order-to-Cash workflow with scalable architecture.
+Sparkle Beauty & Cosmetics digital commerce and business management platform integrating ecommerce, POS, retail and wholesale sales, inventory, CRM, payments, reporting and AI-assisted insights. Built to demonstrate a complete Order-to-Cash workflow with scalable architecture.
 
 - Universal Design & Interaction Constitution: [ALL_SYSTEMS.md](ALL_SYSTEMS.md) (compliance audit: [docs/ALL_SYSTEMS_AUDIT.md](docs/ALL_SYSTEMS_AUDIT.md))
 - Design standard: [design/Sparkle_Beauty_Cosmetics_Design_System.md](design/Sparkle_Beauty_Cosmetics_Design_System.md)

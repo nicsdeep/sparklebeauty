@@ -127,9 +127,8 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
           <Row label="Amount paid:" value={kes(handedOver)} strong />
           {!!r.change && <Row label="Change:" value={kes(r.change)} strong />}
         </dl>
-        {(!!r.pointsEarned || r.invoiceNumber) && (
+        {r.invoiceNumber && (
           <dl className="mt-1 space-y-0.5 text-[11px]" style={{ color: C.muted }}>
-            {!!r.pointsEarned && <div className="flex justify-between"><dt>Loyalty points earned</dt><dd style={money}>+{r.pointsEarned}</dd></div>}
             {r.invoiceNumber && <div className="flex justify-between"><dt>Tax invoice</dt><dd>{r.invoiceNumber}</dd></div>}
           </dl>
         )}

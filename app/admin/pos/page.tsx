@@ -18,7 +18,7 @@ export default async function PosPage() {
   const supabase = await createClient();
   const [products, { data: customers }, { data: wholesale }, { data: tier }, { data: cats }, sheet, store, { data: rates }] = await Promise.all([
     listProducts(),
-    supabase.from("profiles").select("id, full_name, phone, email, loyalty_points").eq("role", "customer").order("full_name"),
+    supabase.from("profiles").select("id, full_name, phone, email").eq("role", "customer").order("full_name"),
     supabase.from("wholesale_accounts").select("profile_id, business_name"),
     supabase.from("pricing_tiers").select("min_order_quantity").eq("code", "wholesale").single(),
     supabase.from("categories").select("slug, name, sort_order, parent:parent_id(slug)").eq("is_active", true).order("sort_order"),
@@ -83,7 +83,7 @@ export default async function PosPage() {
   ].map(({ slug, name }) => ({ slug, name }));
 
   const posCustomers: PosCustomer[] = (customers ?? []).map((c) => ({
-    id: c.id, name: c.full_name ?? "", phone: c.phone ?? "", email: c.email ?? "", points: c.loyalty_points,
+    id: c.id, name: c.full_name ?? "", phone: c.phone ?? "", email: c.email ?? "",
     business: wholesaleBy.get(c.id) ?? null,
   }));
   return (
