@@ -1,0 +1,156 @@
+# M-Pesa (Safaricom Daraja) payments
+
+Real M-Pesa payments for Sparkle: M-Pesa Express (STK Push) at checkout, and C2B notifications for
+customers who pay the shortcode directly. Added 2026-12-21 (migration `20261221140000_mpesa_daraja.sql`).
+
+## How it works
+
+1. **Checkout.** The customer places the order (stock is reserved by `place_order`, as before) and
+   taps "Pay with M-Pesa". The server (`startMpesaPayment` in `app/(shop)/actions.ts`):
+   - checks the order may be paid (`payment_stk_check`);
+   - sends the STK Push (`lib/mpesa.ts`);
+   - records the attempt (`payment_stk_record`).
+
+   The phone shows the M-Pesa PIN prompt. The checkout modal looks the same as before.
+2. **Safaricom's result.** Safaricom posts the result to `/api/pay/stk/callback/<token>`. The route
+   records it with `payment_stk_result` (receipt code, phone, time), then asks Safaricom's **STK Push
+   Query** how the payment ended. The order is marked paid only when that query says success, and
+   only if the order still wants exactly that amount.
+   - Payment, order and invoice are updated through `payment_settle`, the same path every M-Pesa
+     payment takes.
+   - The callback alone never marks an order paid, and nothing in the browser can.
+3. **Lost callbacks.**
+   - While the checkout modal is open, it asks the server every 4 s (`checkMpesaPayment`). After 20 s
+     without a callback, the server queries Safaricom itself.
+   - Opening Admin → Payments also re-checks prompts still waiting after a minute.
+   - An attempt Safaricom can't answer for a day becomes `timeout`.
+4. **C2B.** A payment made straight to the shortcode posts to `/api/pay/c2b/confirmation/<token>`,
+   which runs `payment_c2b_record`. The payment is matched only when it's safe:
+   - **Account number is an order number** (`SPK-1234`, `spk 1234` or `SPK1234`), the order is
+     unpaid and not cancelled, and the amount is exactly what it owes: the order is paid.
+   - **The M-Pesa code is one a cashier typed at the till:** the till sale is confirmed (`matched`).
+   - **Anything else** (wrong amount, unknown account, already paid, cancelled) is kept as
+     **Needs matching** under Admin → Payments. Nothing is guessed. Staff either link it to an order
+     (`payment_link`, the amount must match) or record how it was settled, e.g. refunded
+     (`payment_resolve`). The admin bell shows how many are waiting.
+5. **Idempotency.** `payment_transactions.checkout_request_id` and `.mpesa_receipt` are unique, and a
+   finished attempt is never changed again. A repeated callback or confirmation is logged as
+   `duplicate` and changes nothing. A second successful payment for an already-paid order is
+   `unmatched` (to refund), never a second credit.
+6. **Audit trail.** Every message is stored as received in `payment_callbacks`: STK requests (never
+   the password), callbacks, status queries, C2B validation and confirmation, and URL registration.
+   Staff can read it; nobody can change it from the app.
+
+Stock is never touched by payments. It is reserved when the order is placed and deducted at
+dispatch, exactly as before.
+
+## Demo or live
+
+`store_settings.mpesa_live` is the switch, set in Admin → Payments by an admin.
+
+- **Off (default): demo.** Checkout payments stay simulated, with the demo strip under the modal.
+  Real-money tests from Admin → Payments still work.
+- **On: live.**
+  - Checkout sends real STK Pushes.
+  - The simulated payment (`pay_order`) is refused, and so is any invented M-Pesa code
+    (`mpesa_reference()`). At the till, a cashier must type the customer's real M-Pesa code, and
+    "Mark as paid" on an M-Pesa order is refused (link the payment under Payments instead).
+  - Card is shown as "Coming soon", because there is no card provider yet.
+  - Going live needs the set-up complete and **one successful real-money test**.
+
+## Vercel environment variables (Production, server-side)
+
+None of these may have a `NEXT_PUBLIC_` prefix.
+
+| Name | Value |
+| --- | --- |
+| `MPESA_CONSUMER_KEY` | Consumer Key of the production Daraja app |
+| `MPESA_CONSUMER_SECRET` | Consumer Secret of the production Daraja app |
+| `MPESA_PASSKEY` | Lipa na M-Pesa Online passkey |
+| `MPESA_SHORTCODE` | `1242786` |
+| `MPESA_TRANSACTION_TYPE` | `CustomerPayBillOnline` for a Paybill (default), `CustomerBuyGoodsOnline` for a Buy Goods till |
+| `MPESA_PARTY_B` | Only for a till: the till number customers pay. Leave unset for a Paybill (it defaults to the shortcode) |
+| `MPESA_CALLBACK_TOKEN` | A long random secret, 24+ characters, e.g. `openssl rand -hex 24`. It is part of the callback URLs |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → `service_role` key. Server only; used for the callbacks |
+| `MPESA_ENV` | Optional. `sandbox` for Daraja's sandbox; anything else means production |
+| `MPESA_CALLBACK_BASE_URL` | Optional. Default `https://sparklebeauty.vercel.app`; set it to the new domain when there is one |
+
+After adding or changing them, redeploy. Admin → Payments shows a tick for each one that is set (never the values).
+
+## Callback URLs
+
+Replace `<token>` with `MPESA_CALLBACK_TOKEN`.
+
+- STK result: `https://sparklebeauty.vercel.app/api/pay/stk/callback/<token>`. This one is sent with
+  every STK Push, so there is nothing to register.
+- C2B confirmation: `https://sparklebeauty.vercel.app/api/pay/c2b/confirmation/<token>`
+- C2B validation: `https://sparklebeauty.vercel.app/api/pay/c2b/validation/<token>`. It accepts every
+  payment and is only called if Safaricom has turned validation on for the shortcode.
+
+The paths avoid words Safaricom rejects in URLs ("mpesa", "safaricom", "sql", "query" and others).
+A wrong token gets 404.
+
+**Registering the C2B URLs:** Admin → Payments → "Register C2B URLs with Safaricom" (Daraja C2B v2,
+`ResponseType: Completed`). In production Safaricom usually accepts the registration once. Changing
+the URLs later, for example after moving to a new domain, may need Safaricom support to clear the old
+ones. So register after the domain is settled, or be ready to ask Safaricom to update them.
+
+## Real-money test (KES 1 or KES 10)
+
+1. Add the environment variables above in Vercel (Production) and redeploy.
+2. Sign in as an admin and open **Admin → Payments**. Every item under "M-Pesa set-up" should have a
+   tick. The mode stays **Demo**, so customers are not affected.
+3. Under **Real-money test**, enter your Safaricom number, choose **KES 1** (or KES 10) and tap
+   **Send test payment**.
+4. Your phone shows the M-Pesa prompt for the shop. Enter your PIN.
+5. The "Check your phone" modal turns into **Payment successful**, with the M-Pesa code, within a
+   few seconds of Safaricom's callback. The page then shows "Test SPK-… paid (M-Pesa …)" with a link
+   to the order.
+6. Check the result:
+   - The table under **Tests** shows the row as **Paid**, with your M-Pesa code.
+   - The order page (link) shows Payment **Paid**, the reference and the event "M-Pesa payment of
+     KES 1 received from 2547… (CODE)".
+   - The receipt shows the M-Pesa reference.
+7. Optional cancel test: send another test and press Cancel on the phone. The modal shows **Payment
+   cancelled**, the row shows **Cancelled** and the order stays unpaid.
+8. When the test has passed, tap **Go live at checkout** (needs one successful test).
+9. To test C2B after registering the URLs, pay KES 1 to the paybill with the account number of a new
+   KES 1 test order (send a test, cancel it on the phone, then pay that order number from the M-Pesa
+   menu). The row shows **Paid to shortcode** and the order is paid. Any other account number shows
+   under **Needs matching**.
+
+Test money goes to the shop's M-Pesa account and is not refunded automatically.
+
+**Expected state after a successful KES 1 test:**
+
+- `orders`: a new `SPK-…` row with `is_test = true`, `payment_status = 'paid'`, `status = 'pending'`
+  (a test order is not fulfilled), `total_amount = 1`, `customer_id` = the admin, and
+  `notes = 'Real-money M-Pesa payment test'`. It is left out of Orders, the dashboard, reports and
+  the new-orders count.
+- `order_items`: one line, "M-Pesa payment test", with no product, so no stock moves and no tax
+  invoice is issued.
+- `payments`: one row, `method 'mpesa'`, `status 'paid'`, `amount 1`, `provider_reference` = the
+  M-Pesa receipt code (e.g. `TLK4ABC123`), `paid_at` set.
+- `payment_transactions`: one row, `source 'stk'`, `status 'paid'`, `amount 1`, `phone 2547…`,
+  `checkout_request_id ws_CO_…`, `mpesa_receipt` the same code, `result_code '0'`, `verified_by
+  'stk_query'`, `verified_at` set, `is_test true`, and linked to the order and payment.
+- `payment_callbacks`: `stk_request` (accepted), `stk_callback` (awaiting_verification) and
+  `stk_query` (paid), plus `duplicate` rows if Safaricom repeats itself.
+- `order_events`: "M-Pesa payment test started", then "M-Pesa payment of KES 1 received from 2547… (CODE)".
+- `notifications`: "Payment received" for the admin account.
+- `inventory_levels` and `stock_movements`: unchanged.
+
+## Security
+
+- Keys exist only in Vercel's server environment. The browser never sees the Consumer Secret, the
+  Passkey, the STK password or the service-role key. The source test "M-Pesa keys stay on the server"
+  fails the build if a client file imports `lib/mpesa.ts` or `lib/supabase/service.ts`, or if a key
+  gets a `NEXT_PUBLIC_` name.
+- Callbacks must carry the secret token. An STK success is also confirmed by Safaricom's own status
+  query before the order is paid. C2B has no query API, so it relies on the token, exact
+  order-number and amount matching, and staff review of everything else. Each request's source IP
+  is kept in the audit trail.
+- Only `service_role` can run `payment_stk_check`, `payment_stk_record`, `payment_stk_result`,
+  `payment_c2b_record` and `payment_log`. Staff can run `payment_link` and `payment_resolve`. Admins
+  can run `payment_create_test_order` and `payment_set_live`. Nobody can write the payment tables
+  directly (RLS, with read policies only).

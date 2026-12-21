@@ -18,7 +18,7 @@ import { Combobox } from "@/components/combobox";
 import { KENYA_COUNTIES, knownCounty } from "@/lib/kenya";
 
 const COUNTY_OPTIONS = KENYA_COUNTIES.map((c) => ({ value: c.name, label: c.name, hint: c.towns }));
-import { payOrder, placeOrder } from "../actions";
+import { payOrder, placeOrder, startMpesaPayment } from "../actions";
 import { demoSignIn } from "@/app/login/actions";
 import { useStore } from "@/components/store-provider";
 import { MpesaModal } from "@/components/shop/mpesa-modal";
@@ -368,8 +368,10 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
   const [prompt, setPrompt] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const lockedMethod = placed ? (state.paymentMethod ?? method) : method;
   const store = useStore();
+  // Real M-Pesa (store_settings.mpesa_live): there is no card provider yet, so card is not offered.
+  const live = store.mpesa_live;
+  const lockedMethod = placed ? (state.paymentMethod ?? method) : live && method === "card" ? "mpesa" : method;
 
   function finish(reference?: string) {
     update({ placed: { ...state.placed!, ...(placed ?? {}), paid: true, reference } as CheckoutState["placed"] });
@@ -397,7 +399,15 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
         order = { orderId: res.data.orderId, orderNumber: res.data.orderNumber, total: res.data.total, paid: false };
         update({ placed: order, paymentMethod: lockedMethod });
       }
-      if (lockedMethod === "mpesa") { setPrompt(true); return; }
+      if (lockedMethod === "mpesa") {
+        if (live) {
+          const sent = await safeAction(() => startMpesaPayment(order.orderId, phone));
+          if (!sent.ok) { setError(sent.error); return; }
+          if (sent.data.status === "paid") { update({ placed: { ...order, paid: true, reference: sent.data.reference } }); onPaid(); return; }
+        }
+        setPrompt(true);
+        return;
+      }
       if (lockedMethod === "card") {
         const pay = await safeAction(() => payOrder(order.orderId));
         if (!pay.ok) { setError(pay.error); return; }
@@ -420,7 +430,7 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
 
   const options = [
     { id: "mpesa", Icon: Smartphone, title: "M-Pesa", text: "Pay with an M-Pesa prompt on your phone" },
-    { id: "card", Icon: CreditCard, title: "Card", text: "Visa or Mastercard" },
+    { id: "card", Icon: CreditCard, title: "Card", text: live ? "Coming soon" : "Visa or Mastercard" },
     { id: "cash", Icon: Banknote, title: state.delivery?.method === "pickup" ? "Pay at the shop" : "Cash on delivery", text: "Pay when you receive your order" },
   ] as const;
 
@@ -432,9 +442,9 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
             {pending ? "Please wait…" : lockedMethod === "cash" ? "Place Order" : lockedMethod === "card" ? `Pay ${kes(total)}` : `Pay ${kes(total)} with M-Pesa`}
           </NextButton></>}>
         {placed && <p className="rounded-xl bg-amber-bg px-4 py-3 text-amber-fg">Order <strong>{placed.orderNumber}</strong> is waiting for payment.</p>}
-        <div className="grid gap-3" role="radiogroup" aria-label="Payment method">
+        <div className="grid gap-3" role="radiogroup" aria-label="Payment method" data-mpesa={live ? "live" : "demo"}>
           {options.map(({ id, Icon, title, text }) => (
-            <button type="button" key={id} onClick={() => !placed && setMethod(id)} disabled={!!placed && id !== lockedMethod} role="radio" aria-checked={lockedMethod === id}
+            <button type="button" key={id} onClick={() => !placed && setMethod(id)} disabled={(!!placed && id !== lockedMethod) || (live && id === "card")} role="radio" aria-checked={lockedMethod === id}
               className={cx("flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition disabled:opacity-40", lockedMethod === id ? "border-brand-600 bg-brand-50" : "border-line bg-white hover:border-brand-200")}>
               <Icon className="size-7 shrink-0 text-ink" strokeWidth={1.5} />
               <span className="flex-1"><span className="block text-[17px] font-bold" style={{ color: NAVY }}>{title}</span><span className="block text-[14px] text-ink-muted">{text}</span></span>
@@ -461,7 +471,7 @@ function PaymentStep({ state, update, total, items, onBack, onPaid }: {
       </StepCard>
 
       {prompt && state.placed && (
-        <MpesaModal orderId={state.placed.orderId} phone={phone} amount={state.placed.total} merchant={store.name}
+        <MpesaModal orderId={state.placed.orderId} phone={phone} amount={state.placed.total} merchant={store.name} live={live}
           onPaid={(reference) => { update({ placed: { ...state.placed!, paid: true, reference } }); onPaid(); }}
           onClose={() => setPrompt(false)} />
       )}

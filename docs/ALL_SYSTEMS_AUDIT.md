@@ -28,8 +28,8 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 | Lucide icons, no emoji controls (§4) | Every UI icon is from `lucide-react`. Only `✓` text marks remain, and they always sit next to status words ("✓ In Stock"). |
 | Back keeps context (§5) | `UX_NAVIGATION_DOCTRINE.md`: shop state lives in the URL; `ShopBackLink` returns to the real previous page; long forms keep drafts (`AGENTS.md` §10 rule 3). |
 | Multi-step workflows (§5) | 5-step checkout wizard (`app/(shop)/checkout/wizard.tsx`); stepped Add/Edit Product (`app/admin/products/product-form.tsx`). |
-| Instant updates (§8) | `lib/live.ts` live subscriptions. Payments are confirmed by the provider (M-Pesa modal waits for the order status), never optimistically. |
-| Security (§12) | RLS on every table, `guard_profile_privileges`, service-role key server-only (`AGENTS.md` §6). |
+| Instant updates (§8) | `lib/live.ts` live subscriptions. Payments are confirmed by the provider, never optimistically: the M-Pesa modal waits until Safaricom's confirmed result marks the order paid (`docs/mpesa.md`). |
+| Security (§12) | RLS on every table, `guard_profile_privileges`, service-role key server-only and used only for M-Pesa callbacks (`AGENTS.md` §6, §10 rule 9); Daraja keys server-only (source test). |
 | No fabricated social proof (§11, §17) | Decision 2026-12-09: reviews, ratings and sold counts are real only (`product_sold_counts`). The 74 demo products stay hidden. |
 | AI labelled honestly (§11) | There are no AI features. The rule-based admin "Suggestions" page says "no AI" and "Nothing changes until you choose an action". The AI palette and Sparkles icon are kept for a real AI feature (2026-12-14, G11). |
 
@@ -134,7 +134,7 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
   - `tests/source.spec.ts` checks rules on the code: tokens only, chevrons, Sparkles for AI.
   - `tests/site.spec.ts` has 11 read-only smoke tests of the live site, including 320, 390, 768 and 1280 px.
   - `.github/workflows/checks.yml` runs typecheck, lint and the source rules on every PR, and the smoke tests after every production deploy.
-  - Added 2026-12-14: `tests/checkout.spec.ts` covers the full checkout with simulated M-Pesa payment. The order it places is cancelled as a test order (`orders.is_test`).
+  - Added 2026-12-14: `tests/checkout.spec.ts` covers the full checkout with simulated M-Pesa payment. The order it places is cancelled as a test order (`orders.is_test`). Since 2026-12-21, once real M-Pesa is live it pays at the shop instead, so a smoke test never takes real money.
   - Not yet covered: staff screens beyond sign-in and the admin cancel, and keyboard and screen-reader checks.
 
 ### G10. Responsive test widths (§7). Low (process).

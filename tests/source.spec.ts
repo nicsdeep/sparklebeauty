@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { productType } from "../lib/product-type";
+import { darajaTime, msisdn } from "../lib/mpesa";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
 
@@ -50,4 +51,20 @@ test("a product with no photo is drawn by its kind, never a stock photo (§6)", 
   });
   const fallback = sources.filter((f) => /CATEGORY_IMAGES/.test(f.text) && !f.path.endsWith(join("(shop)", "page.tsx"))).map((f) => f.path);
   expect(fallback).toEqual([]);
+});
+
+test("M-Pesa keys stay on the server (docs/mpesa.md)", () => {
+  const code = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? code(path) : /\.tsx?$/.test(path) ? [path] : [];
+  });
+  const all = ["app", "components", "lib"].flatMap(code).map((path) => ({ path, text: readFileSync(path, "utf8") }));
+  // No browser code imports the Daraja client or the service-role client, and no key is public.
+  const leaks = all.filter((f) =>
+    (/^["']use client["']/.test(f.text) && /from "@\/lib\/(mpesa|supabase\/service)"/.test(f.text))
+    || /NEXT_PUBLIC_(MPESA|SUPABASE_SERVICE)/.test(f.text)).map((f) => f.path);
+  expect(leaks).toEqual([]);
+  expect([msisdn("0712 345 678"), msisdn("+254 112 345 678"), msisdn("254712345678"), msisdn("12345")])
+    .toEqual(["254712345678", "254112345678", "254712345678", null]);
+  expect(darajaTime("20261221093015")).toBe("2026-12-21T06:30:15.000Z");
 });

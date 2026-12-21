@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { mpesaSetup, msisdn, stkPush, verifyStk } from "@/lib/mpesa";
 import type { PaymentMethod } from "@/lib/format";
 import { toQuoteLine, type QuoteLine } from "@/lib/pricing";
 
@@ -69,6 +71,72 @@ export async function payOrder(orderId: string, phone?: string): Promise<ActionR
   if (error) return fail(error);
   revalidatePath("/account");
   return { ok: true, data: { reference: data as string } };
+}
+
+// Real M-Pesa (Daraja). The browser only asks; the server sends the STK Push and Safaricom's
+// confirmation marks the order paid (docs/mpesa.md). Also used by Admin → Payments' KES 1/10 test.
+
+export type MpesaState = { status: "waiting" | "paid" | "cancelled" | "expired" | "failed"; reference?: string; message?: string };
+
+/** Sends the M-Pesa prompt for this order to the phone. An order that is already paid says so instead. */
+export async function startMpesaPayment(orderId: string, phone: string): Promise<ActionResult<MpesaState>> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in again to pay." };
+  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa payments aren't available right now. Please choose another way to pay or contact the shop." };
+  const party = msisdn(phone);
+  if (!party) return { ok: false, error: "Enter a Safaricom number, e.g. 0712 345 678." };
+  const db = createServiceClient();
+  const { data, error } = await db.rpc("payment_stk_check", { p_order_id: orderId, p_user: user.id })
+    .single<{ order_number: string; amount: number; is_test: boolean }>();
+  if (error) {
+    if (error.code === "P0002") return checkMpesaPayment(orderId);
+    return fail(error);
+  }
+  const sent = await stkPush({ phone: party, amount: Number(data.amount), accountReference: data.order_number, description: data.order_number });
+  const { error: recordError } = await db.rpc("payment_stk_record", {
+    p_order_id: orderId, p_user: user.id, p_phone: party, p_amount: Number(data.amount),
+    p_merchant_request_id: sent.ok ? sent.merchantRequestId : null, p_checkout_request_id: sent.ok ? sent.checkoutRequestId : null,
+    p_error: sent.ok ? null : sent.error, p_payload: sent.log,
+  });
+  if (recordError) console.error(JSON.stringify({ event: "mpesa_stk_record", status: "db_error", message: recordError.message }));
+  if (!sent.ok) return { ok: false, error: sent.error };
+  return { ok: true, data: { status: "waiting" } };
+}
+
+/**
+ * Where this order's M-Pesa payment stands, from the database. If Safaricom's callback hasn't come
+ * after 20 seconds, asks Safaricom directly (at most every 15 seconds), so a lost callback still
+ * completes the order.
+ */
+export async function checkMpesaPayment(orderId: string): Promise<ActionResult<MpesaState>> {
+  const supabase = await createClient();
+  const read = () => Promise.all([
+    supabase.from("orders").select("payment_status, payments(provider_reference, status)").eq("id", orderId).maybeSingle(),
+    supabase.from("payment_transactions").select("status, checkout_request_id, created_at, checked_at, result_desc")
+      .eq("order_id", orderId).eq("source", "stk").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  let [{ data: order }, { data: tx }] = await read();
+  if (!order) return { ok: false, error: "Order not found." };
+  const age = (t: string | null) => (t ? Date.now() - new Date(t).getTime() : Infinity);
+  if (order.payment_status !== "paid" && tx?.status === "pending" && tx.checkout_request_id
+      && age(tx.created_at) > 20_000 && age(tx.checked_at) > 15_000 && mpesaSetup().ready) {
+    await verifyStk(createServiceClient(), tx.checkout_request_id).catch(() => null);
+    [{ data: order }, { data: tx }] = await read();
+    if (!order) return { ok: false, error: "Order not found." };
+  }
+  if (order.payment_status === "paid") {
+    const paid = (order.payments as { provider_reference: string | null; status: string }[] | null)?.find((p) => p.status === "paid");
+    revalidatePath("/account");
+    return { ok: true, data: { status: "paid", reference: paid?.provider_reference ?? undefined } };
+  }
+  switch (tx?.status) {
+    case "cancelled": return { ok: true, data: { status: "cancelled" } };
+    case "timeout": return { ok: true, data: { status: "expired" } };
+    case "failed": return { ok: true, data: { status: "failed", message: tx.result_desc ?? undefined } };
+    case "unmatched": return { ok: true, data: { status: "failed", message: "We received a payment we couldn't match to this order automatically. The shop will check it and contact you; please don't pay again." } };
+    default: return { ok: true, data: { status: "waiting" } };
+  }
 }
 
 export async function toggleWishlist(productId: string): Promise<ActionResult<{ saved: boolean }>> {

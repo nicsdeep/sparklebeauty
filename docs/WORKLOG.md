@@ -1,5 +1,57 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Real M-Pesa through Safaricom Daraja (STK Push and C2B)
+
+- **Why:** Nicholas has an approved production Daraja app ("Prod-KARRY BRANDING AND SUPPLIES", shortcode 1242786; Lipa na M-Pesa, C2B v2, Dynamic QR). He asked for real M-Pesa payments with a safe test flow, without changing the checkout or POS design, and with the database as the source of truth. This replaces the 2026-12-15 "keep Daraja pending" for Daraja only.
+- **Audit first (what existed and is reused):**
+  - `payments` (one row per payment, `provider_reference`) and `orders.payment_status`.
+  - `place_order` creates the pending M-Pesa payment and reserves stock; dispatch deducts stock.
+  - The tax invoice trigger fires on `payment_status`; `notify_customer`, `order_events` and `orders.is_test` are used as they are.
+  - The checkout M-Pesa modal and its states are kept.
+  - What was unsafe for real money: `pay_order`, a simulated success any customer could call for their own order, and `mpesa_reference()`, which invents codes.
+- **What:**
+  - Migration `20261221140000_mpesa_daraja.sql`:
+    - `store_settings.mpesa_live` switch;
+    - `payment_transactions` ledger (unique CheckoutRequestID and M-Pesa code);
+    - `payment_callbacks` audit trail;
+    - server-only recording functions; staff reconciliation; an admin KES 1/10 test order and the live switch;
+    - `payment_settle` as the one "mark paid" path (`pay_order` uses it too);
+    - `pay_order` and `mpesa_reference()` refused in live mode.
+
+    Details are in `docs/PROJECT_STATE.md` (migration 57) and `docs/mpesa.md`.
+  - `lib/mpesa.ts` (server-only Daraja client: OAuth, STK Push, STK Query, C2B v2 register) and `lib/supabase/service.ts` (service-role client, used only for this).
+  - Callback routes `app/api/pay/stk/callback/[token]`, `app/api/pay/c2b/confirmation/[token]` and `app/api/pay/c2b/validation/[token]`. A wrong token gets 404. The middleware skips `/api/pay/`.
+  - Checkout: in live mode the server sends the STK Push and the modal polls the server (`startMpesaPayment`, `checkMpesaPayment`). Card shows "Coming soon" in live mode. Demo mode is unchanged.
+  - Admin → Payments (new, under Money):
+    - set-up ticks (never the values), the Demo/Live switch and the KES 1/10 real-money test;
+    - C2B URL registration;
+    - the ledger with a "Needs matching" tab and Link to order / Mark settled.
+
+    The admin bell counts unmatched payments, and the new-orders count leaves out test orders.
+  - Checkout smoke test: in live mode it pays at the shop instead, so it never takes real money.
+  - New source test: M-Pesa keys stay on the server.
+  - AGENTS.md §10 gains **rule 9** (only Safaricom marks an M-Pesa payment paid; keys server-only).
+- **Tested:**
+  - A rolled-back run of the migration on the live database covered:
+    - KES 1 test order → STK check (amount 1) → resend refused within 25 s;
+    - success callback (pending until verified) → status query → order paid, payment reference = receipt;
+    - duplicate callback changes nothing, and a C2B repeat of the same code is a duplicate;
+    - unknown account number → unmatched; cancelled STK (1032) → cancelled, and the order stays unpaid;
+    - C2B to `SPK1234` with the exact amount → paid; staff link of an unmatched payment → paid; linking to an already-paid order is refused;
+    - live switch on, after which `mpesa_reference()` and `pay_order` are refused; test orders issue no invoices;
+    - a customer can't call the server functions, create test orders or write or read others' payments.
+
+    Nothing was left behind.
+  - tsc, lint and source tests pass.
+  - **Not tested:** a real Safaricom request. The keys are only in Vercel, so Nicholas's KES 1 test (`docs/mpesa.md`) is the first real end-to-end run.
+- **Left for Nicholas:**
+  - add the Vercel variables and run the KES 1 test;
+  - confirm Paybill or till;
+  - register the C2B URLs;
+  - switch live.
+
+  The till's own STK prompt stays simulated; in live mode cashiers type the customer's code.
+
 ## 2026-12-21 — Claude — Checkout test can't leave its order behind; hero extras off; test orders cancelled
 
 - **Why:** two of the checkout smoke test's orders were left pending (SPK-1136 on 19 Dec, and SPK-1154 after #153's deploy). In #153's run, the admin's "Yes, Cancel Order" click went unanswered right after the deploy, and the test ran out of time before its clean-up could try again. CI's retry then passed, so nobody noticed.
