@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Gift, Headset, LayoutDashboard, LogOut, Menu, Package,
+  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LogOut, Menu, Package,
   Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
@@ -30,7 +30,6 @@ const SECTIONS: { title?: string; links: { href: string; label: string; Icon: ty
   { title: "Customers", links: [
     { href: "/admin/customers", label: "Customers", Icon: Users },
     { href: "/admin/wholesale", label: "Wholesale", Icon: Briefcase },
-    { href: "/admin/loyalty", label: "Loyalty", Icon: Gift },
     { href: "/admin/promotions", label: "Promotions", Icon: Percent },
   ] },
   { title: "Money", links: [

@@ -242,8 +242,8 @@ function CartStep({ onBack, onNext }: { onBack: () => void; onNext: () => void }
 
 function SignInStep({ onBack }: { onBack: () => void }) {
   return (
-    <StepCard Icon={User} title="Sign in to continue" subtitle="So you can track your order and earn points." footer={<><BackButton onClick={onBack} /><span /></>}>
-      <p className="text-ink-muted">Sign in so you can track your order and earn loyalty points. Your cart is saved.</p>
+    <StepCard Icon={User} title="Sign in to continue" subtitle="So you can track your order." footer={<><BackButton onClick={onBack} /><span /></>}>
+      <p className="text-ink-muted">Sign in so you can track your order. Your cart is saved.</p>
       <ActionForm action={demoSignIn}>
         <input type="hidden" name="account" value="customer" />
         <input type="hidden" name="next" value="/checkout?step=details" />

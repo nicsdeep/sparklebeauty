@@ -23,7 +23,7 @@ Vercel Cron (once a day)
 
 ## Why it must never write fake business data
 
-A keep-alive that inserts dummy orders, customers or products corrupts the data the business runs on. It skews reports, stock, revenue and loyalty, and it creates records someone could mistake for real ones. All the platform needs is a request, so this check only reads the database clock and **never writes to the database**. Don't "improve" it with inserts.
+A keep-alive that inserts dummy orders, customers or products corrupts the data the business runs on. It skews reports, stock and revenue, and it creates records someone could mistake for real ones. All the platform needs is a request, so this check only reads the database clock and **never writes to the database**. Don't "improve" it with inserts.
 
 ## Schedule
 

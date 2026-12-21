@@ -47,8 +47,6 @@ export default async function SettingsPage() {
               <li key={t.code} className="flex justify-between px-5 py-3 text-[15px]"><span className="font-semibold">{t.name}</span>
                 <span className="text-ink-muted">{t.is_wholesale ? `Automatic at ${t.min_order_quantity}+ units of a product, and always for wholesale customers` : "Standard shelf price"}</span></li>
             ))}
-            <li className="flex justify-between px-5 py-3 text-[15px]"><span className="font-semibold">Loyalty</span>
-              <span className="text-ink-muted">1 point per KES 100 on completed retail orders · 100 welcome points</span></li>
           </ul>
         </Card>
         <Card>

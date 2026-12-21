@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
-import { Bell, Gift, Heart, MapPin, Package } from "lucide-react";
+import { Bell, Heart, MapPin, Package } from "lucide-react";
 import { Card, CardHeader, EmptyState, Field, StatusBadge, inputClass } from "@/components/ui";
 import { ProductImage } from "@/components/shop/product-image";
 import { requireUser } from "@/lib/auth";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "My account" };
 export default async function AccountPage() {
   const profile = await requireUser("/account");
   const supabase = await createClient();
-  const [orders, notifications, wishlist, addresses, loyalty] = await Promise.all([
+  const [orders, notifications, wishlist, addresses] = await Promise.all([
     supabase.from("orders").select("id, order_number, status, channel, total_amount, created_at, order_items(quantity)")
       .eq("customer_id", profile.id).eq("is_test", false).order("created_at", { ascending: false }),
     supabase.from("notifications").select("id, title, body, link, read_at, created_at").eq("user_id", profile.id)
@@ -25,8 +25,6 @@ export default async function AccountPage() {
     supabase.from("wishlist_items").select("product:products(id, name, slug, image_urls, category:categories(slug), brand:brands(name)), wishlist:wishlists!inner(user_id)")
       .eq("wishlist.user_id", profile.id),
     supabase.from("customer_addresses").select("*").eq("user_id", profile.id).order("is_default", { ascending: false }),
-    supabase.from("loyalty_transactions").select("id, points, reason, created_at").eq("customer_id", profile.id)
-      .order("created_at", { ascending: false }).limit(6),
   ]);
   type SavedProduct = { id: string; name: string; slug: string; image_urls: string[] | null; category: { slug: string } | null; brand: { name: string } | null };
   const saved = (wishlist.data ?? []).map((w) => w.product as unknown as SavedProduct | null).filter((p): p is SavedProduct => !!p);
@@ -43,12 +41,7 @@ export default async function AccountPage() {
         <ActionForm action={signOut}><SubmitButton variant="ghost" className="border border-line">Sign Out</SubmitButton></ActionForm>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="flex items-center gap-4 p-5">
-          <span className="rounded-full bg-brand-50 p-3 text-brand-600"><Gift className="size-6" /></span>
-          <div><p className="text-sm text-ink-muted">Loyalty points</p><p className="text-2xl font-bold">{profile.loyalty_points.toLocaleString()}</p>
-            <p className="text-sm text-ink-muted">1 point per KES 100 spent</p></div>
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-2">
         <Card className="flex items-center gap-4 p-5">
           <span className="rounded-full bg-brand-50 p-3 text-brand-600"><Package className="size-6" /></span>
           <div><p className="text-sm text-ink-muted">Orders</p><p className="text-2xl font-bold">{orders.data?.length ?? 0}</p><p className="text-sm text-ink-muted">{kes(spent)} spent</p></div>
@@ -93,17 +86,6 @@ export default async function AccountPage() {
                 </li>
               ))}
               {!notifications.data?.length && <li className="px-5 py-4 text-ink-muted">No notifications yet.</li>}
-            </ul>
-          </Card>
-          <Card>
-            <CardHeader title="Loyalty history" subtitle="1 point for every KES 100 spent" />
-            <ul className="divide-y divide-line">
-              {(loyalty.data ?? []).map((t) => (
-                <li key={t.id} className="flex justify-between px-5 py-3 text-[15px]">
-                  <span>{t.reason}<span className="block text-xs text-ink-muted">{formatDate(t.created_at)}</span></span>
-                  <span className="font-semibold text-mint-fg">+{t.points}</span>
-                </li>
-              ))}
             </ul>
           </Card>
         </div>

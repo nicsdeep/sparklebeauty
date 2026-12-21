@@ -96,7 +96,7 @@ Use this hierarchy.
 
 Tab examples:
 
-- Customer: Overview · Orders · Loyalty · Suspensions · Notes
+- Customer: Overview · Orders · Suspensions · Notes
 - Product: Overview · Variants · Inventory · Sales
 - Order: Summary · Items · Payment · Delivery · History
 
@@ -154,7 +154,7 @@ These must all update without a full refresh:
 
 - inventory, cart and pricing;
 - payment status and order status;
-- customer history and loyalty;
+- customer history;
 - suspended stock;
 - reports;
 - delivery tracking.
@@ -242,7 +242,7 @@ Preserve unsaved values where it's safe to.
 No screen or component becomes its own independent source of business data. Every module uses the shared backend and database for:
 
 - products, inventory and suspended stock;
-- customers and loyalty;
+- customers;
 - pricing, wholesale pricing and promotions;
 - orders, payments and invoices;
 - delivery;

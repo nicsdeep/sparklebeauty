@@ -35,7 +35,7 @@ export type PosItem = {
   /** eTIMS tax type and VAT % (prices include VAT; the VAT inside them goes on the receipt and invoice). */
   taxType: TaxType; taxRate: number;
 };
-export type PosCustomer = { id: string; name: string; phone: string; email: string; points: number; business: string | null };
+export type PosCustomer = { id: string; name: string; phone: string; email: string; business: string | null };
 export type PosCategory = { slug: string; name: string };
 
 type Line = { variantId: string; qty: number };
@@ -256,7 +256,6 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
       subtotal: ls.reduce((s, l) => s + l.lineTotal, 0), discount: vat.discount, delivery: 0, tax: server?.tax ?? vat.tax,
       vatLabel: vatHeading(priced.map((l) => l.item.taxRate)), vatIncluded: true, total: grand, payments,
       cashReceived: pay.cash > 0 ? pay.cash : undefined, change: server?.change ?? pay.change, invoiceNumber: server?.invoiceNumber ?? null,
-      pointsEarned: customer && !customer.business && !offline ? Math.floor(grand / 100) : undefined,
       token: server?.receiptToken ?? null,
     };
   }
@@ -534,7 +533,7 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><UserRound className="size-5" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{customer ? customer.business ?? customer.name : "Walk-in Customer"}</span>
-                  <span className="block truncate text-sm text-ink-muted">{customer ? `${customer.business ? `${customer.name} · Wholesale prices` : `${customer.phone} · ${customer.points} pts · retail, wholesale at ${threshold}+`}` : `Retail price · wholesale at ${threshold}+ units of a product`}</span>
+                  <span className="block truncate text-sm text-ink-muted">{customer ? `${customer.business ? `${customer.name} · Wholesale prices` : `${customer.phone} · retail, wholesale at ${threshold}+`}` : `Retail price · wholesale at ${threshold}+ units of a product`}</span>
                 </span>
                 {customer?.business && <Badge tone="teal">Wholesale</Badge>}
                 <ChevronDown className="size-5 text-ink-muted" />

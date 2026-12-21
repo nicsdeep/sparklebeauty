@@ -30,7 +30,6 @@ export type ReceiptData = {
   cashReceived?: number;
   change?: number;
   invoiceNumber: string | null;
-  pointsEarned?: number;
   offline?: boolean;
   /** Token of the private receipt link (/r/<token>) customers get on WhatsApp; null for offline sales. */
   token: string | null;

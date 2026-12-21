@@ -25,8 +25,8 @@ export default async function TermsPage() {
       <Section title="Delivery, returns and refunds">
         <p>See our <Link href="/shipping-policy">Shipping Policy</Link> and <Link href="/returns">Return &amp; Refund Policy</Link>.</p>
       </Section>
-      <Section title="Accounts and loyalty points">
-        <p>Keep your login details private. You are responsible for orders placed from your account. <ToConfirm>Loyalty points have no cash value and may expire or change under the loyalty programme rules.</ToConfirm></p>
+      <Section title="Accounts">
+        <p>Keep your login details private. You are responsible for orders placed from your account.</p>
       </Section>
       <Section title="Liability">
         <p><ToConfirm>Our liability for any order is limited to the amount you paid for it, except where Kenyan law does not allow this limit.</ToConfirm> Nothing in these terms affects your rights under the Consumer Protection Act, 2012.</p>

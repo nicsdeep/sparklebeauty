@@ -13,7 +13,7 @@ export default async function PrivacyPage() {
         <ul>
           <li>Your name, phone number and email address when you create an account or place an order</li>
           <li>Delivery addresses</li>
-          <li>Your orders, payments and loyalty points</li>
+          <li>Your orders and payments</li>
           <li>The M-Pesa number you pay from. We don&apos;t store card numbers on this website.</li>
           <li>Reviews you write</li>
         </ul>
@@ -22,7 +22,7 @@ export default async function PrivacyPage() {
         <ul>
           <li>To process, deliver and support your orders</li>
           <li>To contact you about your orders, including by WhatsApp, SMS or phone</li>
-          <li>To run your account and loyalty points</li>
+          <li>To run your account</li>
           <li>To issue tax invoices and keep the records the law requires</li>
         </ul>
         <p><ToConfirm>We only send you offers if you agree to receive them, and you can opt out at any time.</ToConfirm></p>

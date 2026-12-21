@@ -8,7 +8,6 @@ export type Profile = {
   full_name: string | null;
   phone: string | null;
   email: string | null;
-  loyalty_points: number;
   marketing_consent: boolean;
   notify_email: boolean;
   notify_sms: boolean;
