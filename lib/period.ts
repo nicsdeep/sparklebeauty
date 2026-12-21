@@ -74,6 +74,16 @@ function preset(key: PresetKey, today: string): Period {
 }
 
 /**
+ * The period from the URL, for a list that shows all dates until one is chosen (Orders): null when
+ * the URL has no valid period.
+ */
+export function readOptionalPeriod(params: { period?: string; from?: string; to?: string }): Period | null {
+  const { from, to, period } = params;
+  const custom = isDay(from) && isDay(to) && from <= to && to <= todayNairobi() && dayCount(from, to) <= MAX_PERIOD_DAYS;
+  return custom || PERIOD_PRESETS.some((p) => p.key === period) ? readPeriod(params) : null;
+}
+
+/**
  * The period from the URL: `?period=<preset>` or `?from=YYYY-MM-DD&to=YYYY-MM-DD`. Anything invalid
  * (bad dates, From after To, a future To, longer than a year) falls back to the default.
  */
