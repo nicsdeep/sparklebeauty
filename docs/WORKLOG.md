@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Products page revamp: one Add Product action
+
+- **Why:** Nicholas: products are the main entity and photos are part of a product, so a separate Add Photos button beside Add Product was a duplicate workflow. Also a cleaner, less tall Products page on phones and desktops (his mockup and spec).
+- **Actions:** one primary action, **Add Product**. A product's photos are added in Add Product and changed in Edit Product (`PhotoManager` in `product-form.tsx`: several photos, choose the main one; unchanged). Bulk photos for many existing products moved under **More → Bulk add photos** (same page, `/admin/products/photos`, now titled "Bulk add photos"); Export CSV moved under More too. The row ⋯ menu gains "Edit product & photos".
+- **Layout (`app/admin/products/page.tsx`, `toolbar.tsx`):** compact summary cards (2 across on phones, 4 on desktops), tabs All / Featured / Hidden / Low Stock / Out of Stock with counts (chips on phones; they keep the search, category, brand and sort), search + Filters (a bottom sheet on phones, a panel on wider screens; Sort is in the sheet on phones) + Sort. Phones and tablets get compact rows (photo, name, brand · category, price, stock, Featured/Hidden) that open Edit Product; desktops get a table with Product (photo, name, brand, options), Category, Stock, Retail, Wholesale, Status (Featured/Hidden) and Actions. No query, route, filter or permission changed; the "Variants / Options" column is now a line under the product name.
+- **Tested:** tsc, lint, source tests; local production build at 1600/1366/390/320 (no sideways scroll, no page errors), More menu, Filters sheet and panel, tabs; new smoke test "admin products: one Add Product action…" runs on live after deploy.
+
 ## 2026-12-21 — Claude — Admin hydration error: the real cause and fix
 
 - **Why:** the POS hydration error (React #418) was still there after the previous fix. It wasn't only the POS: on live, about 2–3 in 8 fresh loads of any admin page hit it (dashboard, Products, Settings, POS), and no storefront page did.

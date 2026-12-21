@@ -203,6 +203,30 @@ test("admin orders: compact rows and a filter sheet on a phone, a preview drawer
   await expect(preview).toBeHidden();
 });
 
+test("admin products: one Add Product action, photos and export under More, rows on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/products");
+  // Photos belong to a product: no separate Add Photos button beside Add Product.
+  await expect(page.locator("main").getByRole("link", { name: "Add Product" })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: /Add Photos/i })).toHaveCount(0);
+  await page.getByRole("button", { name: "More product actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Bulk add photos" })).toHaveAttribute("href", "/admin/products/photos");
+  await expect(page.getByRole("menuitem", { name: "Export CSV" })).toHaveAttribute("href", /\/admin\/products\/export/);
+  await page.keyboard.press("Escape");
+  // A phone gets compact rows that open Edit Product, not the wide table.
+  await expect(page.locator("main table")).toBeHidden();
+  await expect(page.locator('main a[href$="/edit"]').filter({ visible: true }).first()).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filter products" });
+  await expect(sheet.getByText("Brand / Supplier")).toBeVisible();
+  await sheet.getByRole("button", { name: "Close filters" }).click();
+  await expect(sheet).toBeHidden();
+});
+
 test("POS: cards add to the current sale, payment is a step, and phones keep the bottom menu", async ({ page }) => {
   // No hydration or other page errors (the till once inlined a 2 MB catalogue, which broke hydration).
   const errors: string[] = [];

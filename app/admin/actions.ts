@@ -408,7 +408,7 @@ export async function createProduct(input: ProductInput): Promise<ActionResult<{
 const PHOTO_PREFIX = "/storage/v1/object/public/product-images/";
 
 /**
- * Adds uploaded photos to a product (Admin → Products → Add Photos). Only files in our bucket are
+ * Adds uploaded photos to a product (Admin → Products → More → Bulk add photos). Only files in our bucket are
  * accepted; existing photos stay first, duplicates are skipped, and a product keeps at most 10.
  */
 const PAGE_PHOTO_PROBLEM = {
