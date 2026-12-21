@@ -4,7 +4,7 @@ import { Card } from "@/components/ui";
 import { BulkPhotos } from "./bulk-photos";
 import { loadPhotoTargets } from "./data";
 
-export const metadata = { title: "Add Product Photos" };
+export const metadata = { title: "Bulk add photos" };
 
 /**
  * Bulk product photos: staff photograph products and name each file by the code on its shelf
@@ -19,8 +19,8 @@ export default async function ProductPhotosPage() {
     <div className="space-y-6">
       <div>
         <BackLink fallback="/admin/products" label="Products" />
-        <h1 className="mt-3 text-2xl font-bold">Add Product Photos</h1>
-        <p className="mt-1 text-ink-muted">{withPhotos} of {products.size} products have a photo. Products without one show their category&apos;s picture in the shop.</p>
+        <h1 className="mt-3 text-2xl font-bold">Bulk add photos</h1>
+        <p className="mt-1 text-ink-muted">{withPhotos} of {products.size} products have a photo. Products without one show their category&apos;s picture in the shop. For one product, add or change its photos in Add Product or Edit Product.</p>
       </div>
 
       <Card className="p-5">
