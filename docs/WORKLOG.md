@@ -1,5 +1,19 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — POS revamp (cashier workspace on desktop and phones)
+
+- **Why:** Nicholas asked for the POS to feel like a dedicated, compact cashier workspace on phones and laptops. UX/UI only.
+- **What:**
+  - **Desktop** (`app/admin/pos/terminal.tsx`, `product-finder.tsx`): the till now keeps the normal admin sidebar (it used to start as icons). Products on the left: title, Online/Live status and clock, New Sale / Recent Sales / Suspended Sales, search with a separate barcode button (F2), filters, section tabs, compact cards and paging. The Current Sale panel is always on the right: customer, items with photo, quantity and remove, subtotal, discount, total, then Discount, Customer and Suspend, and Clear plus **Proceed to Payment**, which shows the payment methods and Pay in the same panel (Cart goes back). It fits a 1366 × 768 screen with no page scroll.
+  - **Filters:** all five in one row where the product area is wide enough; otherwise Category, Brand and **More Filters** (colour, size/length, stock), a bottom sheet on phones and a panel on wider screens.
+  - **Cards:** photo, name, variant, price, a stock pill (In stock / Low stock / Out of stock / All in cart) and +; the whole card adds it. Out-of-stock cards are greyed out and can't be added. 2, 3, 4 or 6 across by the product area's width (container queries); 12 a page with paging. Filter results are paged instead of stopping at 60.
+  - **Phones:** the bottom menu now shows on the POS too, with the cart bar just above it ("Cart is empty · Open Cart", or items, total and Checkout); the cart opens as a full-height sheet with the same panel.
+  - **Fixes found on the way:**
+    - Quick Picks, Fast-Moving and Recent took the top 12 sellers *before* leaving out products no longer on sale, so with the old demo best sellers hidden Quick Picks was empty on live. They now count only products on sale (`app/admin/pos/page.tsx`).
+    - The till's clock rendered on the server and in the browser with different times, which caused a React hydration error on the live page. It now shows only in the browser.
+  - **Unchanged:** routes, database, pricing and the wholesale rule (10+ of the same product), suspend (24 h hold, countdown, resume, release, expiry), payment and split payment, offline queue, live stock, barcode/SKU Enter, keyboard shortcuts F2–F7, receipts.
+- **Tested:** tsc, lint, source tests. A local production build against the live database as the demo admin, at 1600, 1366 × 768, 390 and 320 px: adding by card and by search + Enter, quantity, F4 discount, Proceed to Payment and back, Clear, More Filters, paging (3,593 in-stock variants), the phone cart sheet and payment step, no sideways scroll and no page errors. No sale was completed or suspended (that would change live stock). New smoke test "POS: cards add to the current sale, payment is a step, and phones keep the bottom menu", which only builds and clears a cart.
+
 ## 2026-12-21 — Claude — Admin Orders revamp (phone list, desktop preview drawer)
 
 - **Why:** Nicholas asked for a cleaner Orders page on phones and desktops, UX/UI only, with nothing regressed.

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote, BadgePercent, CheckCircle2, ChevronDown, CircleAlert, Clock, CreditCard, History, Mail, Minus, PackagePlus, PauseCircle, Plus,
   Landmark, Printer, RefreshCw, ScanBarcode, Search, ShoppingCart, Smartphone, Trash2, UserPlus, UserRound, WifiOff, X,
+  ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { Badge, Button, buttonClass, cx, inputClass } from "@/components/ui";
 import { ProductImage } from "@/components/shop/product-image";
@@ -93,6 +94,9 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   const [panel, setPanel] = useState<null | "suspend" | "manual" | "sync">(null);
   // Below the lg breakpoint the sale panel is a drawer opened from the bar at the bottom.
   const [cartOpen, setCartOpen] = useState(false);
+  // The sale panel shows the cart, then (Proceed to Payment) how it's paid.
+  const [step, setStep] = useState<"cart" | "pay">("cart");
+  const [showDiscount, setShowDiscount] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
   useEffect(() => { if (!added) return; const t = setTimeout(() => setAdded(null), 1800); return () => clearTimeout(t); }, [added]);
   // Suspended sales (database) and the one loaded into the cart, if any.
@@ -113,6 +117,10 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   const [queue, setQueue] = useState<QueuedSale[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  // The clock is shown only once the page runs in the browser (the server's time and locale differ).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  const clock = mounted ? now : null;
   const online = navOnline && serverOk;
 
   useEffect(() => {
@@ -232,7 +240,7 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   }
 
   function resetSale() {
-    setLines([]); setDiscountPct(""); setMpesaSent(false); setError(null); setCustomer(null); setResumed(null);
+    setLines([]); setDiscountPct(""); setMpesaSent(false); setError(null); setCustomer(null); setResumed(null); setStep("cart"); setShowDiscount(false);
     setTenders([newTender(online ? "mpesa" : "cash")]); setConfirmed(null);
   }
   function newSale() {
@@ -388,7 +396,7 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
     setDiscountPct(s.discountPct ? String(s.discountPct) : "");
     const c = customers.find((x) => x.id === s.customerId) ?? null;
     setCustomer(c); setTenders([newTender("mpesa", c?.phone ?? s.customerPhone ?? "")]);
-    setResumed(s); setMpesaSent(false); setConfirmed(null); setError(null); setPanel(null);
+    setResumed(s); setMpesaSent(false); setConfirmed(null); setError(null); setPanel(null); setStep("cart");
   }
 
   // The sale being built survives going to another page (Recent Sales, a sale, Suspended Sales)
@@ -434,7 +442,7 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   const actions = {
     F2: () => searchRef.current?.focus(),
     F3: () => setPanel("manual"),
-    F4: () => discountRef.current?.focus(),
+    F4: () => { setShowDiscount(true); setTimeout(() => discountRef.current?.focus(), 0); },
     F5: () => window.open("/admin/customers/new", "_blank"),
     F6: () => lines.length && setPanel("suspend"),
     F7: () => router.push("/admin/pos/suspended"),
@@ -444,6 +452,9 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // An emptied cart goes back to the cart step.
+  useEffect(() => { if (!lines.length) setStep("cart"); }, [lines.length]);
 
   const allCash = tenders.every((t) => t.method === "cash");
   // M-Pesa parts without a code the customer already has go through the (simulated) phone prompt.
@@ -459,210 +470,229 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   const conflicts = queue.filter((s) => s.status === "conflict").length;
   const waiting = queue.filter((s) => s.status === "pending").length;
 
-  return (
-    // Desktop: a full-screen workspace (screen height below the admin header, no page scroll).
-    <div className="lg:flex lg:h-[calc(100dvh-6.5rem-1px)] lg:flex-col">
-      {/* Desktop: products on the left; the sale fills the screen height on the right, with its
-          totals and payment always in view and only the cart scrolling. Phones: stacked, with the
-          sale in a bottom sheet. */}
-      <div className="grid grid-cols-1 gap-5 pb-20 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-4 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
-        {/* Products */}
-        <section className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto lg:pr-1">
-        {/* Till header: connection and time */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="flex items-center gap-3 text-2xl font-bold"><span className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white"><ShoppingCart className="size-5" /></span>Point of Sale</h1>
-          <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-semibold">
-            {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
-            {online ? "Online" : "Offline"}
-            <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-              {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
-            </span>
-          </button>
-          <span className="ml-auto flex items-center gap-2 text-sm text-ink-muted"><Clock className="size-4" />
-            {now.toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })} · {now.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}
-          </span>
+  // Customer picker (the row at the top of the sale and the Add Customer button both open it).
+  const customerPicker = (
+    <div className="relative">
+      <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} className="flex w-full items-center gap-2.5 rounded-xl border border-line px-2.5 py-2 text-left hover:border-brand-200" aria-expanded={customerOpen}>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><UserRound className="size-[18px]" strokeWidth={1.75} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{customer ? customer.business ?? customer.name : "Walk-in Customer"}</span>
+          <span className="block truncate text-xs text-ink-muted">{customer ? `${customer.business ? `${customer.name} · Wholesale prices` : `${customer.phone} · retail, wholesale at ${threshold}+`}` : `Retail price · wholesale at ${threshold}+ units of a product`}</span>
+        </span>
+        {customer?.business && <Badge tone="teal">Wholesale</Badge>}
+        <ChevronDown className="size-4 shrink-0 text-ink-muted" />
+      </button>
+      {customerOpen && (
+        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-line bg-white shadow-lg">
+          <div className="relative border-b border-line p-2"><Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+            <input autoFocus value={customerQuery} onChange={(e) => { setCustomerQuery(e.target.value); setCustomerActive(e.target.value.trim() ? 1 : 0); }}
+              onKeyDown={(e) => {
+                const last = matchingCustomers.length;
+                if (e.key === "ArrowDown") { e.preventDefault(); setCustomerActive((i) => Math.min(i + 1, last)); }
+                else if (e.key === "ArrowUp") { e.preventDefault(); setCustomerActive((i) => Math.max(i - 1, 0)); }
+                else if (e.key === "Enter") { e.preventDefault(); pickCustomer(customerActive === 0 ? null : matchingCustomers[customerActive - 1] ?? null); }
+                else if (e.key === "Escape") { e.preventDefault(); setCustomerOpen(false); }
+              }}
+              role="combobox" aria-expanded aria-controls="pos-customer-list" aria-activedescendant={`pos-customer-${customerActive}`}
+              className={cx(inputClass, "h-10 pl-9")} placeholder="Search name, phone or business" aria-label="Find customer" autoComplete="off" /></div>
+          <ul id="pos-customer-list" role="listbox" aria-label="Customers" className="max-h-72 overflow-y-auto">
+            <li id="pos-customer-0" role="option" aria-selected={customerActive === 0} ref={(el) => { if (el && customerActive === 0) el.scrollIntoView({ block: "nearest" }); }}>
+              <button tabIndex={-1} onClick={() => pickCustomer(null)} onMouseEnter={() => setCustomerActive(0)} className={cx("w-full px-3 py-2.5 text-left font-semibold", customerActive === 0 && "bg-surface")}>Walk-in Customer</button></li>
+            {matchingCustomers.map((c, i) => (
+              <li key={c.id} id={`pos-customer-${i + 1}`} role="option" aria-selected={customerActive === i + 1}
+                ref={(el) => { if (el && customerActive === i + 1) el.scrollIntoView({ block: "nearest" }); }}>
+                <button tabIndex={-1} onClick={() => pickCustomer(c)} onMouseEnter={() => setCustomerActive(i + 1)}
+                  className={cx("flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left", customerActive === i + 1 && "bg-surface")}>
+                <span><span className="font-semibold">{c.business ?? c.name}</span><span className="block text-sm text-ink-muted">{c.phone}</span></span>
+                {c.business && <Badge tone="teal">Wholesale</Badge>}
+              </button></li>
+            ))}
+          </ul>
+          <a href="/admin/customers/new" target="_blank" className="flex items-center gap-2 border-t border-line px-3 py-2.5 text-sm font-semibold text-brand-700 hover:bg-surface"><UserPlus className="size-4" /> New customer (opens a new tab, F5)</a>
         </div>
-        {!online && (
-          <p className="flex items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg" role="status">
-            <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this till and sent when the connection returns. Stock shown is the last known count, not live.
-          </p>
-        )}
+      )}
+    </div>
+  );
 
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={newSale}><Plus className="size-4" /> New Sale</Button>
-            <Link href="/admin/pos/sales" className={cx(buttonClass({ variant: "ghost" }), "border border-line bg-white")}><History className="size-4" /> Recent Sales</Link>
-            <Link href="/admin/pos/suspended" className={cx(buttonClass({ variant: "ghost" }), "border bg-white", suspensions.length ? "border-brand-200 text-brand-700" : "border-line")}>
-              <PauseCircle className="size-4" /> Suspended Sales ({suspensions.length})
+  return (
+    // Desktop: a cashier workspace filling the screen below the admin header (no page scroll):
+    // products on the left, the current sale always beside them. Phones: products, with the sale in
+    // a full-height sheet opened from the cart bar above the bottom menu.
+    <div className="lg:flex lg:h-[calc(100dvh-6.5rem-1px)] lg:flex-col">
+      <div className="grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+        {/* Products */}
+        <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
+          <div className="flex items-start justify-between gap-x-4 gap-y-1 max-sm:flex-col">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold tracking-tight">POS <span className="font-semibold text-ink-muted max-[359px]:hidden">(Point of Sale)</span></h1>
+              <p className="text-sm text-ink-muted">Create in-store sales, add products, apply discounts and take payment.</p>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1 max-sm:order-first max-sm:items-start">
+              <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold" aria-label="Till connection">
+                {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
+                {online ? "Online" : "Offline"}
+                <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
+                  {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
+                </span>
+              </button>
+              {clock && (
+                <span className="hidden items-center gap-1.5 whitespace-nowrap text-xs text-ink-muted sm:flex"><Clock className="size-3.5" />
+                  {clock.toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })} · {clock.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}
+                </span>
+              )}
+            </div>
+          </div>
+          {!online && (
+            <p className="flex items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg" role="status">
+              <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this till and sent when the connection returns. Stock shown is the last known count, not live.
+            </p>
+          )}
+
+          <div className="flex gap-1.5 sm:gap-2 [&>*]:whitespace-nowrap max-sm:[&>*]:gap-1.5 max-sm:[&>*]:px-2.5 max-[359px]:[&>a>svg]:hidden">
+            <Button size="sm" onClick={newSale} className="shrink-0" aria-label="New Sale"><Plus className="size-4" /><span>New<span className="max-[359px]:hidden"> Sale</span></span></Button>
+            <Link href="/admin/pos/sales" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border border-line bg-white")}><History className="size-4 shrink-0" /><span>Recent<span className="max-sm:hidden"> Sales</span></span></Link>
+            <Link href="/admin/pos/suspended" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border bg-white", suspensions.length ? "border-brand-200 text-brand-700" : "border-line")}>
+              <PauseCircle className="size-4 shrink-0" /><span>Suspended<span className="max-sm:hidden"> Sales</span> ({suspensions.length})</span>
             </Link>
           </div>
 
           <ProductFinder items={items} categories={categories} sheet={sheet} activity={activity} online={online} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
 
-          <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+          <div className="flex flex-wrap gap-1.5 border-t border-line pt-3">
             {([["F2", "Scan Barcode", ScanBarcode], ["F3", "Manual Product", PackagePlus], ["F4", "Apply Discount", BadgePercent],
                ["F5", "Add Customer", UserPlus], ["F6", "Suspend Sale", PauseCircle], ["F7", "Suspended Sales", History]] as const).map(([key, label, Icon]) => (
               <button key={key} onClick={actions[key]} disabled={key === "F6" && !lines.length}
-                className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-ink/30 disabled:opacity-40">
-                <Icon className="size-4" strokeWidth={1.7} />{label}<kbd className="rounded bg-surface px-1 text-[10px] text-ink-muted">{key}</kbd>
+                className={cx("items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1 text-xs font-medium text-ink transition hover:border-ink/30 disabled:opacity-40", key === "F3" ? "flex" : "hidden lg:flex")}>
+                <Icon className="size-4" strokeWidth={1.7} />{label}<kbd className="hidden rounded bg-surface px-1 text-[10px] text-ink-muted lg:inline">{key}</kbd>
               </button>
             ))}
             {([["Reprint Last Receipt", Printer], ["Resend Last Receipt", Mail]] as const).map(([label, Icon]) => (
               <button key={label} onClick={() => lastReceipt && setReceipt(lastReceipt)} disabled={!lastReceipt}
-                className="hidden items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-ink/30 disabled:opacity-40 lg:flex">
+                className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1 text-xs font-medium text-ink transition hover:border-ink/30 disabled:opacity-40">
                 <Icon className="size-4" strokeWidth={1.7} />{label}
               </button>
             ))}
           </div>
         </section>
 
-        {/* Sale */}
+        {/* Current sale */}
         {cartOpen && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setCartOpen(false)} aria-hidden />}
-        <section aria-label="Current sale" className={cx("h-fit space-y-4 border border-line bg-white p-4",
-          "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[92vh] max-lg:overflow-y-auto max-lg:rounded-t-3xl max-lg:shadow-2xl",
-          "lg:flex lg:h-full lg:flex-col lg:gap-3 lg:space-y-0 lg:[@media(max-height:720px)]:gap-2 lg:overflow-y-auto lg:rounded-2xl", !cartOpen && "max-lg:hidden")}>
-          <div className="flex items-center justify-between lg:hidden">
-            <p className="text-lg font-bold">Current sale</p>
-            <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface"><X className="size-5" /></button>
+        <section aria-label="Current sale" className={cx("flex flex-col gap-3 border border-line bg-white p-3.5",
+          "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[max(1.5rem,env(safe-area-inset-top))] max-lg:z-50 max-lg:rounded-t-3xl max-lg:pb-[max(0.875rem,env(safe-area-inset-bottom))] max-lg:shadow-2xl",
+          "lg:h-full lg:min-h-0 lg:rounded-2xl lg:shadow-[0_1px_3px_rgba(15,23,56,0.06)]", !cartOpen && "max-lg:hidden")}>
+          <div className="flex shrink-0 items-center justify-between gap-2">
+            <p className="flex items-center gap-2 font-bold"><ShoppingCart className="size-5 text-brand-600" strokeWidth={1.75} /> Current Sale <span className="font-semibold text-ink-muted">({units} item{units === 1 ? "" : "s"})</span></p>
+            <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface lg:hidden"><X className="size-5" /></button>
           </div>
-          <div className="lg:shrink-0">
-            {/* Short laptop screens: the picker itself names the customer; F5 adds a new one. */}
-            <div className="mb-2 flex items-center justify-between lg:mb-1.5 lg:[@media(max-height:720px)]:hidden"><p className="font-semibold">Customer</p>
-              <a href="/admin/customers/new" target="_blank" className="text-sm font-semibold text-brand-700">New Customer ›</a></div>
-            <div className="relative">
-              <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} className="flex w-full items-center gap-3 rounded-xl border border-line p-2.5 text-left hover:border-brand-200 lg:py-2" aria-expanded={customerOpen}>
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><UserRound className="size-5" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{customer ? customer.business ?? customer.name : "Walk-in Customer"}</span>
-                  <span className="block truncate text-sm text-ink-muted">{customer ? `${customer.business ? `${customer.name} · Wholesale prices` : `${customer.phone} · retail, wholesale at ${threshold}+`}` : `Retail price · wholesale at ${threshold}+ units of a product`}</span>
-                </span>
-                {customer?.business && <Badge tone="teal">Wholesale</Badge>}
-                <ChevronDown className="size-5 text-ink-muted" />
-              </button>
-              {customerOpen && (
-                <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-line bg-white shadow-lg">
-                  <div className="relative border-b border-line p-2"><Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
-                    <input autoFocus value={customerQuery} onChange={(e) => { setCustomerQuery(e.target.value); setCustomerActive(e.target.value.trim() ? 1 : 0); }}
-                      onKeyDown={(e) => {
-                        const last = matchingCustomers.length;
-                        if (e.key === "ArrowDown") { e.preventDefault(); setCustomerActive((i) => Math.min(i + 1, last)); }
-                        else if (e.key === "ArrowUp") { e.preventDefault(); setCustomerActive((i) => Math.max(i - 1, 0)); }
-                        else if (e.key === "Enter") { e.preventDefault(); pickCustomer(customerActive === 0 ? null : matchingCustomers[customerActive - 1] ?? null); }
-                        else if (e.key === "Escape") { e.preventDefault(); setCustomerOpen(false); }
-                      }}
-                      role="combobox" aria-expanded aria-controls="pos-customer-list" aria-activedescendant={`pos-customer-${customerActive}`}
-                      className={cx(inputClass, "h-10 pl-9")} placeholder="Search name, phone or business" aria-label="Find customer" autoComplete="off" /></div>
-                  <ul id="pos-customer-list" role="listbox" aria-label="Customers" className="max-h-72 overflow-y-auto">
-                    <li id="pos-customer-0" role="option" aria-selected={customerActive === 0} ref={(el) => { if (el && customerActive === 0) el.scrollIntoView({ block: "nearest" }); }}>
-                      <button tabIndex={-1} onClick={() => pickCustomer(null)} onMouseEnter={() => setCustomerActive(0)} className={cx("w-full px-3 py-2.5 text-left font-semibold", customerActive === 0 && "bg-surface")}>Walk-in Customer</button></li>
-                    {matchingCustomers.map((c, i) => (
-                      <li key={c.id} id={`pos-customer-${i + 1}`} role="option" aria-selected={customerActive === i + 1}
-                        ref={(el) => { if (el && customerActive === i + 1) el.scrollIntoView({ block: "nearest" }); }}>
-                        <button tabIndex={-1} onClick={() => pickCustomer(c)} onMouseEnter={() => setCustomerActive(i + 1)}
-                          className={cx("flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left", customerActive === i + 1 && "bg-surface")}>
-                        <span><span className="font-semibold">{c.business ?? c.name}</span><span className="block text-sm text-ink-muted">{c.phone}</span></span>
-                        {c.business && <Badge tone="teal">Wholesale</Badge>}
-                      </button></li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-4 lg:flex lg:min-h-[7.5rem] lg:flex-1 lg:flex-col lg:space-y-3">
+          <div className="shrink-0">{customerPicker}</div>
           {resumed && (
-            <p className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm lg:shrink-0">
+            <p className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
               <PauseCircle className="size-4 shrink-0 text-ink-muted" />
               <span className="min-w-0 flex-1">Resumed <strong>{resumed.reference}</strong>: its stock stays held until you take payment.</span>
             </p>
           )}
-          <div className="rounded-xl bg-surface/70 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
-            <div className="flex items-center justify-between px-3 pt-3"><p className="font-semibold">Cart ({units} item{units === 1 ? "" : "s"})</p></div>
-            <ul className="max-h-96 divide-y divide-line overflow-y-auto px-3 lg:max-h-none lg:min-h-0 lg:flex-1">
-              {priced.map((l) => {
-                const label = ruleLabel(l.price.rule, l.price.minQty);
-                return (
-                  <li key={l.variantId} className="flex gap-3 py-3">
-                    <span className="size-14 shrink-0"><ProductImage category={l.item.category} name={l.item.name} image={l.item.image} size="sm" className="rounded-lg" /></span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold leading-snug">{l.item.name}</p>
-                        <button onClick={() => setQty(l.variantId, 0)} aria-label={`Remove ${l.item.name}`} className="text-rose-fg"><Trash2 className="size-4" /></button>
-                      </div>
-                      {l.item.variantName && <p className="text-xs text-ink-muted">{l.item.variantName}</p>}
-                      {label && <p className="mt-1 inline-flex rounded-full bg-teal-bg px-2 py-0.5 text-[11px] font-semibold text-teal-fg">{label}</p>}
-                      <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <span className="text-sm">{kes(l.price.unit)}{l.price.unit < l.price.retail && <span className="ml-1 text-xs text-ink-muted line-through">{kes(l.price.retail)}</span>}</span>
-                        <span className="flex items-center rounded-full border border-line bg-white">
-                          <button className="p-1.5" onClick={() => setQty(l.variantId, l.qty - 1)} aria-label="Less"><Minus className="size-4" /></button>
-                          <input value={l.qty} onChange={(e) => setQty(l.variantId, Number(e.target.value.replace(/\D/g, "")) || 0)} className="w-9 bg-transparent text-center text-sm font-semibold" inputMode="numeric" aria-label={`Quantity of ${l.item.name}`} />
-                          <button className="p-1.5" onClick={() => setQty(l.variantId, l.qty + 1)} aria-label="More"><Plus className="size-4" /></button>
-                        </span>
-                        <span className="w-24 text-right text-sm font-bold">{kes(l.price.unit * l.qty)}</span>
-                      </div>
+
+          <ul className="-mx-1 min-h-[5rem] flex-1 divide-y divide-line overflow-y-auto px-1" aria-label="Cart">
+            {priced.map((l) => {
+              const label = ruleLabel(l.price.rule, l.price.minQty);
+              return (
+                <li key={l.variantId} className="flex gap-2.5 py-2.5 first:pt-0">
+                  <span className="size-12 shrink-0"><ProductImage category={l.item.category} name={l.item.name} image={l.item.image} size="sm" className="rounded-lg" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 text-sm font-semibold leading-snug">{l.item.name}{l.item.variantName && <span className="block text-xs font-normal text-ink-muted">{l.item.variantName}</span>}</p>
+                      <span className="shrink-0 text-sm font-bold tabular-nums">{kes(l.price.unit * l.qty)}</span>
                     </div>
-                  </li>
-                );
-              })}
-              {!lines.length && <li className="py-8 text-center text-sm text-ink-muted">Tap a product or scan a barcode to start a sale.</li>}
-            </ul>
-          </div>
-          </div>
+                    {label && <p className="mt-1 inline-flex rounded-full bg-teal-bg px-2 py-0.5 text-[11px] font-semibold text-teal-fg">{label}</p>}
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <span className="flex items-center rounded-full border border-line bg-white">
+                        <button className="grid size-7 place-items-center rounded-full hover:bg-surface" onClick={() => setQty(l.variantId, l.qty - 1)} aria-label="Less"><Minus className="size-3.5" /></button>
+                        <input value={l.qty} onChange={(e) => setQty(l.variantId, Number(e.target.value.replace(/\D/g, "")) || 0)} className="w-8 bg-transparent text-center text-sm font-semibold tabular-nums" inputMode="numeric" aria-label={`Quantity of ${l.item.name}`} />
+                        <button className="grid size-7 place-items-center rounded-full text-brand-600 hover:bg-brand-50" onClick={() => setQty(l.variantId, l.qty + 1)} aria-label="More"><Plus className="size-3.5" /></button>
+                      </span>
+                      <span className="flex items-center gap-2 text-xs text-ink-muted tabular-nums">
+                        {kes(l.price.unit)} each{l.price.unit < l.price.retail && <span className="line-through">{kes(l.price.retail)}</span>}
+                        <button onClick={() => setQty(l.variantId, 0)} aria-label={`Remove ${l.item.name}`} className="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-rose-bg hover:text-rose-fg"><Trash2 className="size-4" /></button>
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+            {!lines.length && (
+              <li className="flex h-full flex-col items-center justify-center gap-2 py-8 text-center text-sm text-ink-muted">
+                <ShoppingCart className="size-8 text-ink-muted/50" strokeWidth={1.5} />Tap a product or scan a barcode to start a sale.
+              </li>
+            )}
+          </ul>
 
-          <div className="space-y-4 lg:shrink-0 lg:space-y-3 lg:border-t lg:border-line lg:pt-3">
+          <div className="shrink-0 space-y-2.5 border-t border-line pt-3">
+            {step === "cart" && (showDiscount || pct > 0) && (
+              <label className="flex items-center gap-2 rounded-xl bg-surface px-3 py-1.5">
+                <BadgePercent className="size-4 text-ink-muted" /><span className="flex-1 text-sm">Discount (%)</span>
+                <input ref={discountRef} value={discountPct} onChange={(e) => setDiscountPct(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} inputMode="decimal"
+                  className="h-8 w-16 rounded-lg border border-line bg-white px-2 text-right text-sm" placeholder="0" aria-label="Discount percent" />
+              </label>
+            )}
+            <dl className="space-y-1 text-sm">
+              <div className="flex justify-between"><dt className="text-ink-muted">Subtotal</dt><dd className="tabular-nums">{kes(subtotal)}</dd></div>
+              {discount > 0 && <div className="flex justify-between"><dt className="text-ink-muted">Discount ({pct}%)</dt><dd className="text-rose-fg tabular-nums">−{kes(discount)}</dd></div>}
+              <div className="flex items-end justify-between pt-0.5"><dt className="text-lg font-bold">Total{store.vat_registered && vat.tax > 0 && <span className="block text-xs font-normal text-ink-muted">Includes VAT {kes(vat.tax)}</span>}</dt>
+                <dd className={cx("text-2xl font-extrabold text-brand-600 tabular-nums transition-opacity", allConfirmed ? "" : "opacity-60")}>{kes(total)}</dd></div>
+            </dl>
+            {(nudges.wholesale || nudges.wholesaleUnlocked.length > 0) && (
+              <div className="space-y-1 text-xs" aria-live="polite">
+                {nudges.wholesaleUnlocked.length > 0 && (
+                  <p className="flex items-center gap-1.5 rounded-lg bg-mint-bg px-2.5 py-1.5 font-semibold text-mint-fg"><CheckCircle2 className="size-4" /> Wholesale pricing applied: {nudges.wholesaleUnlocked.join(", ")}</p>
+                )}
+                {nudges.wholesale && (
+                  <p className="flex items-center gap-1.5 rounded-lg bg-brand-50 px-2.5 py-1.5 text-brand-700"><BadgePercent className="size-4 shrink-0" />
+                    <span>Add {nudges.wholesale.more} more {nudges.wholesale.name} for wholesale ({kes(nudges.wholesale.unitPrice)} each{nudges.wholesale.saving > 0 ? `, saves ${kes(nudges.wholesale.saving)}` : ""}).</span></p>
+                )}
+              </div>
+            )}
 
-          <label className="flex items-center gap-3 rounded-xl border border-line px-3 py-2 lg:border-0 lg:p-0">
-            <BadgePercent className="size-5 text-ink-muted" /><span className="flex-1 text-sm">Discount (%)</span>
-            <input ref={discountRef} value={discountPct} onChange={(e) => setDiscountPct(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} inputMode="decimal"
-              className="h-9 w-20 rounded-lg border border-line bg-white px-2 text-right lg:h-8" placeholder="0" aria-label="Discount percent" />
-            <span className="w-20 text-right text-sm">{kes(discount)}</span>
-          </label>
-
-          <dl className="space-y-1.5 text-[15px]">
-            {discount > 0 && <div className="flex justify-between"><dt>Subtotal ({units} item{units === 1 ? "" : "s"})</dt><dd>{kes(subtotal)}</dd></div>}
-            <div className="flex items-end justify-between pt-1"><dt className="text-xl font-bold">Total{store.vat_registered && vat.tax > 0 && <span className="block text-sm font-normal text-ink-muted">Includes VAT {kes(vat.tax)}</span>}</dt>
-              <dd className={cx("text-3xl font-extrabold text-brand-600 transition-opacity", allConfirmed ? "" : "opacity-60")}>{kes(total)}</dd></div>
-          </dl>
-          {(nudges.wholesale || nudges.wholesaleUnlocked.length > 0) && (
-            <div className="space-y-1 text-xs" aria-live="polite">
-              {nudges.wholesaleUnlocked.length > 0 && (
-                <p className="flex items-center gap-1.5 rounded-lg bg-mint-bg px-2.5 py-1.5 font-semibold text-mint-fg"><CheckCircle2 className="size-4" /> Wholesale pricing applied: {nudges.wholesaleUnlocked.join(", ")}</p>
-              )}
-              {nudges.wholesale && (
-                <p className="flex items-center gap-1.5 rounded-lg bg-amber-bg px-2.5 py-1.5 text-amber-fg"><BadgePercent className="size-4 shrink-0" />
-                  <span>Add {nudges.wholesale.more} more {nudges.wholesale.name} for wholesale ({kes(nudges.wholesale.unitPrice)} each{nudges.wholesale.saving > 0 ? `, saves ${kes(nudges.wholesale.saving)}` : ""}).</span></p>
-              )}
-            </div>
-          )}
-
-          <PaymentPanel tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0}
-            onUpdate={updateTender} onAdd={addTender} onRemove={removeTender} />
-          {mpesaSent && needsPrompt && (
-            <p className="rounded-xl bg-mint-bg p-3 text-sm text-mint-fg">M-Pesa request sent to <strong>{promptTenders.map((t) => maskPhone(t.phone)).join(", ")}</strong> for <strong>{kes(promptAmount)}</strong>. Ask the customer to enter their PIN.</p>
-          )}
-          {priced.length > 0 && paymentProblem && <p className="text-sm text-amber-fg lg:text-xs">{paymentProblem}</p>}
-          {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
-          <div className="grid grid-cols-[auto_auto_1fr] gap-2 lg:[@media(max-height:720px)]:[&>button]:h-11">
-            <Button variant="ghost" size="lg" className="border border-line px-3.5" disabled={!lines.length || pending} onClick={resetSale} aria-label="Clear sale" title="Clear sale"><Trash2 className="size-5" /></Button>
-            <Button variant="ghost" size="lg" className="border border-line px-4 lg:px-3 2xl:px-4" disabled={!lines.length || pending || !online} onClick={() => setPanel("suspend")}
-              aria-label="Suspend sale" title={online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"}><PauseCircle className="size-4" /> <span className="lg:hidden 2xl:inline">Suspend</span></Button>
-            <Button size="lg" className="text-base lg:whitespace-nowrap" disabled={!canCharge} onClick={charge}>
-              {pending ? "Completing…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
-                : !online ? `Pay ${kes(total)} cash (offline)`
-                : needsPrompt && mpesaSent ? "Simulate M-Pesa & Complete" : needsPrompt ? `Send M-Pesa – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
-            </Button>
-          </div>
-          {!allConfirmed && priced.length > 0 && <p className="-mt-2 text-center text-xs text-ink-muted">Confirming prices and stock…</p>}
-          <div className="grid grid-cols-2 gap-2 lg:hidden">
-            <Button variant="ghost" className="border border-line" disabled={!lastReceipt} onClick={() => lastReceipt && setReceipt(lastReceipt)}><Printer className="size-4" /> Reprint Last Receipt</Button>
-            <Button variant="ghost" className="border border-line" disabled={!lastReceipt} onClick={() => lastReceipt && setReceipt(lastReceipt)}><Mail className="size-4" /> Resend Last Receipt</Button>
-          </div>
+            {step === "cart" ? (
+              <>
+                <div className="grid grid-cols-3 gap-2">
+                  {([["Discount", BadgePercent, () => actions.F4(), false, "Apply discount (F4)"],
+                     ["Customer", UserPlus, () => { setCustomerOpen(true); setCustomerActive(0); }, false, "Add customer"],
+                     ["Suspend", PauseCircle, () => setPanel("suspend"), !lines.length || pending || !online, online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"]] as const).map(([label, Icon, run, off, title]) => (
+                    <button key={label} type="button" onClick={run} disabled={off} title={title}
+                      className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-40">
+                      <Icon className="size-4 shrink-0" strokeWidth={1.75} /><span className="truncate">{label === "Suspend" ? "Suspend" : label === "Discount" ? "Discount" : customer ? "Change" : "Customer"}</span>
+                    </button>
+                  ))}
+                </div>
+                {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
+                <div className="grid grid-cols-[auto_1fr] gap-2">
+                  <Button variant="ghost" className="h-12 border border-line px-3.5" disabled={!lines.length || pending} onClick={resetSale} aria-label="Clear sale" title="Clear sale"><Trash2 className="size-5" /></Button>
+                  <Button className="h-12 text-base" disabled={!priced.length} onClick={() => setStep("pay")}>Proceed to Payment <ChevronRight className="size-5" /></Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <PaymentPanel tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0}
+                  onUpdate={updateTender} onAdd={addTender} onRemove={removeTender} onBack={() => { setStep("cart"); setMpesaSent(false); }} />
+                {mpesaSent && needsPrompt && (
+                  <p className="rounded-xl bg-mint-bg p-3 text-sm text-mint-fg">M-Pesa request sent to <strong>{promptTenders.map((t) => maskPhone(t.phone)).join(", ")}</strong> for <strong>{kes(promptAmount)}</strong>. Ask the customer to enter their PIN.</p>
+                )}
+                {priced.length > 0 && paymentProblem && <p className="text-xs text-amber-fg">{paymentProblem}</p>}
+                {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
+                <Button className="h-12 w-full text-base" disabled={!canCharge} onClick={charge}>
+                  {pending ? "Completing…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
+                    : !online ? `Pay ${kes(total)} cash (offline)`
+                    : needsPrompt && mpesaSent ? "Simulate M-Pesa & Complete" : needsPrompt ? `Send M-Pesa – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
+                </Button>
+              </>
+            )}
+            {!allConfirmed && priced.length > 0 && <p className="text-center text-xs text-ink-muted">Confirming prices and stock…</p>}
           </div>
         </section>
       </div>
 
       {panel && (
-        <div className="fixed inset-0 z-40 flex items-start justify-center bg-ink/40 p-4 pt-20" role="dialog" aria-modal="true" onClick={() => setPanel(null)}>
+        <div className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/40 p-4 pt-20" role="dialog" aria-modal="true" onClick={() => setPanel(null)}>
           <div className="w-full max-w-lg rounded-3xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-bold">{{ suspend: "Suspend Sale", manual: "Manual Product", sync: "Till Connection" }[panel]}</h2>
@@ -708,14 +738,15 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
         </div>
       )}
 
+      {/* Phones: the cart bar sits just above the admin bottom menu. */}
       {!cartOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white p-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.2)] lg:hidden">
-          {(added || error) && <p className={cx("mb-2 rounded-xl px-3 py-1.5 text-sm font-medium", error ? "bg-rose-bg text-rose-fg" : "bg-mint-bg text-mint-fg")} role="status">{error ?? added}</p>}
-          <button onClick={() => setCartOpen(true)} className="flex w-full items-center gap-3 rounded-2xl bg-brand-600 px-4 py-3 text-left text-white">
-            <ShoppingCart className="size-6 shrink-0" />
-            <span className="flex-1"><span className="block font-bold">{units ? `${units} item${units === 1 ? "" : "s"} · ${kes(total)}` : "Cart is empty"}</span>
-              <span className="block text-sm text-white/85">{units ? "Review cart, choose payment and complete the sale" : "Tap Add on a product to start a sale"}</span></span>
-            <span className="rounded-full bg-white px-4 py-2 font-bold text-brand-700">{units ? "Pay" : "Open"}</span>
+        <div className="fixed inset-x-0 bottom-[calc(3.875rem+env(safe-area-inset-bottom))] z-30 px-3 pb-2 lg:hidden">
+          {(added || error) && <p className={cx("mb-2 rounded-xl px-3 py-1.5 text-sm font-medium shadow-sm", error ? "bg-rose-bg text-rose-fg" : "bg-mint-bg text-mint-fg")} role="status">{error ?? added}</p>}
+          <button onClick={() => setCartOpen(true)} className="flex w-full items-center gap-3 rounded-2xl bg-brand-600 px-4 py-2.5 text-left text-white shadow-[0_8px_24px_-8px_rgba(190,24,93,0.55)]">
+            <ShoppingCart className="size-6 shrink-0" strokeWidth={1.75} />
+            <span className="min-w-0 flex-1"><span className="block font-bold">{units ? `${units} item${units === 1 ? "" : "s"} · ${kes(total)}` : "Cart is empty"}</span>
+              <span className="block text-[13px] leading-snug text-white/85">{units ? (discount > 0 ? `Subtotal ${kes(subtotal)} · discount ${kes(discount)}` : "Review and take payment") : "Add products to start a sale"}</span></span>
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-sm font-bold text-brand-700">{units ? "Checkout" : <span>Open<span className="max-[359px]:hidden"> Cart</span></span>}<ChevronRight className="size-4" /></span>
           </button>
         </div>
       )}
@@ -725,15 +756,18 @@ export function PosTerminal({ items, categories, customers, walkInSheet, thresho
   );
 }
 
-function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, onRemove }: {
+function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, onRemove, onBack }: {
   tenders: Tender[]; pay: ReturnType<typeof settle>; online: boolean; total: number; hasItems: boolean;
   onUpdate: (id: string, patch: Partial<Tender>) => void; onAdd: (m: PosPaymentMethod) => void; onRemove: (id: string) => void;
+  /** Back to the cart (discount, customer, suspend). */
+  onBack: () => void;
 }) {
   const split = tenders.length > 1;
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between lg:mb-1.5">
-        <p className="font-semibold">Payment</p>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <button type="button" onClick={onBack} className="-ml-1 flex items-center gap-0.5 rounded-lg px-1 py-0.5 text-sm font-semibold text-ink-muted hover:text-ink"><ChevronLeft className="size-4" /> Cart</button>
+        <p className="mr-auto font-semibold">Payment</p>
         {!split && online && hasItems && <button onClick={() => onAdd(tenders[0].method === "cash" ? "mpesa" : "cash")} className="text-sm font-semibold text-brand-700">Split payment</button>}
       </div>
       <ul className="space-y-3">

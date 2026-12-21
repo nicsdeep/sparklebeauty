@@ -67,10 +67,9 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  // The POS till uses the whole screen: the menu starts as icons there (the menu button opens it).
+  // The POS till fills the screen below the header, without the page's width limit.
   const till = pathname === "/admin/pos";
-  const [tillMenu, setTillMenu] = useState(false);
-  const mini = till ? !tillMenu : collapsed;
+  const mini = collapsed;
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
   const bellRef = useDismiss(bell, () => setBell(false));
@@ -94,7 +93,6 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
 
   function toggleMenu() {
     if (window.matchMedia("(min-width: 1024px)").matches) {
-      if (till) { setTillMenu((o) => !o); return; }
       setCollapsed((c) => {
         try { localStorage.setItem("sparkle-admin-collapsed", c ? "0" : "1"); } catch { /* storage unavailable */ }
         return !c;
@@ -102,9 +100,9 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
     } else setDrawer(true);
   }
 
-  // Pages with their own bar at the bottom of a phone screen (the POS till's cart, the product
-  // form's Save bar) keep it; there the menu button opens the drawer as before.
-  const bottomBar = !till && !/^\/admin\/products\/(new|[^/]+\/edit)$/.test(pathname);
+  // The product form has its own Save bar at the bottom of a phone screen, so no bottom menu there
+  // (the menu button opens the drawer). The POS till's cart bar sits just above the bottom menu.
+  const bottomBar = !/^\/admin\/products\/(new|[^/]+\/edit)$/.test(pathname);
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "S";
   const badge = (href: string) => (href === "/admin/orders" && newOrders > 0 ? { n: newOrders, tone: "brand" } : href === "/admin/inventory" && lowStock > 0 ? { n: lowStock, tone: "amber" } : null);
@@ -222,7 +220,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         <LiveRefresh staff />
         <Suspense><NavTrail /></Suspense>
         <main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
-          bottomBar && "pb-24 lg:pb-6")}>{children}</main>
+          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}>{children}</main>
       </div>
 
       {bottomBar && (
