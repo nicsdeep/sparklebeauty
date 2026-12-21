@@ -1,5 +1,22 @@
 # Sparkle work log
 
+## 2026-12-21 — Claude — Admin sidebar polish (presentation only)
+
+- **Why:** Nicholas asked for a cleaner, more compact admin sidebar without regressing anything. On a 1440×900 laptop, Invoices, Suggestions and Settings were below the fold. The active row was a heavy pink block with a shadow, and the phone drawer didn't show Settings.
+- **What (`components/admin/shell.tsx`, `app/globals.css`):**
+  - Same `SECTIONS` (Dashboard; Sell; Catalogue; Customers; Money; Settings), routes, badge logic, permissions, collapse and POS behaviour, and the same logo file.
+  - Rows are now 36 px on desktop and 40 px in the phone drawer, with 18 px Lucide outline icons in muted ink and 14 px labels. Section labels are 11 px, spaced uppercase.
+  - Active row: a light brand-pink tint with brand text, a brand icon and a 3 px pink bar on the left (`aria-current` unchanged). The icon rail keeps the bar and its badge dots.
+  - Badges are fixed-height pills, right-aligned, with tabular numbers.
+  - Support card is more compact (icon in a white circle).
+  - Desktop sidebar is 240 px wide (was 256 px). The logo uses size `sm`, the same file at 48 px instead of 84 px, so the whole menu fits a 900 px-tall screen. At 1366×768 the list scrolls about 40 px, and the support card stays pinned.
+  - Phone drawer: 272 px wide (max 85% of the screen); slides in (`drawer-in`) over a 30% dim (`fade-in`), both off with reduced motion. It closes with X, a tap outside or Escape, reopens at the scroll position it had, and leaves the page and its scroll untouched. The support card now sits at the end of the drawer's scroll.
+- **Tested:**
+  - tsc, lint and source tests.
+  - A local render of the shell (a throwaway page, not committed) at 1440×900, 1366×768, collapsed, and 390×844. Checked: active highlight, both badges, X, outside tap and Escape closing the drawer, the page scroll kept (600 → 600), the drawer scroll restored, and no page errors.
+  - The live-site smoke test "demo admin can sign in…" checks the menu after deploy.
+- **No changes to:** database, backend, roles, routes, permissions or navigation behaviour.
+
 ## 2026-12-21 — Claude — The M-Pesa pop-up checks every second
 
 - **Why.** Since #158 a verified Safaricom callback settles the order in the same request (SPK-1180: callback, transaction, payment
