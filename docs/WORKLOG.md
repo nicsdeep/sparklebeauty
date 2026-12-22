@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Reports revamp: filters, report types and CSV / PDF / DOCX / print exports
+
+- **Why:** Nicholas asked for Reports to work as a proper reporting area on phones and desktops, with exports of exactly what is on screen.
+- **One source:** `lib/report.ts` (`loadReport()`, `reportDoc()`, `reportCsv()`) and `lib/report-types.ts`. The page, the print layout, the PDF (`lib/report-pdf.tsx`), the DOCX (`lib/report-docx.ts`) and the CSV route (`app/admin/reports/export/route.ts`) all use it with the same URL parameters.
+- **Page:** date picker (the shared `PeriodPicker`, default last 30 days) and one Export menu in the header; filters for sales channel, payment method and payment status (a row on desktops, a bottom sheet on phones); tabs Overview, Sales, Products, Customers, Payments, Channels; five KPI cards with the change on the period before; a dashboard grid on desktops; compact rows on phones.
+- **Data fix:** `loadSalesBetween()` did not leave out test orders. 14 non-cancelled test orders (KES 41, the real-money M-Pesa tests) were counted in Reports, the dashboard and suggestions. They are now excluded everywhere.
+- **Removed duplication:** the dashboard's chart-bucket code moved to `trendBuckets()` (`lib/sales-data.ts`), shared with Reports. The old `?days=` parameter is gone; the dashboard's links pass its own dates.
+- **Not built:** a location filter (one shop) and a separate Report Type dropdown (the tabs are the report type; a second control would repeat them). Filters apply as they are chosen, like every other admin filter, so there is no Apply button.
+- **New dependency:** `docx` 9.19.0 (see `docs/PROJECT_STATE.md`).
+- **New shared rule:** `AGENTS.md` section 10 rule 11 (sales figures and reports come from one place).
+- **Tested:** local build against the live database. All six tabs at 1440, 390 and 320 px: no sideways scroll, no page errors. CSV, PDF and DOCX downloaded and opened (the DOCX through LibreOffice); print rendered to PDF. Last 90 days checked against SQL: 49 orders, KES 2,658,470.20, 314 units, 18 customers, the same on the page, CSV and PDF. KPI figures in the millions fit from 390 to 1920 px (at 320 px the average-order figure is still shortened). Not tested: printing on a real printer. New smoke tests: "admin reports: tabs, filters and one Export menu…" and "the report CSV is for staff only".
+
 ## 2026-12-22 — Claude — Preview drawers on the admin lists
 
 - **Why:** Nicholas approved detail drawers after the admin-wide design pass, which had left them out because they change navigation.

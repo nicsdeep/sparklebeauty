@@ -236,6 +236,41 @@ test("admin lists open a preview drawer beside the list on a desktop", async ({ 
   }
 });
 
+test("admin reports: tabs, filters and one Export menu; the CSV is the report on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/reports?period=90d");
+  for (const label of ["Revenue", "Orders", "Units sold", "Average order", "Unique customers"]) await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Report type" }).getByRole("link")).toHaveText(["Overview", "Sales", "Products", "Customers", "Payments", "Channels"]);
+  await page.getByRole("button", { name: /Export/ }).click();
+  await expect(page.getByRole("menuitem")).toHaveText([/Download CSV/, /Download PDF/, /Download DOCX/, /Print/]);
+  // The CSV is plain rows under one header line, with the page's dates and filters.
+  const csv = await page.request.get("/admin/reports/export?period=90d&channel=online");
+  expect(csv.headers()["content-disposition"]).toMatch(/sparkle-sales-overview-\d{4}-\d\d-\d\d-to-\d{4}-\d\d-\d\d\.csv/);
+  const lines = (await csv.text()).replace(/^\uFEFF/, "").split("\r\n");
+  expect(lines[0]).toBe("Date,Order No.,Customer,Channel,Payment,Payment status,Units,Revenue (KES)");
+  for (const line of lines.slice(1)) expect(line).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d,SPK-\d+,.*,Online,/);
+  // A filter chosen on the page is in the address, and the tabs keep it.
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Sales channel").selectOption("online");
+  await expect(page).toHaveURL(/channel=online/);
+  await page.getByRole("navigation", { name: "Report type" }).getByRole("link", { name: "Products" }).click();
+  await expect(page).toHaveURL(/tab=products/);
+  await expect(page).toHaveURL(/channel=online/);
+  await expect(page.getByRole("heading", { name: "Products sold" })).toBeVisible();
+  // On a phone the filters are a sheet and nothing scrolls sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: /Filters/ }).click();
+  await expect(page.getByRole("dialog", { name: "Filter report" }).getByLabel("Payment method")).toBeVisible();
+  await noSidewaysScroll(page);
+});
+
+test("the report CSV is for staff only", async ({ request }) => {
+  expect((await request.get("/admin/reports/export", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
+});
+
 test("admin products: one Add Product action, photos and export under More, rows on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");

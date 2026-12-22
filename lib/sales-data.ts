@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Channel, OrderStatus, PaymentMethod } from "@/lib/format";
+import { dayLabel, type Period } from "@/lib/period";
 
 export type SaleLine = {
   variant_id: string | null;
@@ -41,12 +42,12 @@ export type StockRow = {
   reorder_level: number;
 };
 
-/** Orders (not cancelled) from the last `days` days, with their lines, for dashboards, reports and insights. */
+/** Orders (not cancelled, not test orders) from the last `days` days, with their lines, for dashboards, reports and insights. */
 export function loadSales(days: number): Promise<Sale[]> {
   return loadSalesBetween(new Date(Date.now() - days * 86400000).toISOString());
 }
 
-/** Orders (not cancelled) created from `since` (included) up to `until` (excluded; open-ended if null). */
+/** Orders (not cancelled, not test orders) created from `since` (included) up to `until` (excluded; open-ended if null). */
 export async function loadSalesBetween(since: string, until: string | null = null): Promise<Sale[]> {
   const supabase = await createClient();
   // Paged: a long period can hold more than the 1,000 rows one request returns.
@@ -57,7 +58,8 @@ export async function loadSalesBetween(since: string, until: string | null = nul
         tier:pricing_tiers(code), payments(method),
         order_items(variant_id, product_id, product_name, quantity, line_total, product:products(category:categories(slug, parent:parent_id(slug))))`)
       .gte("created_at", since)
-      .neq("status", "cancelled");
+      .neq("status", "cancelled")
+      .eq("is_test", false); // test orders and real-money payment tests are never sales
     if (until) query = query.lt("created_at", until);
     return query.order("created_at", { ascending: false }).order("id").range(from, to);
   });
@@ -125,3 +127,24 @@ export const GROUP_LABEL: Record<string, string> = {
 
 /** Day key (YYYY-MM-DD) in Nairobi time. */
 export const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+
+/**
+ * How a period's sales are charted (dashboard and Reports): by hour for one day, by day up to two
+ * months, by week beyond. `bucketOf` gives the bucket key of a sale's time.
+ */
+export function trendBuckets(period: Pick<Period, "days">) {
+  const oneDay = period.days.length === 1;
+  const weekly = period.days.length > 62;
+  const hourOf = (iso: string) => Number(new Date(iso).toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Nairobi" })) % 24;
+  const buckets = oneDay
+    ? [...Array(24)].map((_, h) => ({ key: String(h), label: `${String(h).padStart(2, "0")}:00` }))
+    : period.days.filter((_, i) => !weekly || i % 7 === 0).map((d) => ({ key: d, label: dayLabel(d, false) }));
+  const bucketOf = (iso: string) => {
+    if (oneDay) return String(hourOf(iso));
+    const d = dayKey(iso);
+    if (!weekly) return d;
+    const i = period.days.indexOf(d);
+    return i < 0 ? d : period.days[i - (i % 7)];
+  };
+  return { oneDay, weekly, buckets, bucketOf };
+}

@@ -147,23 +147,31 @@ export function KpiCard({ label, value, Icon, tone, note, trend, href }: {
 }
 
 /** A compact summary card: the figure, what it is, and a short note. Use inside StatGrid. */
-export function Stat({ label, value, note, tone, icon: Icon, iconTone = "bg-brand-50 text-brand-600", href }: {
+export function Stat({ label, value, note, change, tone, icon: Icon, iconTone = "bg-brand-50 text-brand-600", href }: {
   label: string; value: string; note?: string; tone?: "amber" | "rose"; icon?: LucideIcon; iconTone?: string; href?: string;
+  /** Percent change on the comparison period (e.g. 12.5 for 12.5% up), shown before the note. */
+  change?: number | null;
 }) {
   const body = (
     <div className={cx("flex h-full items-center gap-3 rounded-2xl border border-line bg-white p-3 sm:p-4", href && "transition hover:border-brand-200")}>
-      {Icon && <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", iconTone)}><Icon className="size-5" /></span>}
+      {Icon && <span data-stat-icon className={cx("grid size-10 shrink-0 place-items-center rounded-xl", iconTone)}><Icon className="size-5" /></span>}
       <div className="min-w-0">
-        <p className={cx("truncate text-xl font-bold leading-tight tabular-nums sm:text-2xl", tone === "amber" && "text-amber-fg", tone === "rose" && "text-rose-fg")}>{value}</p>
+        <p data-stat-value className={cx("truncate text-xl font-bold leading-tight tabular-nums sm:text-2xl", tone === "amber" && "text-amber-fg", tone === "rose" && "text-rose-fg")}>{value}</p>
         <p className="text-sm leading-tight">{label}</p>
-        {note && <p className="line-clamp-2 text-xs text-ink-muted">{note}</p>}
+        {(note || change != null) && (
+          <p className="line-clamp-2 text-xs text-ink-muted">
+            {change != null && <span className={cx("mr-1 inline-flex items-center gap-0.5 font-semibold", change >= 0 ? "text-mint-fg" : "text-rose-fg")}>
+              {change >= 0 ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />}{change >= 0 ? "+" : "-"}{Math.abs(change)}%</span>}
+            {note}
+          </p>
+        )}
       </div>
     </div>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;
 }
 
-/** Summary cards: 2 across on phones, `cols` across on desktops. */
-export function StatGrid({ cols = 4, children }: { cols?: 3 | 4; children: ReactNode }) {
-  return <div className={cx("grid grid-cols-2 gap-2.5 sm:gap-3", cols === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4")}>{children}</div>;
+/** Summary cards: 2 across on phones, `cols` across on desktops. Five cards are laid out so a figure in the millions fits: the first spans the row on phones, they sit 3 + 2 on tablets and laptops, and 5 across (without icons) on wide screens. */
+export function StatGrid({ cols = 4, children }: { cols?: 3 | 4 | 5; children: ReactNode }) {
+  return <div className={cx("grid grid-cols-2 gap-2.5 sm:gap-3", cols === 3 ? "lg:grid-cols-3" : cols === 5 ? "max-md:[&>*:first-child]:col-span-2 md:grid-cols-6 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 2xl:grid-cols-5 2xl:[&>*]:col-span-1! max-xl:[&_[data-stat-icon]]:hidden 2xl:[&_[data-stat-icon]]:hidden max-xl:[&_[data-stat-value]]:text-xl 2xl:[&_[data-stat-value]]:text-xl print:[&_[data-stat-value]]:text-lg" : "lg:grid-cols-4")}>{children}</div>;
 }
