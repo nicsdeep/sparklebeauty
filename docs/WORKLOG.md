@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Products CSV export shows real stock for hidden products
+
+- **Why:** Nicholas asked for it. The export's Available column read the shop's stock (`get_variant_stock()`), which reports 0 for hidden products, so it disagreed with the Products page and Inventory.
+- **Change:** `app/admin/products/export/route.ts` reads Available from Inventory's `loadStock()` (on hand minus reserved, summed per option, hidden products included). `loadProductList()` no longer reads the shop's stock, because nothing else used it.
+- **Tested:** a local build against the live database. The hidden-products export (132 options, 126 with stock, 3,307 units) and the full export (3,734 options, 39,341 units) match SQL totals exactly, and a signed-out request gets 403. Also tsc, lint and source tests.
+
 ## 2026-12-22 — Claude — Products' Low Stock count matches the Inventory badge
 
 - **Why:** Nicholas asked for the Products page's Low Stock count to match the Inventory badge. Products showed 0 low and 82 out, and the badge showed 21 (Inventory: 5 low, 16 out). Products counted whole products, called a product low only when every option was low, and counted the 74 hidden products as having no stock.

@@ -1,4 +1,4 @@
-import { getStock, listProducts, type Product } from "@/lib/catalog";
+import { listProducts, type Product } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
 
 // The admin product list and its CSV export read the same filtered, sorted rows. The database
@@ -24,10 +24,9 @@ export async function loadProductList(sp: ProductListParams, offset = 0, limit =
   const products = result.ids.length ? await listProducts({ ids: result.ids, includeHidden: true }) : [];
   const byId = new Map(products.map((p) => [p.id, p]));
   const shown = result.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p);
-  const stock = await getStock(shown.flatMap((p) => p.variants.map((v) => v.id)));
   // Each row's stock and state as Inventory reads it (hidden products included), from the database.
   const rows = shown.map((p) => ({ p, s: { available: result.stock[p.id]?.available ?? 0 }, state: result.stock[p.id]?.state ?? "out" }));
-  return { rows, total: result.total, totals: result.totals, stock, brands: [...result.brands].sort((a, b) => a.localeCompare(b)) };
+  return { rows, total: result.total, totals: result.totals, brands: [...result.brands].sort((a, b) => a.localeCompare(b)) };
 }
 
 /** "KES 18,500" or "KES 18,500 – 26,850". */
