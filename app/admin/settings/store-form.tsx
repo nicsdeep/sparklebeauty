@@ -41,7 +41,8 @@ export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettin
   }
 
   return (
-    <form onSubmit={keepValues(submit)} className="min-w-0 space-y-3"
+    <>
+    <form id="store-settings" onSubmit={keepValues(submit)} className="min-w-0 space-y-3 max-xl:order-1"
       onChange={(e) => { setDirty(true); setMsg(null); setLinksSet(LINKS.filter((l) => (e.currentTarget.elements.namedItem(l.name) as HTMLInputElement).value.trim()).length); }}
       // A field that fails the browser's own check may be in a closed section: open it so the message can be seen.
       onInvalidCapture={(e) => { const el = e.target as HTMLElement; el.closest("details")?.setAttribute("open", ""); if (el.closest("[data-shop-fields]")) setEditing(true); }}>
@@ -117,9 +118,12 @@ export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettin
           </div>
         </CollapsibleCard>
       </fieldset>
+    </form>
+    {/* Outside the form's block so that, on phones, Work Users can sit between the sections and Save. */}
+    <div className="max-xl:order-3">
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Button size="lg" disabled={pending}><Check className="size-5" aria-hidden /> {pending ? "Saving…" : "Save Settings"}</Button>
+          <Button form="store-settings" size="lg" disabled={pending}><Check className="size-5" aria-hidden /> {pending ? "Saving…" : "Save Settings"}</Button>
           {msg ? <p className={msg.ok ? "text-mint-fg" : "text-rose-fg"} role="status">{msg.text}</p>
             : dirty ? <p className="text-sm text-ink-muted" role="status">You have unsaved changes.</p>
             : <p className="text-sm text-ink-muted">Saves shop details, delivery, tax and links together.</p>}
@@ -127,7 +131,8 @@ export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettin
       ) : (
         <p className="text-ink-muted">Only an admin can change these settings.</p>
       )}
-    </form>
+    </div>
+    </>
   );
 }
 

@@ -337,6 +337,9 @@ test("admin settings: a summary first, closed sections, shortcuts that open them
   await expect(page.locator("main details[open]")).toHaveCount(0);
   await expect(page.locator("main input:visible")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save Settings" })).toHaveCount(1);
+  // On a phone Work Users comes before Save Settings.
+  const top = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!.y;
+  expect(await top(page.locator("#users"))).toBeLessThan(await top(page.getByRole("button", { name: "Save Settings" })));
   const shortcuts = page.getByRole("navigation", { name: "Settings sections" }).getByRole("link");
   await expect(shortcuts).toHaveCount(6);
   await shortcuts.filter({ hasText: "Tax & KRA" }).click();
