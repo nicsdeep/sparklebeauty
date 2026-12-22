@@ -269,6 +269,9 @@ test("admin reports: tabs, filters and one Export menu; the CSV is the report on
   await expect(page.getByRole("navigation", { name: "Report type" }).getByRole("link")).toHaveText(["Overview", "Sales", "Products", "Customers", "Payments", "Channels"]);
   await page.getByRole("button", { name: /Export/ }).click();
   await expect(page.getByRole("menuitem")).toHaveText([/Download CSV/, /Download PDF/, /Download DOCX/, /Print/]);
+  // The PDF is made in the browser from the report on screen, and named after its dates.
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Download PDF" }).click()]);
+  expect(pdf.suggestedFilename()).toMatch(/^sparkle-sales-overview-\d{4}-\d\d-\d\d-to-\d{4}-\d\d-\d\d\.pdf$/);
   // The CSV is plain rows under one header line, with the page's dates and filters.
   const csv = await page.request.get("/admin/reports/export?period=90d&channel=online");
   expect(csv.headers()["content-disposition"]).toMatch(/sparkle-sales-overview-\d{4}-\d\d-\d\d-to-\d{4}-\d\d-\d\d\.csv/);

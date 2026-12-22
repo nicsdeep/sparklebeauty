@@ -1,4 +1,5 @@
 import { CHANNEL_META, PAYMENT_LABEL, PAYMENT_STATUS_META, formatDateTimeFull, kes, type Channel, type PaymentMethod } from "@/lib/format";
+import { getProfile } from "@/lib/auth";
 import { addDays, rangeLabel, readPeriod, type Period } from "@/lib/period";
 import { GROUP_LABEL, loadSalesBetween, trendBuckets, type Sale } from "@/lib/sales-data";
 import { REPORT_CHANNELS, REPORT_METHODS, REPORT_PAY_STATUS, REPORT_TABS, type Cell, type Column, type ReportDoc, type ReportKpi, type ReportParams, type ReportSection, type ReportTab } from "@/lib/report-types";
@@ -8,7 +9,7 @@ import { REPORT_CHANNELS, REPORT_METHODS, REPORT_PAY_STATUS, REPORT_TABS, type C
 // the same orders. Cancelled orders and test orders (real-money payment tests included) are left
 // out by `loadSalesBetween()`.
 
-export type ReportModel = { tab: ReportTab; period: Period; channel: string; method: string; pay: string; sales: Sale[]; previous: Sale[] };
+export type ReportModel = { tab: ReportTab; period: Period; channel: string; method: string; pay: string; sales: Sale[]; previous: Sale[]; /** The signed-in staff member. */ preparedBy: string };
 
 /** The most orders listed in a PDF or DOCX; the CSV always has every order. */
 const DOC_ORDER_ROWS = 300;
@@ -30,7 +31,8 @@ export async function loadReport(params: ReportParams): Promise<ReportModel> {
   const before = new Date(`${addDays(period.fromDay, -period.days.length)}T00:00:00+03:00`).toISOString();
   const all = (await loadSalesBetween(before, period.to)).filter((s) =>
     (!channel || s.channel === channel) && (!method || s.payment_method === method) && (!pay || s.payment_status === pay));
-  return { tab, period, channel, method, pay, sales: all.filter((s) => s.created_at >= period.from), previous: all.filter((s) => s.created_at < period.from) };
+  return { tab, period, channel, method, pay, sales: all.filter((s) => s.created_at >= period.from), previous: all.filter((s) => s.created_at < period.from),
+    preparedBy: (await getProfile())?.full_name || "Sparkle staff" };
 }
 
 function tally<K extends string>(sales: Sale[], key: (s: Sale) => K) {
@@ -176,6 +178,7 @@ export function reportDoc(model: ReportModel): ReportDoc {
       + " Cancelled and test orders are excluded.";
 
   return { tab, title: REPORT_TABS.find((t) => t.key === tab)!.title, rangeLabel: range, fromDay: period.fromDay, toDay: period.toDay, generatedAt: new Date().toISOString(),
+    days: period.days.length, preparedBy: model.preparedBy,
     filters, summary, kpis, trend: tab === "overview" || tab === "sales" ? trend : null, sections, fileName: fileSlug(model) };
 }
 

@@ -111,6 +111,14 @@ test("the dashboard date picker reads only sensible periods from the URL", () =>
   }
 });
 
+test("the report PDF and DOCX only lay out the page's report (AGENTS §10 rule 11)", () => {
+  // They take the ReportDoc the page was drawn from; neither reads sales or builds a report of its own.
+  for (const path of ["lib/report-pdf.tsx", "lib/report-docx.ts"]) {
+    const text = readFileSync(path, "utf8");
+    expect(text.match(/sales-data|supabase|loadReport|reportDoc\(|from "@\/lib\/report"/g) ?? [], path).toEqual([]);
+  }
+});
+
 test("the invoice page, print, PDF and DOCX lay out one shared invoice (AGENTS §10 rule 12)", () => {
   // No format reads the invoice, formats money or adds anything up itself: they only lay out invoiceView().
   for (const path of ["components/invoice-document.tsx", "lib/invoice-pdf.tsx", "lib/invoice-docx.ts", "app/admin/invoices/invoice-preview.tsx"]) {
