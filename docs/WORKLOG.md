@@ -8,6 +8,11 @@
 - **New file:** `lib/report-pdf-icons.ts`, the drawing data of the Lucide icons the Reports page uses, because the PDF library can't use lucide-react's components.
 - **Tests:** the reports smoke test downloads the PDF; a source test checks the PDF and DOCX read no sales themselves.
 - **Tested:** local build against the live database: PDFs for all six tabs, 7, 30 and 90 days, today (no sales) and a channel filter, opened and read page by page; the Overview's figures compared with the page's text. Not tested: a real printer.
+## 2026-12-22 — Claude — Invoices: CSV export
+
+- **Why:** Nicholas asked for the CSV button from his invoice mockup.
+- **What:** the invoice page (admin and customer) has a CSV button beside Print, DOCX and PDF. `invoiceCsv()` in `lib/invoices.ts` makes it from the page's own `InvoiceBundle`: one header line, one row per invoice line, the invoice's details and totals repeated on each row, stored numbers as numbers, no totals row. Words (document type, customer, statuses) come from `invoiceView()`. Made in the browser; file name `INV-…_Sparkle.csv`.
+- **Rule:** AGENTS §10 rule 12 now names `invoiceCsv()`. The source test checks a known invoice's CSV row, and the smoke test checks the download on live.
 
 ## 2026-12-22 — Claude — Invoice preview drawer uses the shared invoice view
 

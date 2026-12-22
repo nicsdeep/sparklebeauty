@@ -250,11 +250,18 @@ test("an invoice's page, PDF and DOCX are the same invoice", async ({ page }) =>
   const number = (await invoice.getByText(/^(INV|CN)-\d+$/).first().textContent())!;
   for (const label of ["Issued date", "Order no.", "Billed to", "Tax summary"]) await expect(invoice.getByText(label, { exact: true })).toBeVisible();
   await expect(invoice.getByText(/^KRA eTIMS – /)).toBeVisible();
-  // Print, an editable Word file and a PDF, each named after the invoice on screen.
+  // Print, a CSV, an editable Word file and a PDF, each named after the invoice on screen.
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeVisible();
-  for (const [button, ext] of [["DOCX", "docx"], ["PDF", "pdf"]]) {
+  for (const [button, ext] of [["CSV", "csv"], ["DOCX", "docx"], ["PDF", "pdf"]]) {
     const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button, exact: true }).click()]);
     expect(file.suggestedFilename()).toBe(`${number}_Sparkle.${ext}`);
+    if (ext !== "csv") continue;
+    // The CSV is plain rows under one header line; each row carries the invoice's number and its total as on the page.
+    const lines = (await (await file.createReadStream()).toArray()).join("").replace(/^\uFEFF/, "").split("\r\n");
+    expect(lines[0]).toMatch(/^Document,Number,Issued,Order no\.,Customer,/);
+    const total = (await invoice.getByText(/^KES [\d,.]+$/).first().textContent())!.replace(/KES |,/g, "");
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines.slice(1)) expect(line).toMatch(new RegExp(`^[^,]+,${number},\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d,.*,${total.replace(".", "\\.")},(Yes|No)$`));
   }
 });
 

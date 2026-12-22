@@ -1,31 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText, Loader2, Printer } from "lucide-react";
+import { Download, FileText, Loader2, Printer, Table2 } from "lucide-react";
 import { Button } from "@/components/ui";
-import type { InvoiceBundle } from "@/lib/invoices";
+import { invoiceCsv, type InvoiceBundle } from "@/lib/invoices";
 
-type Kind = "print" | "pdf" | "docx";
+type Kind = "print" | "pdf" | "docx" | "csv";
+const NAME = { pdf: "PDF", docx: "Word file", csv: "CSV" };
 
 /**
- * Print the invoice on screen, or save it as a PDF or an editable Word file. All three show the
- * page's own invoice (`invoiceView()` in lib/invoices.ts), so they always match it. The files are
+ * Print the invoice on screen, or save it as a PDF, an editable Word file or a CSV for a
+ * spreadsheet. All of them show the page's own invoice (`invoiceView()` and `invoiceCsv()` in
+ * lib/invoices.ts), so they always match it. The files are
  * made in the browser on click; their libraries load only then, so the page itself stays light.
  */
 export function InvoiceActions({ bundles }: { bundles: InvoiceBundle[] }) {
   const [busy, setBusy] = useState<null | Kind>(null);
   const [error, setError] = useState<null | string>(null);
 
-  async function save(kind: "pdf" | "docx") {
+  async function save(kind: "pdf" | "docx" | "csv") {
     setBusy(kind); setError(null);
     try {
-      const { blob, fileName } = kind === "pdf" ? await (await import("@/lib/invoice-pdf")).invoicePdf(bundles) : await (await import("@/lib/invoice-docx")).invoiceDocx(bundles);
+      let file: { blob: Blob; fileName: string };
+      if (kind === "pdf") file = await (await import("@/lib/invoice-pdf")).invoicePdf(bundles);
+      else if (kind === "docx") file = await (await import("@/lib/invoice-docx")).invoiceDocx(bundles);
+      else { const csv = invoiceCsv(bundles); file = { blob: new Blob([csv.text], { type: "text/csv;charset=utf-8" }), fileName: csv.fileName }; }
+      const { blob, fileName } = file;
       const url = URL.createObjectURL(blob);
       const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      setError(`The ${kind === "pdf" ? "PDF" : "Word file"} couldn't be made. Please try again.`);
+      setError(`The ${NAME[kind]} couldn't be made. Please try again.`);
     } finally {
       setBusy(null);
     }
@@ -35,6 +41,7 @@ export function InvoiceActions({ bundles }: { bundles: InvoiceBundle[] }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
       <Button variant="secondary" disabled={!!busy} onClick={() => window.print()}>{icon("print", Printer)} Print</Button>
+      <Button variant="secondary" disabled={!!busy} onClick={() => save("csv")}>{icon("csv", Table2)} CSV</Button>
       <Button variant="secondary" disabled={!!busy} onClick={() => save("docx")}>{icon("docx", FileText)} DOCX</Button>
       <Button disabled={!!busy} onClick={() => save("pdf")}>{icon("pdf", Download)} PDF</Button>
       {error && <p className="w-full text-sm text-rose-fg" role="alert">{error}</p>}

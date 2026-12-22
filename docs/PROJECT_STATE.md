@@ -108,6 +108,7 @@ No chart library: charts are simple components in `components/admin/charts.tsx`.
 - On screen: `components/invoice-document.tsx` (admin `/admin/invoices/[id]`, customer `/order/[number]/invoice`).
 - **One source (2026-12-22, AGENTS §10 rule 12):** the page, print, PDF and DOCX all lay out `invoiceView()` (`lib/invoices.ts`); no format works out a figure itself.
 - Print: the Print button prints the page's own invoice alone on A4 (`.invoice-print` rules in `app/globals.css`); an order's credit note starts a new sheet.
+- CSV: `invoiceCsv()` in `lib/invoices.ts` (`INV-…_Sparkle.csv`), plain data, one row per invoice line.
 - DOCX: `lib/invoice-docx.ts` (`INV-…_Sparkle.docx`), an editable Word copy made in the browser with the `docx` library already used by Reports.
 - PDF: `lib/invoice-pdf.tsx`, made in the browser when someone clicks PDF (`INV-…_Sparkle.pdf`), by `components/invoice-actions.tsx`. Same layout as the screen. The page loads the data through `lib/invoice-data.ts`; RLS decides who can open which invoice. Server-side generation was tried first and failed on Vercel (500) while working locally; making it in the browser avoids that.
 - **Dependency:** `docx` 9.19.0, added 2026-12-22 to write the Reports page's editable Word export (real headings and tables; nothing already installed writes .docx). Loaded in the browser only when Download DOCX is chosen (`lib/report-docx.ts`).
