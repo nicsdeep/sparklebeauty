@@ -70,7 +70,25 @@ export function StaffUsers({ users, currentUserId }: { users: StaffUser[]; curre
         </form>
       )}
       {msg && <p className={`px-5 pt-4 ${msg.ok ? "text-mint-fg" : "text-rose-fg"}`} role="status">{msg.text}</p>}
-      <div className="overflow-x-auto">
+      <ul className="divide-y divide-line lg:hidden">
+        {users.map((u) => (
+          <li key={u.id} className="space-y-2 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold">{u.full_name}</span>{u.id === currentUserId && <span className="text-xs text-ink-muted">(you)</span>}
+              <Badge tone={u.role === "admin" ? "brand" : "info"}>{u.role === "admin" ? "Admin" : "Staff"}</Badge>
+              {u.active ? <Badge tone="mint">Active</Badge> : <Badge tone="rose">Deactivated</Badge>}
+            </div>
+            <p className="break-all text-xs text-ink-muted">{u.email}{u.phone ? ` · ${u.phone}` : ""} · Last sign-in: {u.last_sign_in_at ? formatDateTime(u.last_sign_in_at) : "never"}</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" className="border border-line" disabled={pending} onClick={() => { setEditing(u); setMsg(null); }}>Edit</Button>
+              {u.id !== currentUserId && (
+                <Button size="sm" variant={u.active ? "danger" : "secondary"} disabled={pending} onClick={() => toggle(u)}>{u.active ? "Deactivate" : "Reactivate"}</Button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="overflow-x-auto max-lg:hidden">
         <table className="w-full text-left text-[15px]">
           <thead className="text-sm text-ink-muted"><tr className="border-b border-line">
             <th className="px-5 py-3 font-medium">Name</th><th className="px-3 py-3 font-medium">Mobile</th><th className="px-3 py-3 font-medium">Role</th>

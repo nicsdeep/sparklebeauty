@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, ReceiptText } from "lucide-react";
 import { LiveSearch } from "@/components/live-search";
 import { Pagination } from "@/components/admin/list-controls";
 import { Badge, Card, EmptyState, PageHeader, cx } from "@/components/ui";
+import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
 import { formatDateTime, kes } from "@/lib/format";
 import { ETIMS_META, INVOICE_SELECT, toInvoice } from "@/lib/invoices";
 import { pageParams } from "@/lib/pagination";
@@ -36,45 +37,56 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   const href = (tab: string) => `/admin/invoices${tab ? `?tab=${tab}` : ""}`;
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="Invoices" subtitle="KRA tax invoices and credit notes. Issued automatically when an order is paid or refunded." />
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader icon={ReceiptText} title="Invoices" subtitle="KRA tax invoices and credit notes, issued automatically when an order is paid or refunded." />
       {(waiting ?? 0) > 0 && (
-        <p className="flex items-start gap-2 rounded-xl bg-amber-bg px-4 py-3 text-[15px] text-amber-fg" role="status">
+        <p className="flex items-start gap-2 rounded-xl bg-amber-bg px-4 py-3 text-sm text-amber-fg" role="status">
           <CircleAlert className="mt-0.5 size-5 shrink-0" />
           <span>KRA eTIMS isn&apos;t connected yet, so {waiting} invoice{waiting === 1 ? " is" : "s are"} waiting to be sent. They are kept in order and will be
             sent once the eTIMS credentials from KRA are set up. Nothing has been reported to KRA from this system so far.</span>
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        {TABS.map((t) => (
-          <Link key={t.key} href={href(t.key)} className={cx("rounded-full px-4 py-2 text-sm font-semibold", (sp.tab ?? "") === t.key ? "bg-brand-600 text-white" : "border border-line bg-white")}>{t.label}</Link>
-        ))}
-        <LiveSearch placeholder="Invoice no., customer or KRA PIN" className="ml-auto w-72 max-w-full" />
-      </div>
+      <LiveSearch placeholder="Invoice no., customer or KRA PIN" className="w-full lg:max-w-md" />
+      <ViewTabs label="Invoice views" current={sp.tab ?? ""} tabs={TABS.map((t) => ({ ...t, href: href(t.key), count: t.key === "waiting" ? waiting ?? 0 : null }))} />
       {invoices.length ? (
-        <Card className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-[15px]">
-            <thead className="border-b border-line text-left text-sm text-ink-muted">
-              <tr><th className="px-5 py-3 font-semibold">Invoice</th><th className="px-5 py-3 font-semibold">Order</th><th className="px-5 py-3 font-semibold">Customer</th>
-                <th className="px-5 py-3 text-right font-semibold">VAT</th><th className="px-5 py-3 text-right font-semibold">Total</th><th className="px-5 py-3 font-semibold">KRA eTIMS</th></tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {invoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-surface/60">
-                  <td className="px-5 py-3"><Link href={`/admin/invoices/${inv.id}`} className="font-mono font-semibold text-brand-700">{inv.invoice_number}</Link>
-                    {inv.kind === "credit_note" && <Badge tone="rose" className="ml-2">Credit note</Badge>}
-                    <span className="block text-sm text-ink-muted">{formatDateTime(inv.issued_at)}</span></td>
-                  <td className="px-5 py-3"><Link href={`/admin/orders/${inv.order_id}`} className="hover:text-brand-700">{inv.order?.order_number}</Link></td>
-                  <td className="px-5 py-3">{inv.buyer_name ?? "Walk-in customer"}{inv.buyer_kra_pin && <span className="block font-mono text-sm text-ink-muted">{inv.buyer_kra_pin}</span>}</td>
-                  <td className="px-5 py-3 text-right">{kes(inv.tax_amount)}</td>
-                  <td className="px-5 py-3 text-right font-semibold">{inv.kind === "credit_note" ? "-" : ""}{kes(inv.total_amount)}</td>
-                  <td className="px-5 py-3"><Badge tone={ETIMS_META[inv.etims_status].tone}>{ETIMS_META[inv.etims_status].label}</Badge></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!!count && <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={count} noun="documents" /></div>}
-        </Card>
+        <>
+          <PhoneRows>
+            {invoices.map((inv) => (
+              <PhoneRow key={inv.id} href={`/admin/invoices/${inv.id}`} title={<span className="font-mono">{inv.invoice_number}</span>}
+                meta={<>{inv.buyer_name ?? "Walk-in customer"} · {formatDateTime(inv.issued_at)}</>}
+                right={<><span className="block font-semibold tabular-nums">{inv.kind === "credit_note" ? "-" : ""}{kes(inv.total_amount)}</span><span className="block text-xs text-ink-muted">VAT {kes(inv.tax_amount)}</span></>}>
+                <Badge tone={ETIMS_META[inv.etims_status].tone}>{ETIMS_META[inv.etims_status].label}</Badge>
+                {inv.kind === "credit_note" && <Badge tone="rose">Credit note</Badge>}
+                {inv.order?.order_number && <span className="text-xs text-ink-muted">{inv.order.order_number}</span>}
+              </PhoneRow>
+            ))}
+          </PhoneRows>
+          <Card>
+            <div className={cx("overflow-x-auto", DESKTOP_TABLE)}>
+              <table className="w-full text-left text-[15px]">
+                <thead className="whitespace-nowrap border-b border-line bg-surface text-[13px] text-ink-muted">
+                  <tr><th className="px-4 py-3 font-medium">Invoice</th><th className="px-3 py-3 font-medium">Order</th><th className="px-3 py-3 font-medium">Customer</th>
+                    <th className="px-3 py-3 text-right font-medium">VAT</th><th className="px-3 py-3 text-right font-medium">Total</th><th className="px-4 py-3 font-medium">KRA eTIMS</th></tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {invoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-surface/50">
+                      <td className="px-4 py-2.5"><Link href={`/admin/invoices/${inv.id}`} className="font-mono font-semibold text-brand-700">{inv.invoice_number}</Link>
+                        {inv.kind === "credit_note" && <Badge tone="rose" className="ml-2">Credit note</Badge>}
+                        <span className="block text-xs text-ink-muted">{formatDateTime(inv.issued_at)}</span></td>
+                      <td className="px-3 py-2.5"><Link href={`/admin/orders/${inv.order_id}`} className="hover:text-brand-700">{inv.order?.order_number}</Link></td>
+                      <td className="px-3 py-2.5">{inv.buyer_name ?? "Walk-in customer"}{inv.buyer_kra_pin && <span className="block font-mono text-xs text-ink-muted">{inv.buyer_kra_pin}</span>}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums">{kes(inv.tax_amount)}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{inv.kind === "credit_note" ? "-" : ""}{kes(inv.total_amount)}</td>
+                      <td className="px-4 py-2.5"><Badge tone={ETIMS_META[inv.etims_status].tone}>{ETIMS_META[inv.etims_status].label}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!!count && <div className="px-3 py-3 sm:px-4 lg:border-t lg:border-line"><Pagination page={page} size={size} total={count} noun="documents" /></div>}
+          </Card>
+        </>
       ) : (
         <EmptyState title={q ? "No matching invoices" : "No invoices yet"}>Invoices are issued automatically when an order is paid: a till sale, an online payment or cash on delivery.</EmptyState>
       )}

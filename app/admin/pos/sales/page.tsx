@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { BackLink } from "@/components/admin/back-link";
 import { FilterInput, FilterSelect, Pagination } from "@/components/admin/list-controls";
 import { LiveSearch } from "@/components/live-search";
-import { Badge, Card, PaymentBadge } from "@/components/ui";
+import { ChevronDown, ChevronRight, Receipt, SlidersHorizontal } from "lucide-react";
+import { Badge, Card, PageHeader, PaymentBadge, cx } from "@/components/ui";
+import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
 import { createClient } from "@/lib/supabase/server";
 import { channelMeta, formatDateTimeFull, kes, PAYMENT_LABEL, type PaymentMethod } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
@@ -53,19 +55,21 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
     id: string; order_number: string; created_at: string; customer_name: string | null; channel: string; total_amount: number; payment_status: string;
     order_items: { quantity: number }[]; payments: { method: PaymentMethod; status: string }[];
   }[];
+  const filtersOn = [method, customer, channel, dateFrom, dateTo, min, max].filter(Boolean).length;
   const backQuery = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])));
 
   return (
     <div className="space-y-5">
-      <div>
-        <BackLink fallback="/admin/pos" label="POS" />
-        <h1 className="mt-2 text-2xl font-bold">Recent Sales</h1>
-        <p className="text-ink-muted">View and manage completed POS transactions.</p>
-      </div>
+      <PageHeader icon={Receipt} title="Recent Sales" subtitle="View and manage completed POS transactions." back={<BackLink fallback="/admin/pos" label="POS" />} />
 
-      <Card className="space-y-3 p-4">
-        <LiveSearch placeholder="Search order, customer, payment reference…" className="max-w-xl" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+      <LiveSearch placeholder="Search order, customer, payment reference…" className="w-full lg:max-w-md" />
+      {/* The seven filters stay closed until wanted, and open by themselves when one is in use. */}
+      <details open={filtersOn > 0} className="group rounded-2xl border border-line bg-white">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <SlidersHorizontal className="size-4 text-brand-600" /> Filters{filtersOn > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{filtersOn}</span>}
+          <ChevronDown className="ml-auto size-5 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="grid grid-cols-2 gap-3 border-t border-line p-4 md:grid-cols-4 xl:grid-cols-7">
           <FilterInput label="From" param="from" type="date" />
           <FilterInput label="To" param="to" type="date" />
           <FilterSelect label="Payment method" param="method" options={[["", "All methods"], ...(["mpesa", "cash", "card", "bank_transfer"] as const).map((m) => [m, PAYMENT_LABEL[m]] as [string, string])]} />
@@ -74,32 +78,48 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
           <FilterInput label="Min amount (KES)" param="min" type="number" placeholder="0" />
           <FilterInput label="Max amount (KES)" param="max" type="number" placeholder="Any" />
         </div>
-      </Card>
+      </details>
+
+      <PhoneRows empty={!sales.length && <Card><p className="px-4 py-12 text-center text-ink-muted">{backQuery.size ? "No sales match these filters." : "No till sales yet."}</p></Card>}>
+        {sales.map((s) => {
+          const methods = [...new Set(s.payments.filter((p) => p.status !== "failed").map((p) => PAYMENT_LABEL[p.method] ?? p.method))];
+          const units = s.order_items.reduce((n, i) => n + i.quantity, 0);
+          return (
+            <PhoneRow key={s.id} href={`/admin/pos/sales/${s.order_number}`} title={s.order_number}
+              meta={<>{s.customer_name ?? "Walk-in customer"} · {formatDateTimeFull(s.created_at)}</>}
+              right={<><span className="block font-semibold tabular-nums">{kes(s.total_amount)}</span><span className="block text-xs text-ink-muted">{units} item{units === 1 ? "" : "s"}</span></>}>
+              <PaymentBadge status={s.payment_status} />
+              {s.channel !== "pos" && <Badge tone={channelMeta(s.channel).tone}>{channelMeta(s.channel).label}</Badge>}
+              <span className="text-xs text-ink-muted">{methods.join(" + ")}</span>
+            </PhoneRow>
+          );
+        })}
+      </PhoneRows>
 
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className={cx("overflow-x-auto", DESKTOP_TABLE)}>
           <table className="w-full text-left text-[15px]">
-            <thead className="bg-surface text-sm text-ink-muted"><tr>
+            <thead className="whitespace-nowrap border-b border-line bg-surface text-[13px] text-ink-muted"><tr>
               {["Order", "Date & time", "Customer", "Items", "Payment", "Total", "Status", ""].map((h, i) => (
                 <th key={i} className={`px-4 py-3 font-medium ${h === "Total" ? "text-right" : ""}`}>{h}</th>
               ))}
             </tr></thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {sales.map((s) => {
                 const methods = [...new Set(s.payments.filter((p) => p.status !== "failed").map((p) => PAYMENT_LABEL[p.method] ?? p.method))];
                 const units = s.order_items.reduce((n, i) => n + i.quantity, 0);
                 const href = `/admin/pos/sales/${s.order_number}`;
                 return (
-                  <tr key={s.id} className="border-t border-line hover:bg-surface/60">
-                    <td className="px-4 py-3"><Link href={href} className="font-semibold text-brand-700">{s.order_number}</Link>
+                  <tr key={s.id} className="hover:bg-surface/50">
+                    <td className="px-4 py-2.5"><Link href={href} className="font-semibold text-brand-700">{s.order_number}</Link>
                       {s.channel !== "pos" && <Badge tone={channelMeta(s.channel).tone} className="ml-2">{channelMeta(s.channel).label}</Badge>}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm">{formatDateTimeFull(s.created_at)}</td>
-                    <td className="px-4 py-3">{s.customer_name ?? "Walk-in customer"}</td>
-                    <td className="px-4 py-3 text-sm">{units} item{units === 1 ? "" : "s"}</td>
-                    <td className="px-4 py-3 text-sm">{methods.join(" + ") || "-"}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{kes(s.total_amount)}</td>
-                    <td className="px-4 py-3"><PaymentBadge status={s.payment_status} /></td>
-                    <td className="px-4 py-3 text-right"><Link href={href} className="font-semibold text-brand-700">View</Link></td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-sm">{formatDateTimeFull(s.created_at)}</td>
+                    <td className="px-4 py-2.5">{s.customer_name ?? "Walk-in customer"}</td>
+                    <td className="px-4 py-2.5 text-sm">{units} item{units === 1 ? "" : "s"}</td>
+                    <td className="px-4 py-2.5 text-sm">{methods.join(" + ") || "-"}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">{kes(s.total_amount)}</td>
+                    <td className="px-4 py-2.5"><PaymentBadge status={s.payment_status} /></td>
+                    <td className="px-4 py-2.5 text-right"><Link href={href} aria-label={`View sale ${s.order_number}`} className="inline-grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-surface hover:text-brand-700"><ChevronRight className="size-5" /></Link></td>
                   </tr>
                 );
               })}
@@ -107,7 +127,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
             </tbody>
           </table>
         </div>
-        <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={count ?? 0} noun="sales" /></div>
+        <div className="px-3 py-3 sm:px-4 lg:border-t lg:border-line"><Pagination page={page} size={size} total={count ?? 0} noun="sales" /></div>
       </Card>
     </div>
   );

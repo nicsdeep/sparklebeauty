@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
+import { Button, CollapsibleCard, Field, inputClass } from "@/components/ui";
 import { ANNOUNCEMENT_ICONS, type Announcement } from "@/lib/announcement-types";
 import { saveAnnouncements, type AnnouncementInput } from "../actions";
 import { safeAction } from "@/lib/safe-action";
@@ -22,9 +22,8 @@ export function AnnouncementsForm({ items }: { items: Announcement[] }) {
   const move = (i: number, d: -1 | 1) => setRows((rs) => { const next = [...rs]; [next[i], next[i + d]] = [next[i + d], next[i]]; return next; });
 
   return (
-    <Card>
-      <CardHeader title="Announcement bar"
-        subtitle="Short messages that rotate at the top of the shop, one at a time. Put *stars* around a phrase to highlight it; {free_threshold} shows the free-delivery amount (free delivery is for Nairobi only, so say so)." />
+    <CollapsibleCard title="Announcement bar"
+      subtitle="Short messages that rotate at the top of the shop, one at a time. Put *stars* around a phrase to highlight it; {free_threshold} shows the free-delivery amount (free delivery is for Nairobi only, so say so).">
       <div className="space-y-4 p-5">
         {rows.map((r, i) => (
           <div key={r.id ?? `new-${i}`} className="rounded-xl border border-line p-4">
@@ -65,6 +64,6 @@ export function AnnouncementsForm({ items }: { items: Announcement[] }) {
           {msg && <p className={msg.ok ? "text-mint-fg" : "text-rose-fg"} role="status">{msg.text}</p>}
         </div>
       </div>
-    </Card>
+    </CollapsibleCard>
   );
 }

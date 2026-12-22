@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
+import { Button, CollapsibleCard, Field, inputClass } from "@/components/ui";
 import type { HeroBanner } from "@/lib/hero";
 import { saveHeroBanner } from "../actions";
 import { keepValues, safeAction } from "@/lib/safe-action";
@@ -28,8 +28,8 @@ export function HeroForm({ banner }: { banner: HeroBanner }) {
   }
 
   return (
-    <Card>
-      <CardHeader title="Homepage banner" subtitle="The background artwork should be image only, with no text or logo in it. The text below is shown on top." />
+    <CollapsibleCard title="Homepage banner"
+      subtitle="The background artwork should be image only, with no text or logo in it. The text below is shown on top.">
       <form onSubmit={keepValues(submit)} className="grid gap-4 p-5 lg:grid-cols-2">
         {banner.id && <input type="hidden" name="id" value={banner.id} />}
         <div className="space-y-4">
@@ -66,6 +66,6 @@ export function HeroForm({ banner }: { banner: HeroBanner }) {
           {msg && <p className={msg.ok ? "text-mint-fg" : "text-rose-fg"} role="status">{msg.text}</p>}
         </div>
       </form>
-    </Card>
+    </CollapsibleCard>
   );
 }

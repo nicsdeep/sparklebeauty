@@ -1,4 +1,5 @@
-import { Card, CardHeader, PageHeader } from "@/components/ui";
+import { Settings } from "lucide-react";
+import { CollapsibleCard, PageHeader } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
@@ -25,8 +26,8 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Settings" subtitle={isAdmin ? "Shop details, phone numbers, delivery pricing, and work users." : "Shop details and price lists. Ask an admin to make changes."} />
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader icon={Settings} title="Settings" subtitle={isAdmin ? "Shop details, phone numbers, delivery pricing, and work users." : "Shop details and price lists. Ask an admin to make changes."} />
 
       <StoreSettingsForm settings={store} canEdit={isAdmin} />
 
@@ -36,15 +37,14 @@ export default async function SettingsPage() {
 
       {isAdmin && <StaffUsers users={users} currentUserId={profile.id} />}
 
-      <Card>
-        <CardHeader title="Price lists" subtitle="Payments: M-Pesa, card and cash (simulated in this demo)." />
+      <CollapsibleCard title="Price lists" subtitle="Retail and wholesale price rules.">
         <ul className="divide-y divide-line">
           {(tiers ?? []).map((t) => (
-            <li key={t.code} className="flex justify-between px-5 py-3 text-[15px]"><span className="font-semibold">{t.name}</span>
+            <li key={t.code} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 px-4 py-3 text-[15px] sm:px-5"><span className="font-semibold">{t.name}</span>
               <span className="text-ink-muted">{t.is_wholesale ? `Automatic at ${t.min_order_quantity}+ units of a product, and always for wholesale customers` : "Standard shelf price"}</span></li>
           ))}
         </ul>
-      </Card>
+      </CollapsibleCard>
     </div>
   );
 }

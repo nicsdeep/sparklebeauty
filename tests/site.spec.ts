@@ -164,6 +164,19 @@ test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the ful
   await expect(drawer.getByRole("link", { name: "Suggestions" })).toBeVisible();
 });
 
+test("admin lists show compact rows on a phone, not a table that scrolls sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  for (const path of ["/admin/inventory", "/admin/customers", "/admin/wholesale", "/admin/invoices", "/admin/payments", "/admin/pos/sales", "/admin/pos/suspended", "/admin/settings"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await expect(page.locator("main h1"), path).toBeVisible();
+    await expect(page.locator("main table").filter({ visible: true }), path).toHaveCount(0);
+    await noSidewaysScroll(page);
+  }
+});
+
 test("admin orders, invoices and customers lists are paged", async ({ page }) => {
   await page.goto("/login");
   await page.getByText("Sparkle Admin", { exact: true }).click();
