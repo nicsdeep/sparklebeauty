@@ -32,7 +32,7 @@ test("admin pages have no sideways scrolling on a phone", async ({ page }) => {
     a.map((x) => x.getAttribute("href")!).find((h) => /\/admin\/customers\/[0-9a-f-]{36}$/.test(h)));
   await page.goto("/admin/orders");
   const order = await page.locator('a[href^="/admin/orders/"]').first().getAttribute("href");
-  for (const path of ["/admin", "/admin/reports", "/admin/orders", "/admin/settings", customer, order]) {
+  for (const path of ["/admin", "/admin/reports", "/admin/orders", "/admin/settings", "/admin/inventory", "/admin/customers", "/admin/wholesale", "/admin/promotions", "/admin/payments", "/admin/invoices", "/admin/insights", "/admin/pos/sales", "/admin/pos/suspended", customer, order]) {
     if (!path) continue;
     await page.goto(path, { waitUntil: "networkidle" });
     await noSidewaysScroll(page);
