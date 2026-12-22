@@ -1,4 +1,4 @@
-import { getStock, listProducts, productStock, type Product, type Stock } from "@/lib/catalog";
+import { getStock, listProducts, type Product } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
 
 // The admin product list and its CSV export read the same filtered, sorted rows. The database
@@ -7,7 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ProductListParams = { q?: string; category?: string; brand?: string; stock?: string; show?: string; sort?: string };
 
-type Totals = { products: number; addedLast30: number; low: number; out: number; featured: number; hidden: number };
+// low and out count options (sizes, colours) as Inventory and its sidebar badge do: low = options low
+// or out (the badge's number), lowOnly = just low, out = just out.
+type Totals = { products: number; addedLast30: number; low: number; lowOnly: number; out: number; featured: number; hidden: number };
+type RowStock = { available: number; state: "in" | "low" | "out" };
 
 /** `limit` products from `offset` (the CSV export asks for all of them). */
 export async function loadProductList(sp: ProductListParams, offset = 0, limit = 5000) {
@@ -17,17 +20,14 @@ export async function loadProductList(sp: ProductListParams, offset = 0, limit =
     p_stock: sp.stock || null, p_show: sp.show || null, p_sort: sp.sort || null, p_offset: offset, p_limit: limit,
   });
   if (error) throw new Error(`Product list failed: ${error.message}`);
-  const result = data as { total: number; ids: string[]; totals: Totals; brands: string[] };
+  const result = data as { total: number; ids: string[]; stock: Record<string, RowStock>; totals: Totals; brands: string[] };
   const products = result.ids.length ? await listProducts({ ids: result.ids, includeHidden: true }) : [];
   const byId = new Map(products.map((p) => [p.id, p]));
   const shown = result.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p);
   const stock = await getStock(shown.flatMap((p) => p.variants.map((v) => v.id)));
-  const rows = shown.map((p) => ({ p, s: productStock(p, stock), state: stockState(productStock(p, stock)) }));
+  // Each row's stock and state as Inventory reads it (hidden products included), from the database.
+  const rows = shown.map((p) => ({ p, s: { available: result.stock[p.id]?.available ?? 0 }, state: result.stock[p.id]?.state ?? "out" }));
   return { rows, total: result.total, totals: result.totals, stock, brands: [...result.brands].sort((a, b) => a.localeCompare(b)) };
-}
-
-export function stockState(s: Stock) {
-  return !s.inStock ? "out" : s.low ? "low" : "in";
 }
 
 /** "KES 18,500" or "KES 18,500 – 26,850". */

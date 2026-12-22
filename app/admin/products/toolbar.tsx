@@ -14,7 +14,7 @@ import { cx } from "@/components/ui";
 // refresh and links keep it.
 
 export const SORTS = [["", "Featured first"], ["name", "Name A–Z"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["stock", "Stock: lowest first"], ["newest", "Newest first"]] as const;
-export const STOCK_FILTERS = { in: "In stock", low: "Low stock", out: "Out of stock" } as const;
+export const STOCK_FILTERS = { in: "In stock", low: "Low or out (needs reorder)", out: "Has an option out of stock" } as const;
 export const SHOW_FILTERS = { featured: "Featured", hidden: "Hidden from shop", visible: "Visible in shop" } as const;
 const FILTER_PARAMS = ["category", "brand", "stock", "show"];
 

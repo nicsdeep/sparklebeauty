@@ -40,20 +40,21 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const view = !filters.stock && !filters.show ? "all" : !filters.stock && filters.show === "featured" ? "featured" : !filters.stock && filters.show === "hidden" ? "hidden"
     : !filters.show && filters.stock === "low" ? "low" : !filters.show && filters.stock === "out" ? "out" : "";
 
+  const fmt = (n: number) => n.toLocaleString("en-KE");
   const cards = [
     { key: "all", label: "Total Products", value: totals.products, note: totals.addedLast30 ? `+${totals.addedLast30} in last 30 days` : "In the catalogue", noteTone: totals.addedLast30 ? "text-mint-fg" : "", Icon: Box, tone: "bg-brand-50 text-brand-600", href: viewHref({}) },
-    { key: "low", label: "Low Stock", value: totals.low, note: "Needs reorder", noteTone: "", Icon: AlertTriangle, tone: "bg-amber-bg text-amber-fg", href: viewHref({ stock: "low" }) },
-    { key: "out", label: "Out of Stock", value: totals.out, note: "Not sellable", noteTone: "text-rose-fg", Icon: PackageX, tone: "bg-rose-bg text-rose-fg", href: viewHref({ stock: "out" }) },
+    { key: "low", label: "Low Stock", value: totals.low, note: `${fmt(totals.lowOnly)} low · ${fmt(totals.out)} out: reorder`, noteTone: "", Icon: AlertTriangle, tone: "bg-amber-bg text-amber-fg", href: viewHref({ stock: "low" }) },
+    { key: "out", label: "Out of Stock", value: totals.out, note: "Options not sellable", noteTone: "text-rose-fg", Icon: PackageX, tone: "bg-rose-bg text-rose-fg", href: viewHref({ stock: "out" }) },
     { key: "featured", label: "Featured", value: totals.featured, note: "On the homepage", noteTone: "", Icon: Star, tone: "bg-brand-50 text-brand-600", href: viewHref({ show: "featured" }) },
   ];
   const tabs = [
     { key: "all", label: "All", count: totals.products, href: viewHref({}) },
     { key: "featured", label: "Featured", count: totals.featured, href: viewHref({ show: "featured" }) },
     { key: "hidden", label: "Hidden", count: totals.hidden, href: viewHref({ show: "hidden" }) },
-    { key: "low", label: "Low Stock", count: totals.low, href: viewHref({ stock: "low" }) },
-    { key: "out", label: "Out of Stock", count: totals.out, href: viewHref({ stock: "out" }) },
+    // Stock counts are options (as on the cards and Inventory's badge); these tabs list their products.
+    { key: "low", label: "Low Stock", count: null, href: viewHref({ stock: "low" }) },
+    { key: "out", label: "Out of Stock", count: null, href: viewHref({ stock: "out" }) },
   ];
-  const fmt = (n: number) => n.toLocaleString("en-KE");
   const empty = (
     <p className="px-4 py-12 text-center text-ink-muted">
       {filters.q ? <>No products found for “{filters.q}”.</> : "No products match these filters."}{" "}
@@ -103,7 +104,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
                 className={cx("whitespace-nowrap text-sm font-semibold transition",
                   "rounded-full border px-3.5 py-2 sm:-mb-px sm:rounded-none sm:border-0 sm:border-b-2 sm:px-4 sm:py-2.5",
                   on ? "border-brand-600 bg-brand-600 text-white sm:bg-transparent sm:text-brand-700" : "border-line bg-white text-ink-muted hover:text-ink sm:border-transparent sm:bg-transparent")}>
-                {t.label} <span className="tabular-nums">({fmt(t.count)})</span>
+                {t.label}{t.count !== null && <> <span className="tabular-nums">({fmt(t.count)})</span></>}
               </Link>
             );
           })}
