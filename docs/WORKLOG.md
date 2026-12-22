@@ -1,5 +1,10 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Fix the new invoice smoke test
+
+- **Why:** after the invoice change merged, the post-deploy run failed on its new test only: it clicked the first invoice link, which is the phone row's link and is hidden on a desktop. The site was fine.
+- **What:** the test now reads that link's address and opens it. Passed against live before merging.
+
 ## 2026-12-22 — Claude — Invoices: one source for the page, print, PDF and DOCX
 
 - **Why:** Nicholas asked for strict parity: the same invoice must show the same number, customer, order, date, items, quantities, prices, subtotal, VAT, total and payment / eTIMS status in every format, with nothing recalculated per format.

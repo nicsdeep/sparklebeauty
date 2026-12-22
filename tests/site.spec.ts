@@ -242,8 +242,10 @@ test("an invoice's page, PDF and DOCX are the same invoice", async ({ page }) =>
   await page.getByText("Sparkle Admin", { exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/invoices");
-  await page.locator('a[href^="/admin/invoices/"]').first().click();
-  await page.waitForURL(/\/admin\/invoices\/[0-9a-f-]{36}/);
+  // The list shows rows on phones and a table on desktops, so take the address instead of clicking a hidden link.
+  const href = await page.locator('a[href^="/admin/invoices/"]').first().getAttribute("href");
+  expect(href).toMatch(/^\/admin\/invoices\/[0-9a-f-]{36}/);
+  await page.goto(href!);
   const invoice = page.locator(".invoice-print");
   const number = (await invoice.getByText(/^(INV|CN)-\d+$/).first().textContent())!;
   for (const label of ["Issued date", "Order no.", "Billed to", "Tax summary"]) await expect(invoice.getByText(label, { exact: true })).toBeVisible();
