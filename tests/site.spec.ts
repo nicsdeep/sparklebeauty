@@ -216,6 +216,26 @@ test("admin orders: compact rows and a filter sheet on a phone, a preview drawer
   await expect(preview).toBeHidden();
 });
 
+test("admin lists open a preview drawer beside the list on a desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  for (const [path, param, full] of [["/admin/customers", "customer", /View full profile/], ["/admin/invoices", "invoice", /View full/],
+    ["/admin/pos/sales", "sale", /View full sale/], ["/admin/pos/suspended?tab=history", "suspension", /View full suspended sale/]] as const) {
+    await page.goto(path);
+    await page.locator("main table tbody tr").first().getByRole("button", { name: /^Preview / }).click();
+    const preview = page.getByRole("dialog");
+    await expect(preview.getByRole("link", { name: full }), path).toBeVisible();
+    expect(page.url(), path).toContain(`${param}=`);
+    // The table fits beside the drawer, and Back closes it and leaves the list where it was.
+    expect(await page.evaluate(() => { const t = document.querySelector("main table")!; return t.scrollWidth - t.parentElement!.clientWidth; }), path).toBeLessThanOrEqual(1);
+    await page.goBack();
+    await expect(preview, path).toBeHidden();
+    expect(new URL(page.url()).pathname + new URL(page.url()).search, path).toBe(path);
+  }
+});
+
 test("admin products: one Add Product action, photos and export under More, rows on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");

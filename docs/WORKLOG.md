@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Preview drawers on the admin lists
+
+- **Why:** Nicholas approved detail drawers after the admin-wide design pass, which had left them out because they change navigation.
+- **What:** on desktops, a row (or its eye button) on Customers, Invoices, Recent Sales and Suspended Sales now opens a preview drawer beside the list, as Orders already did. The record is in the address (`?customer=`, `?invoice=`, `?sale=`, `?suspension=`); Back, Escape or the X closes it; the list is not fetched again and keeps its search, tab, page and scroll. Each drawer ends with a link to the full page. The full pages are unchanged, and phones and tablets still open them directly.
+- **Shared piece:** `components/admin/preview.tsx` (`usePreview`, `PreviewSpace`, `PreviewRow`, `PreviewButton`, `usePreviewData`, `PreviewDrawer`, `PreviewFacts`), moved out of the Orders preview and made general. Orders and Recent Sales share one order drawer (`OrderPreview`, `sale` for the till's wording and link).
+- **Suspended Sales:** the drawer has Resume, Extend and Release for an active sale (the same `SuspensionActions`), and reloads after one of them. The row hides its own copies while a drawer is open.
+- **Also fixed:** with a drawer open at 1366 px the Orders table scrolled sideways by 111 px on live. Orders and Recent Sales now hide the columns the drawer already shows.
+- **New shared rule:** added to `AGENTS.md` section 10 rule 10 (drawers are built from `components/admin/preview.tsx`).
+- **Tested:** local build against the live database at 1366 px: open by row and by eye button, switch rows, Escape, Back, address, no list refetch, no sideways scroll, no page errors, on all five lists. Not tested: the drawer for an *active* suspended sale, because there is none on live and making one would hold real stock; its buttons are the component the list already uses. New smoke test "admin lists open a preview drawer beside the list on a desktop".
+
 ## 2026-12-22 — Claude — Reports was 43 px too wide on the smallest phones
 
 - **Why:** after the admin-wide design pass (#171), the live smoke test "admin pages have no sideways scrolling on a phone" failed. At 320 px the Reports page's "Last 7 / 30 / 90 days" buttons, which that pass made non-wrapping, were wider than the screen. My local check covered 390 px for list pages but not 320 px.
