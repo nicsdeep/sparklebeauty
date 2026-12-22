@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Banknote, BarChart3, ChevronRight, Package, ReceiptText, ShoppingCart, Users } from "lucide-react";
 import { Card, CardHeader, PageHeader, cx } from "@/components/ui";
 import { ViewTabs } from "@/components/admin/rows";
-import { BarChart, HBars, Stat, StatGrid } from "@/components/admin/charts";
+import { BarChart, Donut, HBars, Stat, StatGrid } from "@/components/admin/charts";
 import { PeriodPicker } from "@/components/admin/period-picker";
 import { loadReport, reportDoc } from "@/lib/report";
-import { REPORT_TABS, type Cell, type Column, type ReportParams, type ReportSection } from "@/lib/report-types";
+import { DONUT_COLOURS, REPORT_TABS, type Cell, type Column, type ReportParams, type ReportSection } from "@/lib/report-types";
 import { formatDateTimeFull, kes } from "@/lib/format";
 import { ExportMenu, ReportFilters } from "./report-controls";
 
@@ -91,15 +91,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   );
 }
 
-/** A ranking or split drawn as bars: each row's figure and, where the section has one, its share. */
+/** A ranking or split drawn as bars (or a donut, for shares of one whole): each row's figure and its share. */
 function Bars({ section: s }: { section: ReportSection }) {
   const pct = s.columns.findIndex((c) => c.kind === "pct");
   return (
     <Card className="print:break-inside-avoid">
       <CardHeader title={s.title} />
       <div className="p-4 sm:p-5">
-        {s.rows.length ? <HBars rows={s.rows.map((r) => ({ label: String(r[0]), value: Number(r[s.bars!]), note: `${kes(Number(r[s.bars!]))}${pct >= 0 ? ` · ${r[pct]}%` : ""}` }))} />
-          : <p className="py-6 text-center text-sm text-ink-muted">No sales in this period.</p>}
+        {!s.rows.length ? <p className="py-6 text-center text-sm text-ink-muted">No sales in this period.</p>
+          : s.donut ? <Donut caption="Product sales" colours={DONUT_COLOURS} parts={s.rows.map((r) => ({ label: String(r[0]), value: Number(r[s.bars!]) }))} />
+          : <HBars rows={s.rows.map((r) => ({ label: String(r[0]), value: Number(r[s.bars!]), note: `${kes(Number(r[s.bars!]))}${pct >= 0 ? ` · ${r[pct]}%` : ""}` }))} />}
         {s.note && <p className="mt-3 text-xs text-ink-muted">{s.note}</p>}
       </div>
     </Card>

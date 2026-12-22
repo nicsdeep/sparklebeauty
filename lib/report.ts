@@ -125,7 +125,7 @@ export function reportDoc(model: ReportModel): ReportDoc {
     };
   };
   const category: ReportSection = {
-    key: "category", title: "Sales by category", bars: 2, note: "Product lines only: delivery fees and order discounts are not split by category.",
+    key: "category", title: "Sales by category", bars: 2, donut: true, note: "Product lines only: delivery fees and order discounts are not split by category.",
     columns: [{ label: "Category", kind: "text" }, { label: "Units", kind: "num" }, { label: "Revenue (KES)", kind: "kes" }, { label: "Share", kind: "pct" }],
     rows: f.categories.map(([name, c]) => [name, c.units, round2(c.revenue), share(c.revenue, f.lineRevenue)]),
     total: ["Total", f.now.units, round2(f.lineRevenue), 100],

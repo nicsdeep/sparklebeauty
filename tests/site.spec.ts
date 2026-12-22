@@ -243,6 +243,7 @@ test("admin reports: tabs, filters and one Export menu; the CSV is the report on
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/reports?period=90d");
   for (const label of ["Revenue", "Orders", "Units sold", "Average order", "Unique customers"]) await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Product sales: / })).toBeVisible(); // the category donut
   await expect(page.getByRole("navigation", { name: "Report type" }).getByRole("link")).toHaveText(["Overview", "Sales", "Products", "Customers", "Payments", "Channels"]);
   await page.getByRole("button", { name: /Export/ }).click();
   await expect(page.getByRole("menuitem")).toHaveText([/Download CSV/, /Download PDF/, /Download DOCX/, /Print/]);
