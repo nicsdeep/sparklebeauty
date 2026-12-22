@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LiveSearch } from "@/components/live-search";
+import { Search } from "lucide-react";
 import { Card, CardHeader, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { searchShop } from "@/lib/catalog";
 import { listCustomers } from "@/lib/customers";
@@ -24,9 +25,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const total = orders.length + products.length + customers.length;
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Search" subtitle={q ? `${total} result${total === 1 ? "" : "s"} for “${q}”` : "Find orders, products and customers."} />
-      <LiveSearch placeholder="Order number, product, customer name or phone" className="max-w-xl" autoFocus={!q} />
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader icon={Search} title="Search" subtitle={q ? `${total} result${total === 1 ? "" : "s"} for “${q}”` : "Find orders, products and customers."} />
+      <LiveSearch placeholder="Order number, product, customer name or phone" className="w-full lg:max-w-xl" autoFocus={!q} />
       {q && total === 0 && <EmptyState title="Nothing found">Try an order number like SPK-1034, a product name or a phone number.</EmptyState>}
       {orders.length > 0 && (
         <Card>

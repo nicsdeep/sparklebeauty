@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { BackLink } from "@/components/admin/back-link";
 import { Pagination } from "@/components/admin/list-controls";
 import { LiveSearch } from "@/components/live-search";
-import { Badge, Card, cx } from "@/components/ui";
+import { PauseCircle } from "lucide-react";
+import { Badge, Card, PageHeader, cx } from "@/components/ui";
+import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatDateTimeFull, kes } from "@/lib/format";
@@ -40,30 +42,38 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
   ]);
   const rows = (data ?? []) as unknown as SuspensionRow[];
   const rates = new Map(((rateRows ?? []) as { variant_id: string; tax_rate: number }[]).map((r) => [r.variant_id, Number(r.tax_rate)]));
+  const emptyText = q ? "No suspended sales match." : tab === "active" ? "No suspended sales. Use Suspend (F6) on the POS to put a sale aside." : "No past suspended sales yet.";
   const tabLink = (t: string) => `/admin/pos/suspended${t === "history" ? "?tab=history" : ""}`;
 
   return (
     <div className="space-y-5">
-      <div>
-        <BackLink fallback="/admin/pos" label="POS" />
-        <h1 className="mt-2 text-2xl font-bold">Suspended Sales</h1>
-        <p className="text-ink-muted">Sales put aside with their stock held. Unpaid ones are released automatically when their time runs out.</p>
-      </div>
+      <PageHeader icon={PauseCircle} title="Suspended Sales" subtitle="Sales put aside with their stock held. Unpaid ones are released automatically when their time runs out."
+        back={<BackLink fallback="/admin/pos" label="POS" />} />
+      <LiveSearch placeholder="Search reference, customer or phone…" className="w-full lg:max-w-md" />
+      <ViewTabs label="Suspended sales" current={tab} tabs={[
+        { key: "active", label: "Active", count: activeCount ?? 0, href: tabLink("active") },
+        { key: "history", label: "History", href: tabLink("history") },
+      ]} />
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <nav className="flex gap-1 border-b border-line" aria-label="Suspended sales">
-          {[["active", `Active (${activeCount ?? 0})`], ["history", "History"]].map(([t, label]) => (
-            <Link key={t} href={tabLink(t)} aria-current={tab === t ? "page" : undefined}
-              className={cx("-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold", tab === t ? "border-brand-600 text-ink" : "border-transparent text-ink-muted hover:text-ink")}>{label}</Link>
-          ))}
-        </nav>
-        <LiveSearch placeholder="Search reference, customer or phone…" className="w-full max-w-sm" />
-      </div>
+      <PhoneRows empty={!rows.length && <Card><p className="px-4 py-12 text-center text-ink-muted">{emptyText}</p></Card>}>
+        {rows.map((s) => {
+          const units = s.pos_suspension_items.reduce((n, i) => n + i.quantity, 0);
+          const meta = SUSPENSION_STATUS[s.status];
+          return (
+            <PhoneRow key={s.id} href={`/admin/pos/suspended/${s.reference}`} title={s.reference}
+              meta={<>{s.customer_name ?? "Walk-in customer"}{s.customer_phone ? ` · ${s.customer_phone}` : ""}</>}
+              right={<><span className="block font-semibold tabular-nums">{kes(suspensionTotal(s, rates))}</span><span className="block text-xs text-ink-muted">{units} item{units === 1 ? "" : "s"}</span></>}>
+              <Badge tone={meta.tone}>{meta.label}</Badge>
+              {tab === "active" ? <Countdown expiresAt={s.expires_at} /> : <span className="text-xs text-ink-muted">{s.closed_at ? `Ended ${formatDateTimeFull(s.closed_at)}` : ""}</span>}
+            </PhoneRow>
+          );
+        })}
+      </PhoneRows>
 
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className={cx("overflow-x-auto", DESKTOP_TABLE)}>
           <table className="w-full text-left text-[15px]">
-            <thead className="bg-surface text-sm text-ink-muted"><tr>
+            <thead className="whitespace-nowrap border-b border-line bg-surface text-[13px] text-ink-muted"><tr>
               {["Suspension", "Customer", "Items", "Total", "Suspended", tab === "active" ? "Expires" : "Ended", "Status", ""].map((h, i) => (
                 <th key={i} className={cx("px-4 py-3 font-medium", h === "Total" && "text-right")}>{h}</th>
               ))}
@@ -94,12 +104,11 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
                   </tr>
                 );
               })}
-              {!rows.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-muted">
-                {q ? "No suspended sales match." : tab === "active" ? "No suspended sales. Use Suspend (F6) on the POS to put a sale aside." : "No past suspended sales yet."}</td></tr>}
+              {!rows.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-muted">{emptyText}</td></tr>}
             </tbody>
           </table>
         </div>
-        <div className="border-t border-line px-4 py-3"><Pagination page={page} size={size} total={count ?? 0} noun="suspended sales" /></div>
+        <div className="px-3 py-3 sm:px-4 lg:border-t lg:border-line"><Pagination page={page} size={size} total={count ?? 0} noun="suspended sales" /></div>
       </Card>
     </div>
   );

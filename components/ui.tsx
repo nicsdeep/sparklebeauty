@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Lightbulb } from "lucide-react";
+import { ChevronDown, Lightbulb, type LucideIcon } from "lucide-react";
 import { STATUS_META, PAYMENT_STATUS_META, type OrderStatus, type Tone } from "@/lib/format";
 import type { Stock } from "@/lib/catalog";
 
@@ -80,14 +80,44 @@ export function CardHeader({ title, action, subtitle }: { title: string; action?
   );
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+/**
+ * A card that is closed until asked for: history, technical set-up, rarely used tools. Its content
+ * stays in the page while closed, so a form inside keeps what was typed.
+ */
+export function CollapsibleCard({ title, subtitle, badge, defaultOpen = false, children }: { title: string; subtitle?: string; badge?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-ink-muted">{subtitle}</p>}
+    <details open={defaultOpen} className="group min-w-0 rounded-2xl border border-line bg-white">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">{title}</span>
+          {subtitle && <span className="mt-0.5 block text-sm text-ink-muted">{subtitle}</span>}
+        </span>
+        {badge}
+        <ChevronDown className="size-5 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="border-t border-line">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * The top of every admin page: an icon tile, the title, one summary line, and the page's actions
+ * (one primary action; the rest go in a More menu). `back` is the Back link of a child page.
+ */
+export function PageHeader({ title, subtitle, action, icon: Icon, back }: { title: string; subtitle?: ReactNode; action?: ReactNode; icon?: LucideIcon; back?: ReactNode }) {
+  return (
+    <div className="mb-4 lg:mb-5">
+      {back && <div className="mb-2">{back}</div>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 sm:size-12"><Icon className="size-6" /></span>}
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold leading-tight">{title}</h1>
+            {subtitle && <p className="text-sm text-ink-muted">{subtitle}</p>}
+          </div>
+        </div>
+        {action && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{action}</div>}
       </div>
-      {action}
     </div>
   );
 }

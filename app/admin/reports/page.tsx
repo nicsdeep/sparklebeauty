@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Banknote, BarChart3, Package, ReceiptText, ShoppingCart } from "lucide-react";
 import { Card, CardHeader, PageHeader, cx } from "@/components/ui";
-import { BarChart, HBars, SplitBar, Stat } from "@/components/admin/charts";
+import { BarChart, HBars, SplitBar, Stat, StatGrid } from "@/components/admin/charts";
 import { dayKey, GROUP_LABEL, loadSales } from "@/lib/sales-data";
 import { CHANNEL_META, kes, PAYMENT_LABEL } from "@/lib/format";
 
@@ -40,25 +41,25 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Reports" subtitle="Sales across the website and the shop (cancelled orders excluded)."
+    <div className="space-y-4 lg:space-y-5">
+      <PageHeader icon={BarChart3} title="Reports" subtitle="Sales across the website and the shop (cancelled orders excluded)."
         action={<div className="flex gap-2">{RANGES.map((r) => (
-          <Link key={r} href={`/admin/reports?days=${r}`} className={cx("rounded-full px-4 py-2 text-sm font-semibold", r === days ? "bg-brand-600 text-white" : "border border-line bg-white")}>Last {r} days</Link>
+          <Link key={r} href={`/admin/reports?days=${r}`} aria-current={r === days ? "page" : undefined} className={cx("whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold", r === days ? "bg-brand-600 text-white" : "border border-line bg-white")}>Last {r} days</Link>
         ))}</div>} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Revenue" value={kes(revenue)} />
-        <Stat label="Orders" value={String(sales.length)} />
-        <Stat label="Average order" value={kes(sales.length ? revenue / sales.length : 0)} />
-        <Stat label="Units sold" value={units.toLocaleString()} />
-      </div>
+      <StatGrid>
+        <Stat icon={Banknote} iconTone="bg-mint-bg text-mint-fg" label="Revenue" value={kes(revenue)} />
+        <Stat icon={ShoppingCart} label="Orders" value={sales.length.toLocaleString()} />
+        <Stat icon={ReceiptText} iconTone="bg-info-bg text-info-fg" label="Average order" value={kes(sales.length ? revenue / sales.length : 0)} />
+        <Stat icon={Package} label="Units sold" value={units.toLocaleString()} />
+      </StatGrid>
       <Card>
         <CardHeader title="Revenue by day" subtitle={days > 30 ? "Last 30 days shown" : undefined} />
         <div className="p-5 pt-10"><BarChart data={keys.map((k, i) => ({ label: new Date(`${k}T12:00:00+03:00`).toLocaleDateString("en-KE", { day: "numeric", month: "short" }), value: byDay.get(k)!, highlight: i === keys.length - 1 }))} /></div>
       </Card>
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
         <Card><CardHeader title="By category" /><div className="p-5"><HBars rows={[...groups.entries()].sort((a, b) => b[1] - a[1]).map(([g, v]) => ({ label: GROUP_LABEL[g] ?? g, value: v }))} /></div></Card>
         <Card><CardHeader title="By payment method" /><div className="p-5"><HBars rows={tally((s) => s.payment_method ?? "other").map(([m, v]) => ({ label: PAYMENT_LABEL[m as keyof typeof PAYMENT_LABEL] ?? m, value: v }))} /></div></Card>
-        <div className="space-y-6">
+        <div className="space-y-4 lg:space-y-5">
           <Card><CardHeader title="Sales by channel" /><div className="p-5"><SplitBar parts={(["online", "pos", "wholesale"] as const).map((ch) => ({ label: CHANNEL_META[ch].label, value: tally((s) => s.channel).find(([c]) => c === ch)?.[1] ?? 0 }))} /></div></Card>
           <Card><CardHeader title="Retail vs wholesale" /><div className="p-5"><SplitBar parts={[{ label: "Retail", value: tally((s) => s.tier).find(([c]) => c === "retail")?.[1] ?? 0 }, { label: "Wholesale", value: tally((s) => s.tier).find(([c]) => c === "wholesale")?.[1] ?? 0 }]} /></div></Card>
         </div>

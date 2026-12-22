@@ -82,7 +82,7 @@ export function Pagination({ page, size, total, noun, anchor }: { page: number; 
           <span key={n} className="flex items-center gap-1.5">
             {i > 0 && n - nums[i - 1] > 1 && <span className="px-1 text-ink-muted">…</span>}
             <Link href={href(n)} scroll={!!anchor} aria-current={n === page ? "page" : undefined}
-              className={cx(link, n === page ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/30")}>{n}</Link>
+              className={cx(link, n === page ? (anchor ? "border-ink bg-ink text-white" : "border-brand-600 bg-brand-600 text-white") : "border-line bg-white hover:border-ink/30")}>{n}</Link>
           </span>
         ))}
         {page < pages ? <Link href={href(page + 1)} scroll={!!anchor} className={cx(link, "border-line bg-white")}><span className="max-sm:sr-only">Next</span><ChevronRight className="size-4" /></Link>

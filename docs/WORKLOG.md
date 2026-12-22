@@ -1,5 +1,28 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Admin-wide design pass: one system on every page
+
+- **Why:** Nicholas asked for every admin page to follow the design and UX already on Dashboard, Orders, POS and Products, without sending pages one by one, and without changing routes, queries, permissions or business logic.
+- **New shared rule:** `AGENTS.md` section 10 rule 10 (admin pages are built from the shared pieces).
+- **Shared pieces:**
+  - `PageHeader` (`components/ui.tsx`) now has the icon tile, the compact title and summary, a Back slot and a full-width primary action on phones.
+  - `Stat` gains an icon and a link; `StatGrid` is new (`components/admin/charts.tsx`).
+  - `ViewTabs`, `PhoneRows`, `PhoneRow` and `DESKTOP_TABLE` are new (`components/admin/rows.tsx`).
+  - `CollapsibleCard` is new (`components/ui.tsx`).
+  - The admin pager's current page is brand pink; the shop's pager is unchanged.
+- **Pages changed:**
+  - **Inventory:** header, cards, tabs with counts, phone rows; Recent stock movements closed by default.
+  - **Customers:** header with the count, phone rows, and All / Retail / Wholesale tabs for the `?type=` filter the page already had but never showed.
+  - **Wholesale:** header, cards, phone rows; each wholesale order row is one link.
+  - **Payments:** the payments list is first; M-Pesa set-up (open only when keys are missing), the real-money test and the callback URLs are collapsed below it.
+  - **Invoices:** header, tabs with the waiting count, phone rows.
+  - **Recent Sales:** header, phone rows; the seven filters are closed until wanted and open when one is in use.
+  - **Suspended Sales:** header, tabs, phone rows. On phones Resume and Cancel are on the sale's page; the desktop table keeps them in the row.
+  - **Settings:** Announcement bar, Homepage banner and Price lists are collapsed; Work users is a list on phones. The Price lists subtitle no longer says payments are simulated.
+  - **Promotions, Reports, Suggestions, Search, New Customer, Create Promotion:** the shared header and spacing; New Customer and Create Promotion gain a Back link.
+- **Left unchanged:** Dashboard, Orders, POS and Products (already done), and the detail pages (order, customer, invoice, sale, suspended sale, product form, bulk photos), which had no sideways page scroll or errors at 320, 390 and 1366 px. The order and sale item tables still scroll inside their card at 320 px.
+- **Tested:** tsc, lint, source tests; a local production build against the live database at 1366 and 390 px on 17 list pages and at 320/390/1366 px on 8 detail pages (no sideways page scroll, no page errors; phones went from 7 pages with a sideways table to 0). New smoke test "admin lists show compact rows on a phone, not a table that scrolls sideways".
+
 ## 2026-12-22 — Claude — Products CSV export shows real stock for hidden products
 
 - **Why:** Nicholas asked for it. The export's Available column read the shop's stock (`get_variant_stock()`), which reports 0 for hidden products, so it disagreed with the Products page and Inventory.

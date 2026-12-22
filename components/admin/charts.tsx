@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, type LucideIcon } from "lucide-react";
 import { kes } from "@/lib/format";
 import { cx } from "@/components/ui";
@@ -145,12 +146,24 @@ export function KpiCard({ label, value, Icon, tone, note, trend, href }: {
   return href ? <Link href={href} className="block h-full">{body}</Link> : body;
 }
 
-export function Stat({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "amber" }) {
-  return (
-    <div className="rounded-2xl border border-line bg-white p-5">
-      <p className="text-sm font-medium text-ink-muted">{label}</p>
-      <p className={cx("mt-1 text-2xl font-bold tracking-tight", tone === "amber" && "text-amber-fg")}>{value}</p>
-      {note && <p className="mt-1 text-sm text-ink-muted">{note}</p>}
+/** A compact summary card: the figure, what it is, and a short note. Use inside StatGrid. */
+export function Stat({ label, value, note, tone, icon: Icon, iconTone = "bg-brand-50 text-brand-600", href }: {
+  label: string; value: string; note?: string; tone?: "amber" | "rose"; icon?: LucideIcon; iconTone?: string; href?: string;
+}) {
+  const body = (
+    <div className={cx("flex h-full items-center gap-3 rounded-2xl border border-line bg-white p-3 sm:p-4", href && "transition hover:border-brand-200")}>
+      {Icon && <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", iconTone)}><Icon className="size-5" /></span>}
+      <div className="min-w-0">
+        <p className={cx("truncate text-xl font-bold leading-tight tabular-nums sm:text-2xl", tone === "amber" && "text-amber-fg", tone === "rose" && "text-rose-fg")}>{value}</p>
+        <p className="text-sm leading-tight">{label}</p>
+        {note && <p className="line-clamp-2 text-xs text-ink-muted">{note}</p>}
+      </div>
     </div>
   );
+  return href ? <Link href={href} className="block">{body}</Link> : body;
+}
+
+/** Summary cards: 2 across on phones, `cols` across on desktops. */
+export function StatGrid({ cols = 4, children }: { cols?: 3 | 4; children: ReactNode }) {
+  return <div className={cx("grid grid-cols-2 gap-2.5 sm:gap-3", cols === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4")}>{children}</div>;
 }
