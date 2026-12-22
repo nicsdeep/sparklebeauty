@@ -298,6 +298,7 @@ Migrations, in order:
   - Internal: `payment_settle` (marks payment and order paid, event, notification; also used by `pay_order`), `mpesa_amount` (whole shillings).
   - `pay_order` is refused in live mode and for test orders; `mpesa_reference()` refuses to invent a code in live mode (so the till needs the real code).
 58. `20261221160000_mpesa_settle_on_callback.sql`: a verified Safaricom success callback settles the payment at once instead of waiting 15–40 s for the status query (Nicholas, 2026-12-21). `payment_transactions.verified_by` gains `stk_callback`, and `payment_stk_result()` records which one confirmed the payment. The checks themselves are in the callback route (`callbackChecks()` in `lib/mpesa.ts`); the status query stays as the fallback.
+59. `20261222090000_product_stock_counts_match_inventory.sql`: Admin → Products' stock counts match Inventory and its sidebar badge (Nicholas, 2026-12-22). `admin_product_search()` reads stock as Inventory does (every stock row, hidden products included). The Low Stock card is the badge's number (options low or out, from `admin_stock_alert_counts()`) and Out of Stock its out-of-stock options. Filters: low = any option at or under its reorder level, out = any option with nothing available. Each listed product's stock and state come back in `stock`.
 
 Tables in `public`, all with RLS on:
 - **People:**

@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Products' Low Stock count matches the Inventory badge
+
+- **Why:** Nicholas asked for the Products page's Low Stock count to match the Inventory badge. Products showed 0 low and 82 out, and the badge showed 21 (Inventory: 5 low, 16 out). Products counted whole products, called a product low only when every option was low, and counted the 74 hidden products as having no stock.
+- **Change:** migration `20261222090000_product_stock_counts_match_inventory.sql` replaces `admin_product_search()`:
+  - Stock is read as Inventory reads it.
+  - The Low Stock card shows the badge's number, from the same `admin_stock_alert_counts()` (options low or out, with a "5 low · 16 out" note). Out of Stock shows the out-of-stock options.
+  - The Low Stock and Out of Stock tabs list the products with such options. They show no count of their own, so no second number contradicts the card.
+  - The rows' stock pill uses the same data, so hidden products show their real stock.
+- **Tested:** the new function on the live database inside a block that rolled back: low 21, out 16, low filter 18 products, in-stock filter 1,745 (18 + 1,745 = 1,763). Also tsc, lint and source tests. Applied right after merge (see the PR).
+
 ## 2026-12-21 — Claude — Products page revamp: one Add Product action
 
 - **Why:** Nicholas: products are the main entity and photos are part of a product, so a separate Add Photos button beside Add Product was a duplicate workflow. Also a cleaner, less tall Products page on phones and desktops (his mockup and spec).
