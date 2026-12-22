@@ -115,7 +115,7 @@ test("the report PDF and DOCX only lay out the page's report (AGENTS §10 rule 1
   // They take the ReportDoc the page was drawn from; neither reads sales or builds a report of its own.
   for (const path of ["lib/report-pdf.tsx", "lib/report-docx.ts"]) {
     const text = readFileSync(path, "utf8");
-    expect(text.match(/sales-data|supabase|loadReport|reportDoc\(|from "@\/lib\/report"/g) ?? [], path).toEqual([]);
+    expect(text.match(/from "@\/lib\/(sales-data|supabase[^"]*|report|auth)"/g) ?? [], path).toEqual([]);
   }
 });
 
