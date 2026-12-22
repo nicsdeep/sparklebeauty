@@ -42,7 +42,7 @@ function invoiceBody(v: InvoiceView, logo: ArrayBuffer): (Paragraph | Table)[] {
     // Shop and document
     table([new TableRow({ children: [
       cell([
-        new Paragraph({ spacing: { after: 80 }, children: [new ImageRun({ type: "png", data: logo, transformation: { width: 74, height: 62 } })] }),
+        new Paragraph({ spacing: { after: 80 }, children: [new ImageRun({ type: "png", data: logo, transformation: { width: 85, height: 62 } })] }),
         para(v.seller.name, { bold: true, color: NAVY, size: 30 }),
         para(v.seller.address, { color: MUTED }),
         ...(v.seller.landmark ? [para(v.seller.landmark, { color: MUTED })] : []),
@@ -105,7 +105,7 @@ function invoiceBody(v: InvoiceView, logo: ArrayBuffer): (Paragraph | Table)[] {
 
 /** The DOCX and its file name. An order's invoice and credit note go in one document, a section each. */
 export async function invoiceDocx(bundles: InvoiceBundle[], origin = window.location.origin): Promise<{ blob: Blob; fileName: string }> {
-  const logo = await (await fetch(`${origin}/brand/sparkle-logo-invoice.png`)).arrayBuffer();
+  const logo = await (await fetch(`${origin}/brand/sparkle-logo.png`)).arrayBuffer();
   const views = bundles.map(invoiceView);
   const file = new Document({
     creator: views[0].seller.name, title: views.map((v) => v.number).join(" + "),

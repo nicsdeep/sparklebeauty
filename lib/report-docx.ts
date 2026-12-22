@@ -39,7 +39,7 @@ const heading = (t: string) => new Paragraph({ heading: HeadingLevel.HEADING_1, 
 const para = (t: string, o: { color?: string; size?: number; after?: number } = {}) => new Paragraph({ spacing: { after: o.after ?? 120, line: 300 }, children: [text(t, o)] });
 
 export async function reportDocx(doc: ReportDoc, origin: string): Promise<Blob> {
-  const logo = await (await fetch(`${origin}/brand/sparkle-logo-invoice.png`)).arrayBuffer();
+  const logo = await (await fetch(`${origin}/brand/sparkle-logo.png`)).arrayBuffer();
   let n = 0;
   const numbered = (t: string) => heading(`${++n}. ${t}`);
   const body: (Paragraph | Table)[] = [
@@ -80,7 +80,7 @@ export async function reportDocx(doc: ReportDoc, origin: string): Promise<Blob> 
     sections: [{
       properties: { page: { margin: { top: 1000, bottom: 900, left: 900, right: 900 } } },
       headers: { default: new Header({ children: [new Paragraph({ spacing: { after: 160 }, children: [
-        new ImageRun({ type: "png", data: logo, transformation: { width: 56, height: 47 } }),
+        new ImageRun({ type: "png", data: logo, transformation: { width: 64, height: 47 } }),
         text("   Sparkle Beauty & Cosmetics", { bold: true, color: BRAND, size: 22 }),
       ] })] }) },
       footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, border: { top: { style: BorderStyle.SINGLE, size: 6, color: "F6C3DD", space: 6 } },

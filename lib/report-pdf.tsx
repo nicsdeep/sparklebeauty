@@ -71,7 +71,7 @@ function Frame({ doc, origin }: { doc: ReportDoc; origin: string }) {
           {[[322, 14, 28], [338, 25, 20], [356, 34, 14]].map(([x, y, r], i) => <Ellipse key={i} cx={x} cy={y} rx={9} ry={3.4} transform={`rotate(${r} ${x} ${y})`} fill={C.white} opacity={0.2} />)}
         </Svg>
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
-        <Image src={`${origin}/brand/sparkle-logo-invoice.png`} style={{ position: "absolute", left: PAD, top: 11, width: 62, height: 52.7 }} />
+        <Image src={`${origin}/brand/sparkle-logo.png`} style={{ position: "absolute", left: PAD - 6, top: 11, width: 72, height: 52.7 }} />
         <View style={{ position: "absolute", left: PAD + 72, top: 22 }}>
           <Text style={{ fontSize: 14, fontWeight: 800, color: C.berry }}>Sparkle Beauty &amp; Cosmetics</Text>
           <Text style={{ fontSize: 8.5, color: C.muted, marginTop: 2 }}>{doc.title} · {doc.rangeLabel}</Text>

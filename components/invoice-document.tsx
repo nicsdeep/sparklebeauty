@@ -19,7 +19,7 @@ export function InvoiceDocument({ bundle }: { bundle: InvoiceBundle }) {
         <header className="flex flex-col gap-6 border-b border-line pb-7 sm:flex-row sm:items-start">
           <div className="flex flex-1 items-start gap-5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/sparkle-logo.svg" alt="" width={1313} height={1116} className="h-16 w-auto shrink-0 sm:h-24" />
+            <img src="/brand/sparkle-logo.svg" alt="" width={1466} height={1073} className="h-16 w-auto shrink-0 sm:h-24" />
             <div className="space-y-0.5 text-ink-muted">
               <p className={cx(serif.className, NAVY, "text-2xl leading-tight sm:text-[28px]")}>{v.seller.name}</p>
               <p>{v.seller.address}</p>

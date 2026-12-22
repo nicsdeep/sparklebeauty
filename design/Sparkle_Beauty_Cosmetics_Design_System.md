@@ -82,7 +82,7 @@ Used for:
 - Disabled controls
 - Less important text
 
-The Sparkle logo must remain unchanged and should always retain its original colors and proportions. One approved exception, the same design and proportions:
+The Sparkle logo must remain unchanged and should always retain its original colors and proportions. The approved primary logo is `public/brand/sparkle-logo.svg` (Nicholas, 2026-12-22), used exactly as supplied. One approved exception, the same design and proportions:
 - `public/brand/sparkle-logo-dark.svg`: **all white** (icon and wordmark), for dark backgrounds such as the navy shop footer (Nicholas, 2026-12-02: a black-and-white logo in the footer).
 
 ---
