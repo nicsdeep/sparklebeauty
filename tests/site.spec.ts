@@ -327,6 +327,34 @@ test("admin suggestions: three sections, a view for each, and nothing changes wi
   await expect(page).toHaveURL(/\/admin\/insights$/);
 });
 
+test("admin settings: a summary first, closed sections, shortcuts that open them, and one Save Settings", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/settings", { waitUntil: "networkidle" });
+  // Nothing is an open form until it is asked for.
+  await expect(page.locator("main details[open]")).toHaveCount(0);
+  await expect(page.locator("main input:visible")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save Settings" })).toHaveCount(1);
+  const shortcuts = page.getByRole("navigation", { name: "Settings sections" }).getByRole("link");
+  await expect(shortcuts).toHaveCount(6);
+  await shortcuts.filter({ hasText: "Tax & KRA" }).click();
+  await expect(page.locator("#tax")).toHaveAttribute("open", "");
+  await expect(page.locator("input[name=kra_pin]")).toBeVisible();
+  // Edit shows the shop's fields; what is typed stays in the form when the editor is closed. This test never saves.
+  await page.locator("#shop").getByRole("button", { name: "Edit" }).click();
+  await page.locator("input[name=landmark]").fill("Typed but not saved");
+  await page.locator("#shop").getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("#shop dl")).toContainText("Typed but not saved");
+  await expect(page.getByText("You have unsaved changes.")).toBeVisible();
+  // Work users are edited in a sheet.
+  await page.getByRole("button", { name: "Add Work User" }).click();
+  await expect(page.getByRole("dialog", { name: "New work user" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await noSidewaysScroll(page);
+});
+
 test("the report CSV is for staff only", async ({ request }) => {
   expect((await request.get("/admin/reports/export", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
 });

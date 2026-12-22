@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { Button, CollapsibleCard, Field, inputClass } from "@/components/ui";
+import { ArrowDown, ArrowUp, Megaphone, Plus, Trash2 } from "lucide-react";
+import { Badge, Button, CollapsibleCard, Field, inputClass } from "@/components/ui";
 import { ANNOUNCEMENT_ICONS, type Announcement } from "@/lib/announcement-types";
 import { saveAnnouncements, type AnnouncementInput } from "../actions";
 import { safeAction } from "@/lib/safe-action";
@@ -22,9 +22,10 @@ export function AnnouncementsForm({ items }: { items: Announcement[] }) {
   const move = (i: number, d: -1 | 1) => setRows((rs) => { const next = [...rs]; [next[i], next[i + d]] = [next[i + d], next[i]]; return next; });
 
   return (
-    <CollapsibleCard title="Announcement bar"
-      subtitle="Short messages that rotate at the top of the shop, one at a time. Put *stars* around a phrase to highlight it; {free_threshold} shows the free-delivery amount (free delivery is for Nairobi only, so say so).">
-      <div className="space-y-4 p-5">
+    <CollapsibleCard id="announcements" icon={Megaphone} title="Announcement Bar" subtitle="Short messages that rotate at the top of the shop."
+      badge={<Badge tone="neutral" className="max-sm:hidden">{rows.filter((r) => r.is_active).length} showing</Badge>}>
+      <div className="space-y-4 p-4 sm:p-5">
+        <p className="text-sm text-ink-muted">Put *stars* around a phrase to highlight it. {"{free_threshold}"} shows the free-delivery amount; free delivery is for Nairobi only, so say so.</p>
         {rows.map((r, i) => (
           <div key={r.id ?? `new-${i}`} className="rounded-xl border border-line p-4">
             <div className="mb-3 flex items-center justify-between gap-2">

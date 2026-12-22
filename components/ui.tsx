@@ -84,10 +84,11 @@ export function CardHeader({ title, action, subtitle }: { title: string; action?
  * A card that is closed until asked for: history, technical set-up, rarely used tools. Its content
  * stays in the page while closed, so a form inside keeps what was typed.
  */
-export function CollapsibleCard({ title, subtitle, badge, defaultOpen = false, children }: { title: string; subtitle?: string; badge?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+export function CollapsibleCard({ title, subtitle, badge, defaultOpen = false, children, id, icon: Icon }: { title: string; subtitle?: string; badge?: ReactNode; defaultOpen?: boolean; children: ReactNode; id?: string; icon?: LucideIcon }) {
   return (
-    <details open={defaultOpen} className="group min-w-0 rounded-2xl border border-line bg-white">
+    <details id={id} open={defaultOpen} className="group min-w-0 scroll-mt-24 rounded-2xl border border-line bg-white">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
+        {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><Icon className="size-5" aria-hidden /></span>}
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold">{title}</span>
           {subtitle && <span className="mt-0.5 block text-sm text-ink-muted">{subtitle}</span>}
