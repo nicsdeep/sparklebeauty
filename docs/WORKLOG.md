@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Invoices: CSV export
+
+- **Why:** Nicholas asked for the CSV button from his invoice mockup.
+- **What:** the invoice page (admin and customer) has a CSV button beside Print, DOCX and PDF. `invoiceCsv()` in `lib/invoices.ts` makes it from the page's own `InvoiceBundle`: one header line, one row per invoice line, the invoice's details and totals repeated on each row, stored numbers as numbers, no totals row. Words (document type, customer, statuses) come from `invoiceView()`. Made in the browser; file name `INV-…_Sparkle.csv`.
+- **Rule:** AGENTS §10 rule 12 now names `invoiceCsv()`. The source test checks a known invoice's CSV row, and the smoke test checks the download on live.
+
 ## 2026-12-22 — Claude — Invoice preview drawer uses the shared invoice view
 
 - **Why:** Nicholas asked for the Invoices list's preview drawer to use the same source as the invoice page, print, PDF and DOCX. It read the invoice row itself and showed a credit note's amounts with a minus sign, which the document doesn't.
