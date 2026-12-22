@@ -122,6 +122,26 @@ body {
   body:has(.receipt-print) .receipt-print { width: 80mm !important; max-width: none !important; margin: 0 !important; page: receipt; }
 }
 
+/* Invoices print as the invoice alone, on A4, in colour: everything else on the page is left out,
+   and an order's credit note starts a new sheet (components/invoice-document.tsx). */
+@page invoice { size: A4; margin: 10mm; }
+@media print {
+  body:has(.invoice-print) *:not(.invoice-print):not(.invoice-print *):not(:has(.invoice-print)) { display: none !important; }
+  html:has(.invoice-print), body:has(.invoice-print), body:has(.invoice-print) *:has(.invoice-print) {
+    position: static !important; inset: auto !important; transform: none !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; box-shadow: none !important; background: none !important; overflow: visible !important;
+    width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important; display: block !important;
+  }
+  .invoice-print {
+    /* Sized so an everyday invoice fits one A4 sheet. */
+    zoom: 0.68;
+    page: invoice; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .invoice-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .invoice-print + .invoice-print { break-before: page; }
+}
+
 /* Storefront width (Nicholas, 2026-12-21): about 95% of a desktop screen, with comfortable padding.
    Header, announcement bar, page content and footer all use it, so their edges line up. */
 @utility shop-container {

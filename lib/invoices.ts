@@ -1,6 +1,6 @@
-import type { PaymentMethod, Tone } from "@/lib/format";
+import { PAYMENT_LABEL, PAYMENT_STATUS_META, formatDateTimeFull, kes, type PaymentMethod, type Tone } from "@/lib/format";
 import type { StoreSettings } from "@/lib/store-types";
-import type { TaxType } from "@/lib/tax";
+import { TAX_TYPES, type TaxType } from "@/lib/tax";
 
 // Tax invoices and credit notes (public.invoices). They are issued by the database when an order
 // is paid or refunded, and wait in the KRA eTIMS queue until the eTIMS connection is set up.
@@ -86,4 +86,82 @@ export function vatIncludedLabel(rates: number[]) {
 export function vatHeading(rates: number[]) {
   const unique = [...new Set(rates)];
   return unique.length === 1 && unique[0] > 0 ? `VAT (${unique[0]}%)` : "VAT";
+}
+
+/**
+ * An invoice exactly as every format shows it: the page, its print layout, the PDF and the DOCX all
+ * render this and nothing else, so they cannot differ. Every figure is the one stored on the
+ * invoice, already written out as text; a format only lays the text out. Add or change what an
+ * invoice says here, never in one format.
+ */
+export type InvoiceView = {
+  credit: boolean;
+  /** "Tax invoice" or "Credit note". */
+  docLabel: string;
+  number: string;
+  /** Payment status (or "Credited"); `paid` picks the green or red badge. */
+  status: { label: string; paid: boolean };
+  seller: { name: string; address: string; landmark: string | null; pin: string | null };
+  /** Issued date, order number, and the currency or the invoice a credit note credits. */
+  facts: [string, string][];
+  totalLabel: string;
+  total: string;
+  buyer: { name: string; phone: string | null; pin: string };
+  paymentTitle: string;
+  payments: { method: string; reference: string; amount: string }[];
+  /** The sum of the payments, shown when there is more than one. */
+  amountPaid: string;
+  vatTitle: string;
+  lines: { no: string; name: string; sku: string | null; quantity: string; unitPrice: string; discount: string; vat: string; /** "A · 16%" when lines have different rates. */ vatNote: string | null; rate: string; amount: string }[];
+  taxSummary: { rate: string; taxable: string; vat: string }[];
+  taxTotal: { taxable: string; vat: string };
+  /** Subtotal, discount, delivery and (for VAT-exclusive invoices) VAT, in order. */
+  totals: [string, string][];
+  grandLabel: string;
+  /** "Includes VAT (16%)" and its amount, for VAT-inclusive invoices. */
+  includesVat: [string, string] | null;
+  /** `qr` is the two lines beside the QR code's place. */
+  etims: { sent: boolean; title: string; text: string; qr: [string, string] };
+  thanks: string;
+  slogan: string;
+};
+
+export function invoiceView({ invoice: inv, payments, paymentStatus, store }: InvoiceBundle): InvoiceView {
+  const credit = inv.kind === "credit_note";
+  const status = credit ? { label: "Credited", tone: "rose" } : PAYMENT_STATUS_META[paymentStatus] ?? { label: paymentStatus, tone: "neutral" };
+  const vatTitle = vatHeading(inv.lines.map((l) => l.tax_rate));
+  const summary = (Object.entries(inv.tax_summary) as [TaxType, { rate: number; taxable: number; tax: number }][]).sort(([a], [b]) => a.localeCompare(b));
+  const totals: [string, string][] = [[inv.prices_include_vat ? "Subtotal (incl. VAT)" : "Subtotal (excl. VAT)", kes(inv.subtotal)]];
+  if (inv.discount_amount > 0) totals.push(["Discount", `-${kes(inv.discount_amount)}`]);
+  if (inv.delivery_amount > 0) totals.push(["Delivery", kes(inv.delivery_amount)]);
+  if (!inv.prices_include_vat) totals.push([vatTitle, kes(inv.tax_amount)]);
+  return {
+    credit, docLabel: credit ? "Credit note" : "Tax invoice", number: inv.invoice_number,
+    status: { label: status.label, paid: status.tone === "teal" || status.tone === "mint" },
+    // The PIN on the invoice; one issued before the PIN was saved shows the one in Settings.
+    seller: { name: inv.seller_name, address: store.address, landmark: store.landmark || null, pin: inv.seller_kra_pin ?? store.kra_pin ?? null },
+    facts: [["Issued date", formatDateTimeFull(inv.issued_at)], ["Order no.", inv.order?.order_number ?? "—"],
+      [credit ? "Credits invoice" : "Currency", credit ? inv.original?.invoice_number ?? "—" : "Kenya Shillings"]],
+    totalLabel: credit ? "Total credited" : "Total amount", total: kes(inv.total_amount),
+    buyer: { name: inv.buyer_name ?? "Walk-in customer", phone: inv.buyer_phone, pin: inv.buyer_kra_pin ?? "—" },
+    paymentTitle: credit ? "Refund details" : "Payment details",
+    payments: payments.map((p) => ({ method: PAYMENT_LABEL[p.method] ?? p.method, reference: p.provider_reference ?? "—", amount: kes(p.amount) })),
+    amountPaid: kes(payments.reduce((t, p) => t + p.amount, 0)),
+    vatTitle,
+    lines: inv.lines.map((l, i) => ({ no: String(i + 1), name: l.name, sku: l.sku, quantity: String(l.quantity), unitPrice: kes(l.unit_price), discount: l.discount ? `-${kes(l.discount)}` : "—",
+      vat: kes(l.tax), vatNote: vatTitle === "VAT" ? `${l.tax_type} · ${l.tax_rate}%` : null, rate: `${l.tax_rate}%`, amount: kes(l.total) })),
+    taxSummary: summary.map(([t, x]) => ({ rate: `${t} - ${TAX_TYPES[t]}`, taxable: kes(x.taxable), vat: kes(x.tax) })),
+    taxTotal: { taxable: kes(summary.reduce((a, [, x]) => a + x.taxable, 0)), vat: kes(inv.tax_amount) },
+    totals, grandLabel: credit ? "Total credited" : "Total",
+    includesVat: inv.prices_include_vat ? [vatIncludedLabel(inv.lines.map((l) => l.tax_rate)), kes(inv.tax_amount)] : null,
+    etims: {
+      sent: inv.etims_status === "sent", title: `KRA eTIMS – ${ETIMS_META[inv.etims_status].label}`,
+      text: inv.etims_status === "sent" ? `CU invoice no. ${inv.etims_receipt_number} · Signature ${inv.etims_signature}`
+        : `${inv.etims_status === "failed" && inv.etims_error ? `${inv.etims_error} ` : ""}Not yet transmitted to KRA. The control unit number, signature and QR code are added once eTIMS accepts it.`,
+      // KRA's QR code exists only once eTIMS accepts the invoice, so none is drawn before that.
+      qr: ["Scan for eTIMS verification", "(Available after transmission)"],
+    },
+    slogan: "Glow · Slay · Sparkle",
+    thanks: `Thank you for shopping with ${inv.seller_name} · ${store.hours}${store.whatsapp_number ? ` · WhatsApp ${store.whatsapp_number}` : ""}`,
+  };
 }

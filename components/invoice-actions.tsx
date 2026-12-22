@@ -1,49 +1,43 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText, Loader2 } from "lucide-react";
+import { Download, FileText, Loader2, Printer } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { InvoiceBundle } from "@/lib/invoices";
 
+type Kind = "print" | "pdf" | "docx";
+
 /**
- * View the invoice as a PDF in a new tab (print from there) or save it. The PDF is made in the
- * browser on click; the PDF library is loaded only then, so the page itself stays light.
+ * Print the invoice on screen, or save it as a PDF or an editable Word file. All three show the
+ * page's own invoice (`invoiceView()` in lib/invoices.ts), so they always match it. The files are
+ * made in the browser on click; their libraries load only then, so the page itself stays light.
  */
 export function InvoiceActions({ bundles }: { bundles: InvoiceBundle[] }) {
-  const [busy, setBusy] = useState<null | "view" | "download">(null);
-  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState<null | Kind>(null);
+  const [error, setError] = useState<null | string>(null);
 
-  async function make(kind: "view" | "download") {
-    setBusy(kind); setError(false);
-    // Open the tab now, while the click still counts, so pop-up blockers allow it.
-    const tab = kind === "view" ? window.open("", "_blank") : null;
+  async function save(kind: "pdf" | "docx") {
+    setBusy(kind); setError(null);
     try {
-      const { invoicePdf } = await import("@/lib/invoice-pdf");
-      const { blob, fileName } = await invoicePdf(bundles);
+      const { blob, fileName } = kind === "pdf" ? await (await import("@/lib/invoice-pdf")).invoicePdf(bundles) : await (await import("@/lib/invoice-docx")).invoiceDocx(bundles);
       const url = URL.createObjectURL(blob);
-      if (tab) tab.location.href = url;
-      else {
-        const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
-        document.body.appendChild(a); a.click(); a.remove();
-      }
+      const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
+      document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      tab?.close();
-      setError(true);
+      setError(`The ${kind === "pdf" ? "PDF" : "Word file"} couldn't be made. Please try again.`);
     } finally {
       setBusy(null);
     }
   }
+  const icon = (kind: Kind, Icon: typeof Printer) => (busy === kind ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="secondary" disabled={!!busy} onClick={() => make("view")}>
-        {busy === "view" ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />} View PDF
-      </Button>
-      <Button disabled={!!busy} onClick={() => make("download")}>
-        {busy === "download" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Download PDF
-      </Button>
-      {error && <p className="w-full text-sm text-rose-fg" role="alert">The PDF couldn&apos;t be made. Please try again.</p>}
+    <div className="no-print flex flex-wrap items-center gap-2">
+      <Button variant="secondary" disabled={!!busy} onClick={() => window.print()}>{icon("print", Printer)} Print</Button>
+      <Button variant="secondary" disabled={!!busy} onClick={() => save("docx")}>{icon("docx", FileText)} DOCX</Button>
+      <Button disabled={!!busy} onClick={() => save("pdf")}>{icon("pdf", Download)} PDF</Button>
+      {error && <p className="w-full text-sm text-rose-fg" role="alert">{error}</p>}
     </div>
   );
 }

@@ -1,8 +1,6 @@
 import { DM_Serif_Display, Great_Vibes } from "next/font/google";
 import { CheckCircle2, Info, QrCode } from "lucide-react";
-import { formatDateTimeFull, kes, PAYMENT_LABEL, PAYMENT_STATUS_META } from "@/lib/format";
-import { ETIMS_META, INVOICE_FOOTER_CATEGORIES, vatHeading, type InvoiceBundle } from "@/lib/invoices";
-import { TAX_TYPES, type TaxType } from "@/lib/tax";
+import { INVOICE_FOOTER_CATEGORIES, invoiceView, type InvoiceBundle } from "@/lib/invoices";
 import { cx } from "@/components/ui";
 
 // Nicholas's invoice template (2026-10-31, second version). The PDF (lib/invoice-pdf.tsx) follows the same layout.
@@ -11,18 +9,11 @@ const script = Great_Vibes({ weight: "400", subsets: ["latin"] });
 const NAVY = "text-navy";
 const LABEL = "text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted";
 
-export function InvoiceDocument({ bundle: { invoice: inv, payments, paymentStatus, store } }: { bundle: InvoiceBundle }) {
-  const credit = inv.kind === "credit_note";
-  const summary = (Object.entries(inv.tax_summary) as [TaxType, { rate: number; taxable: number; tax: number }][]).sort(([a], [b]) => a.localeCompare(b));
-  const vatTitle = vatHeading(inv.lines.map((l) => l.tax_rate));
-  const status = credit ? { label: "Credited", tone: "rose" } : PAYMENT_STATUS_META[paymentStatus] ?? { label: paymentStatus, tone: "neutral" };
-  const paid = status.tone === "teal" || status.tone === "mint";
-  const etims = ETIMS_META[inv.etims_status];
-  // The PIN on the invoice; one issued before the PIN was saved shows the one in Settings.
-  const sellerPin = inv.seller_kra_pin ?? store.kra_pin;
-
+/** An invoice or credit note on screen and in print. It only lays out `invoiceView()`; the PDF and DOCX lay out the same view. */
+export function InvoiceDocument({ bundle }: { bundle: InvoiceBundle }) {
+  const v = invoiceView(bundle);
   return (
-    <article className="overflow-hidden rounded-3xl border border-line bg-white text-[15px] shadow-[0_12px_40px_-24px_rgba(31,26,29,0.35)]">
+    <article className="invoice-print overflow-hidden rounded-3xl border border-line bg-white text-[15px] shadow-[0_12px_40px_-24px_rgba(31,26,29,0.35)]">
       <div className="space-y-7 p-6 sm:p-10">
         {/* Shop and document */}
         <header className="flex flex-col gap-6 border-b border-line pb-7 sm:flex-row sm:items-start">
@@ -30,93 +21,98 @@ export function InvoiceDocument({ bundle: { invoice: inv, payments, paymentStatu
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/sparkle-logo.svg" alt="" width={1313} height={1116} className="h-16 w-auto shrink-0 sm:h-24" />
             <div className="space-y-0.5 text-ink-muted">
-              <p className={cx(serif.className, NAVY, "text-2xl leading-tight sm:text-[28px]")}>{inv.seller_name}</p>
-              <p>{store.address}</p>
-              {store.landmark && <p>{store.landmark}</p>}
-              {sellerPin && <p className="pt-3 font-bold text-ink">KRA PIN: {sellerPin}</p>}
+              <p className={cx(serif.className, NAVY, "text-2xl leading-tight sm:text-[28px]")}>{v.seller.name}</p>
+              <p>{v.seller.address}</p>
+              {v.seller.landmark && <p>{v.seller.landmark}</p>}
+              {v.seller.pin && <p className="pt-3 font-bold text-ink">KRA PIN: {v.seller.pin}</p>}
             </div>
           </div>
           <div className="sm:border-l sm:border-line sm:pl-8">
-            <p className={LABEL}>{credit ? "Credit note" : "Tax invoice"}</p>
-            <p className={cx(NAVY, "mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl")}>{inv.invoice_number}</p>
-            <p className={cx("mt-3 inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-semibold", paid ? "bg-mint-bg text-ink" : "bg-rose-bg text-rose-fg")}>
-              {paid && <CheckCircle2 className="size-5 fill-mint-fg text-white" />}{status.label}
+            <p className={LABEL}>{v.docLabel}</p>
+            <p className={cx(NAVY, "mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl")}>{v.number}</p>
+            <p className={cx("mt-3 inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-semibold", v.status.paid ? "bg-mint-bg text-ink" : "bg-rose-bg text-rose-fg")}>
+              {v.status.paid && <CheckCircle2 className="size-5 fill-mint-fg text-white" />}{v.status.label}
             </p>
           </div>
         </header>
 
         {/* Key facts */}
         <dl className="grid grid-cols-2 gap-y-4 border-b border-line pb-7 sm:grid-cols-4 sm:divide-x sm:divide-line">
-          {[["Issued date", formatDateTimeFull(inv.issued_at)], ["Order no.", inv.order?.order_number ?? "—"],
-            [credit ? "Credits invoice" : "Currency", credit ? inv.original?.invoice_number ?? "—" : "Kenya Shillings"]].map(([k, v]) => (
-            <div key={k} className="sm:px-6 sm:first:pl-0"><dt className={LABEL}>{k}</dt><dd className="mt-1.5 text-[17px]">{v}</dd></div>
+          {v.facts.map(([k, val]) => (
+            <div key={k} className="sm:px-6 sm:first:pl-0"><dt className={LABEL}>{k}</dt><dd className="mt-1.5 text-[17px]">{val}</dd></div>
           ))}
-          <div className="sm:px-6"><dt className={LABEL}>{credit ? "Total credited" : "Total amount"}</dt><dd className="mt-0.5 text-3xl font-extrabold text-brand-600">{kes(inv.total_amount)}</dd></div>
+          <div className="sm:px-6"><dt className={LABEL}>{v.totalLabel}</dt><dd className="mt-0.5 text-3xl font-extrabold text-brand-600">{v.total}</dd></div>
         </dl>
 
         {/* Parties */}
         <section className="grid gap-4 sm:grid-cols-[1.35fr_1fr]">
           <div className="rounded-2xl bg-surface p-5">
             <p className={LABEL}>Billed to</p>
-            <p className={cx(NAVY, "mt-2 text-xl font-bold")}>{inv.buyer_name ?? "Walk-in customer"}</p>
-            {inv.buyer_phone && <p className="text-ink-muted">{inv.buyer_phone}</p>}
-            <p className="mt-1 text-ink-muted">KRA PIN: {inv.buyer_kra_pin ?? "—"}</p>
+            <p className={cx(NAVY, "mt-2 text-xl font-bold")}>{v.buyer.name}</p>
+            {v.buyer.phone && <p className="text-ink-muted">{v.buyer.phone}</p>}
+            <p className="mt-1 text-ink-muted">KRA PIN: {v.buyer.pin}</p>
           </div>
           <div className="rounded-2xl bg-surface p-5">
-            <p className={LABEL}>{credit ? "Refund details" : "Payment details"}</p>
-            {payments.length === 1 ? (
+            <p className={LABEL}>{v.paymentTitle}</p>
+            {v.payments.length === 1 ? (
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-8 gap-y-1.5">
-                <dt className="text-ink-muted">Method</dt><dd>{PAYMENT_LABEL[payments[0].method]}</dd>
-                <dt className="text-ink-muted">Reference</dt><dd>{payments[0].provider_reference ?? "—"}</dd>
-                <dt className="text-ink-muted">Amount paid</dt><dd>{kes(payments[0].amount)}</dd>
+                <dt className="text-ink-muted">Method</dt><dd>{v.payments[0].method}</dd>
+                <dt className="text-ink-muted">Reference</dt><dd>{v.payments[0].reference}</dd>
+                <dt className="text-ink-muted">Amount paid</dt><dd>{v.payments[0].amount}</dd>
               </dl>
-            ) : payments.length ? (
+            ) : v.payments.length ? (
               <ul className="mt-2 space-y-1.5">
-                {payments.map((p, i) => (
-                  <li key={i} className="flex justify-between gap-3"><span>{PAYMENT_LABEL[p.method]} <span className="text-sm text-ink-muted">{p.provider_reference}</span></span><span>{kes(p.amount)}</span></li>
+                {v.payments.map((p, i) => (
+                  <li key={i} className="flex justify-between gap-3"><span>{p.method} <span className="text-sm text-ink-muted">{p.reference}</span></span><span>{p.amount}</span></li>
                 ))}
-                <li className="flex justify-between gap-3 border-t border-line pt-1.5 font-semibold"><span>Amount paid</span><span>{kes(payments.reduce((s, p) => s + p.amount, 0))}</span></li>
+                <li className="flex justify-between gap-3 border-t border-line pt-1.5 font-semibold"><span>Amount paid</span><span>{v.amountPaid}</span></li>
               </ul>
             ) : <p className="mt-2 text-ink-muted">—</p>}
           </div>
         </section>
 
-        {/* Lines */}
+        {/* Lines: a table from tablets up and in print, stacked on phones (the same fields) */}
         <section>
-          <table className="hidden w-full sm:table">
+          <table className="hidden w-full sm:table print:table">
             <thead className="bg-brand-50 text-left text-xs font-semibold uppercase tracking-[0.12em]">
               <tr>
                 <th className="rounded-l-xl px-4 py-3.5">#</th><th className="px-3 py-3.5">Product</th><th className="px-3 py-3.5 text-right">Qty</th>
                 <th className="px-3 py-3.5 text-right">Unit price</th><th className="px-3 py-3.5 text-right">Discount</th>
-                <th className="px-3 py-3.5 text-right">{vatTitle}</th><th className="rounded-r-xl px-4 py-3.5 text-right">Amount</th>
+                <th className="px-3 py-3.5 text-right">{v.vatTitle}</th><th className="rounded-r-xl px-4 py-3.5 text-right">Amount</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line border-b border-line">
-              {inv.lines.map((l, i) => (
-                <tr key={i} className="align-top">
-                  <td className="px-4 py-4">{i + 1}</td>
+              {v.lines.map((l) => (
+                <tr key={l.no} className="align-top print:break-inside-avoid">
+                  <td className="px-4 py-4">{l.no}</td>
                   <td className="px-3 py-4"><p className={cx(NAVY, "font-bold")}>{l.name}</p>{l.sku && <p className="text-sm text-ink-muted">{l.sku}</p>}</td>
                   <td className="px-3 py-4 text-right">{l.quantity}</td>
-                  <td className="px-3 py-4 text-right">{kes(l.unit_price)}</td>
-                  <td className="px-3 py-4 text-right">{l.discount ? `-${kes(l.discount)}` : "—"}</td>
-                  <td className="px-3 py-4 text-right">{kes(l.tax)}{vatTitle === "VAT" && <span className="block text-xs text-ink-muted">{l.tax_type} · {l.tax_rate}%</span>}</td>
-                  <td className="px-4 py-4 text-right font-bold">{kes(l.total)}</td>
+                  <td className="px-3 py-4 text-right">{l.unitPrice}</td>
+                  <td className="px-3 py-4 text-right">{l.discount}</td>
+                  <td className="px-3 py-4 text-right">{l.vat}{l.vatNote && <span className="block text-xs text-ink-muted">{l.vatNote}</span>}</td>
+                  <td className="px-4 py-4 text-right font-bold">{l.amount}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <ul className="divide-y divide-line rounded-2xl border border-line sm:hidden">
-            {inv.lines.map((l, i) => (
-              <li key={i} className="p-4">
-                <div className="flex justify-between gap-3"><p className={cx(NAVY, "font-bold")}>{l.name}</p><p className="font-bold">{kes(l.total)}</p></div>
-                <p className="text-sm text-ink-muted">{l.quantity} × {kes(l.unit_price)}{l.discount ? ` · discount -${kes(l.discount)}` : ""} · VAT {l.tax_rate}% {kes(l.tax)}</p>
+          <ul className="divide-y divide-line rounded-2xl border border-line sm:hidden print:hidden">
+            {v.lines.map((l) => (
+              <li key={l.no} className="p-4">
+                <div className="flex justify-between gap-3"><p className={cx(NAVY, "font-bold")}>{l.no}. {l.name}</p><p className="font-bold">{l.amount}</p></div>
+                {l.sku && <p className="text-sm text-ink-muted">{l.sku}</p>}
+                <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+                  <dt className="text-ink-muted">Qty</dt><dd className="text-right">{l.quantity}</dd>
+                  <dt className="text-ink-muted">Unit price</dt><dd className="text-right">{l.unitPrice}</dd>
+                  <dt className="text-ink-muted">Discount</dt><dd className="text-right">{l.discount}</dd>
+                  <dt className="text-ink-muted">{l.vatNote ? `VAT (${l.vatNote})` : v.vatTitle}</dt><dd className="text-right">{l.vat}</dd>
+                </dl>
               </li>
             ))}
           </ul>
         </section>
 
         {/* Tax summary and totals */}
-        <section className="grid gap-6 sm:grid-cols-2">
+        <section className="grid gap-6 sm:grid-cols-2 print:break-inside-avoid">
           <div>
             <p className={cx(LABEL, NAVY)}>Tax summary</p>
             <table className="mt-3 w-full">
@@ -124,43 +120,37 @@ export function InvoiceDocument({ bundle: { invoice: inv, payments, paymentStatu
                 <tr><th className="py-2 pl-2">Rate</th><th className="py-2 text-right">Taxable amount</th><th className="py-2 pr-2 text-right">VAT amount</th></tr>
               </thead>
               <tbody>
-                {summary.map(([t, s]) => (
-                  <tr key={t}><td className="py-2.5 pl-2">{t} - {TAX_TYPES[t]}</td><td className="py-2.5 text-right">{kes(s.taxable)}</td><td className="py-2.5 pr-2 text-right">{kes(s.tax)}</td></tr>
+                {v.taxSummary.map((t) => (
+                  <tr key={t.rate}><td className="py-2.5 pl-2">{t.rate}</td><td className="py-2.5 text-right">{t.taxable}</td><td className="py-2.5 pr-2 text-right">{t.vat}</td></tr>
                 ))}
                 <tr className="bg-surface font-bold">
                   <td className="rounded-l-lg py-2.5 pl-2">Total</td>
-                  <td className="py-2.5 text-right">{kes(summary.reduce((a, [, s]) => a + s.taxable, 0))}</td>
-                  <td className="rounded-r-lg py-2.5 pr-2 text-right">{kes(inv.tax_amount)}</td>
+                  <td className="py-2.5 text-right">{v.taxTotal.taxable}</td>
+                  <td className="rounded-r-lg py-2.5 pr-2 text-right">{v.taxTotal.vat}</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <dl className="h-fit space-y-2 rounded-2xl bg-brand-50 p-6 text-[17px]">
-            <div className="flex justify-between"><dt>{inv.prices_include_vat ? "Subtotal (incl. VAT)" : "Subtotal (excl. VAT)"}</dt><dd>{kes(inv.subtotal)}</dd></div>
-            {inv.discount_amount > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>-{kes(inv.discount_amount)}</dd></div>}
-            {inv.delivery_amount > 0 && <div className="flex justify-between"><dt>Delivery</dt><dd>{kes(inv.delivery_amount)}</dd></div>}
-            {!inv.prices_include_vat && <div className="flex justify-between"><dt>{vatTitle}</dt><dd>{kes(inv.tax_amount)}</dd></div>}
+            {v.totals.map(([k, val]) => <div key={k} className="flex justify-between"><dt>{k}</dt><dd>{val}</dd></div>)}
             <div className="!mt-4 flex items-center justify-between border-t border-brand-200 pt-4">
-              <dt className={cx(NAVY, "text-2xl font-extrabold")}>{credit ? "Total credited" : "Total"}</dt>
-              <dd className="text-3xl font-extrabold text-brand-600">{kes(inv.total_amount)}</dd>
+              <dt className={cx(NAVY, "text-2xl font-extrabold")}>{v.grandLabel}</dt>
+              <dd className="text-3xl font-extrabold text-brand-600">{v.total}</dd>
             </div>
-            {inv.prices_include_vat && <div className="flex justify-between text-[15px] text-ink-muted"><dt>{vatTitle.replace("VAT", "Includes VAT")}</dt><dd>{kes(inv.tax_amount)}</dd></div>}
+            {v.includesVat && <div className="flex justify-between text-[15px] text-ink-muted"><dt>{v.includesVat[0]}</dt><dd>{v.includesVat[1]}</dd></div>}
           </dl>
         </section>
 
         {/* eTIMS */}
-        <section className={cx("flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center", inv.etims_status === "sent" ? "bg-mint-bg" : "bg-amber-bg")}>
-          <Info className={cx("size-6 shrink-0 text-white sm:self-start", inv.etims_status === "sent" ? "fill-mint-fg" : "fill-amber-500")} />
+        <section className={cx("flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center print:break-inside-avoid", v.etims.sent ? "bg-mint-bg" : "bg-amber-bg")}>
+          <Info className={cx("size-6 shrink-0 text-white sm:self-start", v.etims.sent ? "fill-mint-fg" : "fill-amber-500")} />
           <div className="flex-1">
-            <p className="font-bold text-amber-fg">KRA eTIMS – {etims.label}</p>
-            {inv.etims_status === "sent"
-              ? <p>CU invoice no. {inv.etims_receipt_number} · Signature {inv.etims_signature}</p>
-              : <p>{inv.etims_status === "failed" && inv.etims_error ? `${inv.etims_error} ` : ""}Not yet transmitted to KRA. The control unit number, signature and QR code are added once eTIMS accepts it.</p>}
+            <p className="font-bold text-amber-fg">{v.etims.title}</p>
+            <p>{v.etims.text}</p>
           </div>
           <div className="flex items-center gap-3 sm:border-l sm:border-amber-fg/20 sm:pl-5">
-            {/* KRA's QR code exists only once eTIMS accepts the invoice, so none is shown before that. */}
             <span className="grid size-16 shrink-0 place-items-center rounded-lg border-2 border-dashed border-amber-fg/30 bg-white/60 text-ink-muted"><QrCode className="size-8 opacity-50" /></span>
-            <p className="text-sm"><span className="font-semibold">Scan for eTIMS verification</span><span className="block text-ink-muted">(Available after transmission)</span></p>
+            <p className="text-sm"><span className="font-semibold">{v.etims.qr[0]}</span><span className="block text-ink-muted">{v.etims.qr[1]}</span></p>
           </div>
         </section>
 
@@ -179,8 +169,8 @@ export function InvoiceDocument({ bundle: { invoice: inv, payments, paymentStatu
           ))}
         </svg>
         <div className="relative">
-          <p className="text-sm text-ink-muted">Thank you for shopping with {inv.seller_name} · {store.hours}{store.whatsapp_number ? ` · WhatsApp ${store.whatsapp_number}` : ""}</p>
-          <p className={cx(script.className, "mt-3 text-5xl leading-tight text-brand-600")}>Glow · Slay · Sparkle</p>
+          <p className="text-sm text-ink-muted">{v.thanks}</p>
+          <p className={cx(script.className, "mt-3 text-5xl leading-tight text-brand-600")}>{v.slogan}</p>
           <svg aria-hidden viewBox="0 0 240 20" className="mx-auto -mt-1 h-5 w-60 text-brand-600">
             <path d="M5 10 C 70 16, 100 14, 112 11 M128 11 C 140 14, 170 16, 235 10" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
             <path d="M120 16 C 112 10, 112 5, 116 4.5 C 118.5 4.2, 120 6, 120 7.5 C 120 6, 121.5 4.2, 124 4.5 C 128 5, 128 10, 120 16 Z" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinejoin="round" />

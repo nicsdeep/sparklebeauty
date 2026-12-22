@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Invoices: one source for the page, print, PDF and DOCX
+
+- **Why:** Nicholas asked for strict parity: the same invoice must show the same number, customer, order, date, items, quantities, prices, subtotal, VAT, total and payment / eTIMS status in every format, with nothing recalculated per format.
+- **What:** `invoiceView()` in `lib/invoices.ts` turns the one `InvoiceBundle` into everything an invoice says, already written out as text. `components/invoice-document.tsx`, `lib/invoice-pdf.tsx` and the new `lib/invoice-docx.ts` only lay that out. Before, the page and the PDF each formatted and summed for themselves (they agreed, but nothing made them).
+- **New:** a DOCX export, and a Print button that prints the invoice alone on A4 (`.invoice-print` in `app/globals.css`). The actions are now Print, DOCX, PDF; "View PDF" (open in a new tab to print) is replaced by Print.
+- **Phone layout:** each line now also shows its discount and VAT title, so it carries the same fields as the table.
+- **New rule:** AGENTS §10 rule 12. A source test checks that no format file reads the invoice or does arithmetic, and a smoke test downloads the PDF and DOCX.
+- **Tested:** local build against the live database on five real documents (VAT-inclusive with delivery, VAT-exclusive, 21 lines with split payment, a credit note, and an order's invoice plus credit note on the customer page): every text on the desktop page is also in the PDF, the DOCX, print from desktop and print from a phone. Not tested: a real printer, Microsoft Word (opened with LibreOffice), an invoice already sent to eTIMS (none exists).
+- **Not changed:** the Invoices list's preview drawer still reads the invoice row itself (it is a summary, not the document). No "Send to eTIMS" button: eTIMS stays pending.
+
 ## 2026-12-22 — Claude — Reports: Sales by category is a donut
 
 - **Why:** Nicholas asked for the donut from his Reports mockup, which the revamp had drawn as bars.

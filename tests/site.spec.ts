@@ -236,6 +236,26 @@ test("admin lists open a preview drawer beside the list on a desktop", async ({ 
   }
 });
 
+test("an invoice's page, PDF and DOCX are the same invoice", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/invoices");
+  await page.locator('a[href^="/admin/invoices/"]').first().click();
+  await page.waitForURL(/\/admin\/invoices\/[0-9a-f-]{36}/);
+  const invoice = page.locator(".invoice-print");
+  const number = (await invoice.getByText(/^(INV|CN)-\d+$/).first().textContent())!;
+  for (const label of ["Issued date", "Order no.", "Billed to", "Tax summary"]) await expect(invoice.getByText(label, { exact: true })).toBeVisible();
+  await expect(invoice.getByText(/^KRA eTIMS – /)).toBeVisible();
+  // Print, an editable Word file and a PDF, each named after the invoice on screen.
+  await expect(page.getByRole("button", { name: "Print", exact: true })).toBeVisible();
+  for (const [button, ext] of [["DOCX", "docx"], ["PDF", "pdf"]]) {
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button, exact: true }).click()]);
+    expect(file.suggestedFilename()).toBe(`${number}_Sparkle.${ext}`);
+  }
+});
+
 test("admin reports: tabs, filters and one Export menu; the CSV is the report on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
