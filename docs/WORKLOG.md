@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Invoice preview drawer uses the shared invoice view
+
+- **Why:** Nicholas asked for the Invoices list's preview drawer to use the same source as the invoice page, print, PDF and DOCX. It read the invoice row itself and showed a credit note's amounts with a minus sign, which the document doesn't.
+- **What:** `app/admin/invoices/invoice-preview.tsx` now lays out `invoiceView()`. It gets the invoice's `InvoiceBundle` from a new staff-only server action, `previewInvoice()` (`app/admin/invoices/actions.ts`), which calls the same `loadInvoice()` as the invoice page. The drawer now also shows the issue date, payment status and payment details, and the document's own totals rows.
+- **Rule:** AGENTS §10 rule 12 and its source test now name the drawer too.
+- **Tested:** local build against the live database: the drawer for an invoice, a 21-line invoice and a credit note against each one's full page; Escape, Back and switching rows. tsc, lint and source tests pass.
+
 ## 2026-12-22 — Claude — Fix the new invoice smoke test
 
 - **Why:** after the invoice change merged, the post-deploy run failed on its new test only: it clicked the first invoice link, which is the phone row's link and is hidden on a desktop. The site was fine.

@@ -113,10 +113,10 @@ test("the dashboard date picker reads only sensible periods from the URL", () =>
 
 test("the invoice page, print, PDF and DOCX lay out one shared invoice (AGENTS §10 rule 12)", () => {
   // No format reads the invoice, formats money or adds anything up itself: they only lay out invoiceView().
-  for (const path of ["components/invoice-document.tsx", "lib/invoice-pdf.tsx", "lib/invoice-docx.ts"]) {
+  for (const path of ["components/invoice-document.tsx", "lib/invoice-pdf.tsx", "lib/invoice-docx.ts", "app/admin/invoices/invoice-preview.tsx"]) {
     const text = readFileSync(path, "utf8");
     expect(text, path).toContain("invoiceView(");
-    expect(text.match(/\bkes\(|\.reduce\(|lib\/format|\binv\.|\.invoice\.(?!id\b|invoice_number\b|seller_name\b|order\b)|toFixed|Math\./g) ?? [], path).toEqual([]);
+    expect(text.match(/\bkes\(|\.reduce\(|lib\/format|\binv\.|\.invoice\.(?!id\b|invoice_number\b|seller_name\b|order\b|order_id\b|etims_status\b)|toFixed|Math\./g) ?? [], path).toEqual([]);
   }
   // The view shows the stored figures as they are, and its totals are the invoice's own.
   const line = { name: "Hair Gel", sku: "HG1", quantity: 2, unit_price: 360, amount: 720, discount: 0, taxable: 620.69, tax_type: "B", tax_rate: 16, tax: 99.31, total: 720 };
@@ -133,5 +133,5 @@ test("the invoice page, print, PDF and DOCX lay out one shared invoice (AGENTS �
   expect(v.lines).toEqual([{ no: "1", name: "Hair Gel", sku: "HG1", quantity: "2", unitPrice: "KES 360", discount: "—", vat: "KES 99.31", vatNote: null, rate: "16%", amount: "KES 720" }]);
   expect(v.totals).toEqual([["Subtotal (incl. VAT)", "KES 720"], ["Discount", "-KES 20"], ["Delivery", "KES 127"]]);
   expect(v.includesVat).toEqual(["Includes VAT (16%)", "KES 99.31"]);
-  expect([v.etims.sent, v.etims.title, v.status]).toEqual([false, "KRA eTIMS – Waiting for eTIMS", { label: "Paid", paid: true }]);
+  expect([v.etims.sent, v.etims.label, v.etims.title, v.status]).toEqual([false, "Waiting for eTIMS", "KRA eTIMS – Waiting for eTIMS", { label: "Paid", paid: true }]);
 });
