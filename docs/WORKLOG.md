@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Settings page revamp
+
+- **Why:** Nicholas: the Settings page was one long form; make it a compact workspace with sections that open when needed, without changing any setting, permission or save logic.
+- **What:** `/admin/settings` starts with six shortcut cards (`shortcuts.tsx`) that jump to a section and open it. Shop Details is a summary (name, hours, address, landmark, WhatsApp, email, phone lines) until Edit. Delivery Pricing, Tax and KRA, Channels & Links, Price Lists, Announcement Bar and Homepage Banner are closed `CollapsibleCard`s. Work Users are compact rows; adding or editing one opens the shared `Sheet`. Desktops show two columns.
+- **Unchanged:** every field keeps its name and `saveStoreSettings`, `saveStaffUser`, `setUserActive`, `saveAnnouncements` and `saveHeroBanner` are untouched. Shop details, phones, delivery, tax and links are still one form with one "Save Settings"; closed sections stay in the form, so typed values are kept and posted. The map and social links moved from Shop details into Channels & Links; phone numbers moved into Shop Details.
+- **Still separate saves:** Announcement Bar and Homepage Banner keep their own Save buttons inside their sections, because they save to other tables through other actions.
+- **Shared piece:** `CollapsibleCard` takes an optional `id` and `icon`.
+- **Tests:** new smoke test "admin settings: a summary first…".
+- **Tested:** local build against the live database at 1440, 390 and 320 px, closed and with everything open: no sideways scroll, no errors; the form posts the same 19 field names as before; shortcuts open sections; typed values survive closing; an empty required field reopens the editor. Nothing was saved, so the save actions themselves were not exercised.
+
 ## 2026-12-22 — Claude — Suggestions page revamp
 
 - **Why:** Nicholas: the Suggestions page was too long and repetitive; make it an actionable workspace on phones and desktops, with no change to the rules, data or actions.

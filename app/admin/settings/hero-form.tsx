@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Image as ImageIcon } from "lucide-react";
 import { Button, CollapsibleCard, Field, inputClass } from "@/components/ui";
 import type { HeroBanner } from "@/lib/hero";
 import { saveHeroBanner } from "../actions";
@@ -28,9 +29,9 @@ export function HeroForm({ banner }: { banner: HeroBanner }) {
   }
 
   return (
-    <CollapsibleCard title="Homepage banner"
-      subtitle="The background artwork should be image only, with no text or logo in it. The text below is shown on top.">
-      <form onSubmit={keepValues(submit)} className="grid gap-4 p-5 lg:grid-cols-2">
+    <CollapsibleCard id="banner" icon={ImageIcon} title="Homepage Banner" subtitle="The artwork and text at the top of the shop's home page.">
+      <form onSubmit={keepValues(submit)} className="grid gap-4 p-4 sm:p-5 lg:max-xl:grid-cols-2">
+        <p className="text-sm text-ink-muted lg:max-xl:col-span-2">The background artwork should be image only, with no text or logo in it. The text is shown on top.</p>
         {banner.id && <input type="hidden" name="id" value={banner.id} />}
         <div className="space-y-4">
           <Field label="Background image" hint="A site path like /brand/hero-banner.jpg, or an https:// link. Wide artwork (about 2048×768) with space on the left works best.">
@@ -61,7 +62,7 @@ export function HeroForm({ banner }: { banner: HeroBanner }) {
           </div>
           <Field label="Trust line (shown with 5 stars)"><input name="trust_text" defaultValue={banner.trust_text ?? ""} className={inputClass} /></Field>
         </div>
-        <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
+        <div className="flex flex-wrap items-center gap-3 lg:max-xl:col-span-2">
           <Button size="lg" disabled={pending}>{pending ? "Saving…" : "Save Banner"}</Button>
           {msg && <p className={msg.ok ? "text-mint-fg" : "text-rose-fg"} role="status">{msg.text}</p>}
         </div>
