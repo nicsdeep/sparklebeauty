@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Banknote, BarChart3, Package, ReceiptText, ShoppingCart } from "lucide-react";
-import { Card, CardHeader, PageHeader, cx } from "@/components/ui";
+import { Card, CardHeader, PageHeader } from "@/components/ui";
+import { ViewTabs } from "@/components/admin/rows";
 import { BarChart, HBars, SplitBar, Stat, StatGrid } from "@/components/admin/charts";
 import { dayKey, GROUP_LABEL, loadSales } from "@/lib/sales-data";
 import { CHANNEL_META, kes, PAYMENT_LABEL } from "@/lib/format";
@@ -42,10 +42,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={BarChart3} title="Reports" subtitle="Sales across the website and the shop (cancelled orders excluded)."
-        action={<div className="flex gap-2">{RANGES.map((r) => (
-          <Link key={r} href={`/admin/reports?days=${r}`} aria-current={r === days ? "page" : undefined} className={cx("whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold", r === days ? "bg-brand-600 text-white" : "border border-line bg-white")}>Last {r} days</Link>
-        ))}</div>} />
+      <PageHeader icon={BarChart3} title="Reports" subtitle="Sales across the website and the shop (cancelled orders excluded)." />
+      <ViewTabs label="Report period" current={String(days)} tabs={RANGES.map((r) => ({ key: String(r), label: `Last ${r} days`, href: `/admin/reports?days=${r}` }))} />
       <StatGrid>
         <Stat icon={Banknote} iconTone="bg-mint-bg text-mint-fg" label="Revenue" value={kes(revenue)} />
         <Stat icon={ShoppingCart} label="Orders" value={sales.length.toLocaleString()} />

@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Reports was 43 px too wide on the smallest phones
+
+- **Why:** after the admin-wide design pass (#171), the live smoke test "admin pages have no sideways scrolling on a phone" failed. At 320 px the Reports page's "Last 7 / 30 / 90 days" buttons, which that pass made non-wrapping, were wider than the screen. My local check covered 390 px for list pages but not 320 px.
+- **Fix:** the period buttons are now the shared `ViewTabs` under the header, which scroll within their own row. The 320 px smoke test now covers every admin list page, not six.
+- **Tested:** all 17 admin list pages on live at 320 px before the fix (only Reports failed); after the fix, a local build at 320 px, then the smoke tests on live after deploy (see the PR).
+
 ## 2026-12-22 — Claude — Admin-wide design pass: one system on every page
 
 - **Why:** Nicholas asked for every admin page to follow the design and UX already on Dashboard, Orders, POS and Products, without sending pages one by one, and without changing routes, queries, permissions or business logic.
