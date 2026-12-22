@@ -6,8 +6,8 @@ import { PeriodPicker } from "@/components/admin/period-picker";
 import { ProductImage } from "@/components/shop/product-image";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, kes, startOfTodayNairobi, channelMeta } from "@/lib/format";
-import { dayKey, loadSales, loadSalesBetween, loadStock, stockState } from "@/lib/sales-data";
-import { dayLabel, rangeLabel, readPeriod, todayNairobi } from "@/lib/period";
+import { loadSales, loadSalesBetween, loadStock, stockState, trendBuckets } from "@/lib/sales-data";
+import { rangeLabel, readPeriod, todayNairobi } from "@/lib/period";
 
 export const metadata = { title: "Dashboard" };
 
@@ -65,28 +65,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   // Sales trend: by hour for one day, by day up to two months, by week beyond.
   const todayDay = todayNairobi();
-  const oneDay = period.days.length === 1;
-  const weekly = period.days.length > 62;
-  const hourOf = (iso: string) => Number(new Date(iso).toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Nairobi" })) % 24;
-  const buckets = oneDay
-    ? [...Array(24)].map((_, h) => ({ key: String(h), label: `${String(h).padStart(2, "0")}:00` }))
-    : weekly
-      ? period.days.filter((_, i) => i % 7 === 0).map((d) => ({ key: d, label: dayLabel(d, false) }))
-      : period.days.map((d) => ({ key: d, label: dayLabel(d, false) }));
-  const bucketOf = (iso: string) => {
-    if (oneDay) return String(hourOf(iso));
-    const d = dayKey(iso);
-    if (!weekly) return d;
-    const i = period.days.indexOf(d);
-    return i < 0 ? d : period.days[i - (i % 7)];
-  };
+  const { oneDay, weekly, buckets, bucketOf } = trendBuckets(period);
   const byBucket = new Map(buckets.map((b) => [b.key, 0]));
   for (const s of periodSales) { const k = bucketOf(s.created_at); if (byBucket.has(k)) byBucket.set(k, byBucket.get(k)! + s.total); }
   // The current day (or week) is highlighted with its total; an hour-by-hour day highlights nothing.
   const nowBucket = period.toDay === todayDay && !oneDay ? bucketOf(new Date().toISOString()) : null;
   const trend = buckets.map((b) => ({ label: b.label, value: byBucket.get(b.key)!, highlight: b.key === nowBucket }));
   const periodTotal = sum(periodSales);
-  const reportDays = ({ "7d": 7, "30d": 30, "90d": 90 } as Record<string, number>)[period.key];
+  // Reports opens on the same dates.
+  const reportsHref = `/admin/reports?${period.key === "custom" ? `from=${period.fromDay}&to=${period.toDay}` : `period=${period.key}`}`;
 
   // Best sellers by product over the period, with each product's photo.
   const best = new Map<string, { name: string; qty: number; revenue: number }>();
@@ -137,12 +124,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Card className="min-[1024px]:col-span-2 min-[1440px]:col-span-1">
           <SectionTitle Icon={BarChart3} title={oneDay ? "Sales by hour" : weekly ? "Sales by week" : "Sales trend"}
             subtitle={`${rangeLabel(period.fromDay, period.toDay)} · ${kes(periodTotal)} · ${periodSales.length} order${periodSales.length === 1 ? "" : "s"}`}
-            action={<ViewAll href={reportDays ? `/admin/reports?days=${reportDays}` : "/admin/reports"} label="Reports" />} />
+            action={<ViewAll href={reportsHref} label="Reports" />} />
           <div className="px-4 pb-4 pt-9 lg:px-5"><BarChart data={trend} height={170} sparseLabels /></div>
         </Card>
 
         <Card>
-          <SectionTitle Icon={Trophy} title="Best sellers" subtitle={period.label} tone="text-amber-fg" action={<ViewAll href={reportDays ? `/admin/reports?days=${reportDays}` : "/admin/reports"} />} />
+          <SectionTitle Icon={Trophy} title="Best sellers" subtitle={period.label} tone="text-amber-fg" action={<ViewAll href={reportsHref} />} />
           {bestSellers.length ? (
             <ol className="p-2 lg:p-3">
               {bestSellers.map(([id, b], i) => {

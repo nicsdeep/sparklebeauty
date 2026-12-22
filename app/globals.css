@@ -67,6 +67,11 @@ body {
   .no-print {
     display: none !important;
   }
+  /* Reports: chart bars are backgrounds, which browsers leave out of print unless asked. */
+  .report-print, .report-print * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 /* WhatsApp button: twinkling sparkles and a soft pink glow (components/shop/whatsapp-chat.tsx). */
