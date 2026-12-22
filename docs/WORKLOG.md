@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Reports: the PDF is a designed A4 report
+
+- **Why:** Nicholas approved a design direction for the report PDF: a professional A4 business report, not the admin page exported.
+- **What:** `lib/report-pdf.tsx` is rebuilt. Every page has a branded header (logo, name, slogan) and footer (generated date, prepared by, page number), the only decorated parts. Page 1 is the executive page: title, period, five KPI cards with their change on the period before, the charts two to a row (revenue over time, category donut with its total, channels, payment methods), the top products table and the summary. The tables behind the charts follow under "Detailed breakdown" (page 2 on the Overview). Text is 8 pt or larger. The other report tabs use the same layout with their own charts and tables.
+- **Same data:** the PDF still only lays out the page's `ReportDoc`. Two fields were added to it in `lib/report.ts`: `days` (length of the period) and `preparedBy` (the signed-in staff member's name). Chart notes are printed with their tables.
+- **New file:** `lib/report-pdf-icons.ts`, the drawing data of the Lucide icons the Reports page uses, because the PDF library can't use lucide-react's components.
+- **Tests:** the reports smoke test downloads the PDF; a source test checks the PDF and DOCX read no sales themselves.
+- **Tested:** local build against the live database: PDFs for all six tabs, 7, 30 and 90 days, today (no sales) and a channel filter, opened and read page by page; the Overview's figures compared with the page's text. Not tested: a real printer.
 ## 2026-12-22 — Claude — Invoices: CSV export
 
 - **Why:** Nicholas asked for the CSV button from his invoice mockup.

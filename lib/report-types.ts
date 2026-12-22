@@ -47,6 +47,8 @@ export const DONUT_COLOURS = ["#d0237a", "#ec7fb5", "#f6c3dd", "#0aa8f2", "#0f6e
 export type ReportKpi = { key: string; label: string; value: string; /** Percent change on the period before; null when that had nothing to compare. */ change: number | null };
 export type ReportDoc = {
   tab: ReportTab; title: string; rangeLabel: string; fromDay: string; toDay: string; generatedAt: string;
+  /** How many days the period covers, and the staff member who made the report (for the PDF). */
+  days: number; preparedBy: string;
   /** The filters in force, as label and value ("Sales channel", "Online"). Empty when there are none. */
   filters: [string, string][];
   summary: string;
