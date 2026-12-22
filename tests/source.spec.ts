@@ -5,6 +5,7 @@ import { productType } from "../lib/product-type";
 import { callbackChecks, darajaTime, msisdn } from "../lib/mpesa";
 import { stkFailureMessage } from "../lib/mpesa-status";
 import { addDays, readPeriod, todayNairobi } from "../lib/period";
+import { invoiceView, type InvoiceBundle } from "../lib/invoices";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
 
@@ -108,4 +109,29 @@ test("the dashboard date picker reads only sensible periods from the URL", () =>
   for (const bad of [{ from: today, to: addDays(today, -1) }, { from: today, to: addDays(today, 1) }, { from: "2026-02-30", to: today }, { from: addDays(today, -400), to: today }]) {
     expect(readPeriod(bad).key).toBe("14d");
   }
+});
+
+test("the invoice page, print, PDF and DOCX lay out one shared invoice (AGENTS §10 rule 12)", () => {
+  // No format reads the invoice, formats money or adds anything up itself: they only lay out invoiceView().
+  for (const path of ["components/invoice-document.tsx", "lib/invoice-pdf.tsx", "lib/invoice-docx.ts"]) {
+    const text = readFileSync(path, "utf8");
+    expect(text, path).toContain("invoiceView(");
+    expect(text.match(/\bkes\(|\.reduce\(|lib\/format|\binv\.|\.invoice\.(?!id\b|invoice_number\b|seller_name\b|order\b)|toFixed|Math\./g) ?? [], path).toEqual([]);
+  }
+  // The view shows the stored figures as they are, and its totals are the invoice's own.
+  const line = { name: "Hair Gel", sku: "HG1", quantity: 2, unit_price: 360, amount: 720, discount: 0, taxable: 620.69, tax_type: "B", tax_rate: 16, tax: 99.31, total: 720 };
+  const bundle = {
+    invoice: { id: "1", kind: "invoice", invoice_number: "INV-1", order_id: "o", issued_at: "2026-12-21T15:40:00Z", seller_name: "Sparkle", seller_kra_pin: null, buyer_name: null, buyer_phone: null, buyer_kra_pin: null,
+      lines: [line], tax_summary: { B: { rate: 16, taxable: 620.69, tax: 99.31 } }, subtotal: 720, discount_amount: 20, delivery_amount: 127, tax_amount: 99.31, total_amount: 827, prices_include_vat: true,
+      etims_status: "pending", etims_receipt_number: null, etims_signature: null, etims_error: null, is_test: false, order: { order_number: "SPK-1" }, original: null },
+    payments: [{ method: "mpesa", amount: 800, provider_reference: "ABC" }, { method: "cash", amount: 27, provider_reference: null }],
+    paymentStatus: "paid", store: { address: "Kware", landmark: null, hours: "Daily", whatsapp_number: "0702388724", kra_pin: "P1" },
+  } as unknown as InvoiceBundle;
+  const v = invoiceView(bundle);
+  expect([v.number, v.docLabel, v.buyer.name, v.seller.pin, v.total, v.amountPaid]).toEqual(["INV-1", "Tax invoice", "Walk-in customer", "P1", "KES 827", "KES 827"]);
+  expect(v.facts[1]).toEqual(["Order no.", "SPK-1"]);
+  expect(v.lines).toEqual([{ no: "1", name: "Hair Gel", sku: "HG1", quantity: "2", unitPrice: "KES 360", discount: "—", vat: "KES 99.31", vatNote: null, rate: "16%", amount: "KES 720" }]);
+  expect(v.totals).toEqual([["Subtotal (incl. VAT)", "KES 720"], ["Discount", "-KES 20"], ["Delivery", "KES 127"]]);
+  expect(v.includesVat).toEqual(["Includes VAT (16%)", "KES 99.31"]);
+  expect([v.etims.sent, v.etims.title, v.status]).toEqual([false, "KRA eTIMS – Waiting for eTIMS", { label: "Paid", paid: true }]);
 });
