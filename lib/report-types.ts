@@ -32,6 +32,8 @@ export type ReportSection = {
   total?: Cell[];
   /** Draw the rows as bars of this column (rankings and splits). */
   bars?: number;
+  /** Draw those rows as a donut instead where there is room (the Overview and the PDF): shares of one whole. */
+  donut?: boolean;
   /** How many rows the screen shows before "all in the export"; print and the exports show every row. */
   screenRows?: number;
   /** The tab that holds the full version of a shortened table. */
@@ -39,6 +41,9 @@ export type ReportSection = {
   /** Set when the table was cut for the PDF and DOCX: how many records there are in all. */
   of?: number;
 };
+/** Donut slice colours, largest first: Sparkle pinks, then the logo blue, teal and grey. Shared by the page and the PDF. */
+export const DONUT_COLOURS = ["#d0237a", "#ec7fb5", "#f6c3dd", "#0aa8f2", "#0f6e66", "#9b9398"];
+
 export type ReportKpi = { key: string; label: string; value: string; /** Percent change on the period before; null when that had nothing to compare. */ change: number | null };
 export type ReportDoc = {
   tab: ReportTab; title: string; rangeLabel: string; fromDay: string; toDay: string; generatedAt: string;

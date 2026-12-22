@@ -1,12 +1,14 @@
-import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
+import { Circle, Document, Font, Image, Page, Path, StyleSheet, Svg, Text, View, pdf } from "@react-pdf/renderer";
 import { formatDateTimeFull } from "@/lib/format";
-import type { Cell, Column, ReportDoc, ReportSection } from "@/lib/report-types";
+import { DONUT_COLOURS, type Cell, type Column, type ReportDoc, type ReportSection } from "@/lib/report-types";
 
 // A4 PDF of a sales report, laid out for print (not a picture of the page). Made in the browser
 // from the Reports page's own report when someone chooses Export → Download PDF; this module and
 // the PDF library load only then. Fonts and logo are the site's own files in public/.
 
 const C = { brand: "#d0237a", brandSoft: "#fdf0f6", brandLine: "#f6c3dd", navy: "#1c2150", ink: "#1f1a1d", muted: "#645c61", line: "#e9e4e7", surface: "#f7f5f6", mint: "#1d7550", rose: "#b42318" };
+
+const C_SURFACE = "#efecee";
 
 let fontsFor: string | null = null;
 function registerFonts(origin: string) {
@@ -76,6 +78,41 @@ function Bars({ sec }: { sec: ReportSection }) {
   );
 }
 
+/** The same donut as the page: each row's share of the section's total, with its legend beside it. */
+function Donut({ sec }: { sec: ReportSection }) {
+  const values = sec.rows.map((r) => Number(r[sec.bars!]));
+  const total = values.reduce((t, v) => t + v, 0);
+  const R = 42;
+  let before = 0;
+  return (
+    <View wrap={false} style={[s.row, { alignItems: "center", gap: 18, marginBottom: 10 }]}>
+      <Svg width={92} height={92} viewBox="0 0 100 100">
+        <Circle cx={50} cy={50} r={R} fill="none" stroke={C_SURFACE} strokeWidth={13} />
+        {total > 0 && values.map((v, i) => {
+          if (v <= 0) return null;
+          const colour = DONUT_COLOURS[i % DONUT_COLOURS.length];
+          // One slice that is the whole: an arc can't close on itself, so draw the ring.
+          if (v >= total) return <Circle key={i} cx={50} cy={50} r={R} fill="none" stroke={colour} strokeWidth={13} />;
+          const a0 = (before / total) * 2 * Math.PI - Math.PI / 2, a1 = ((before + v) / total) * 2 * Math.PI - Math.PI / 2;
+          before += v;
+          const at = (a: number) => `${(50 + R * Math.cos(a)).toFixed(3)} ${(50 + R * Math.sin(a)).toFixed(3)}`;
+          return <Path key={i} d={`M ${at(a0)} A ${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${at(a1)}`} fill="none" stroke={colour} strokeWidth={13} />;
+        })}
+      </Svg>
+      <View style={{ flex: 1 }}>
+        {sec.rows.map((r, i) => (
+          <View key={i} style={[s.row, { alignItems: "center", marginBottom: 4 }]}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: DONUT_COLOURS[i % DONUT_COLOURS.length], marginRight: 6 }} />
+            <Text style={{ flex: 1 }}>{String(r[0])}</Text>
+            <Text style={[s.muted, { width: 44, textAlign: "right" }]}>{total ? Math.round((values[i] / total) * 1000) / 10 : 0}%</Text>
+          </View>
+        ))}
+      </View>
+      <View style={{ flex: 1 }} />
+    </View>
+  );
+}
+
 function Section({ sec }: { sec: ReportSection }) {
   const right = (c: Column) => c.kind !== "text";
   const cells = (r: Cell[], bold = false) => r.map((v, j) => (
@@ -90,8 +127,8 @@ function Section({ sec }: { sec: ReportSection }) {
       </View>
       {!sec.rows.length ? <Text style={s.muted}>No sales in this period.</Text> : (
         <>
-          {sec.bars != null && sec.rows.length <= 24 && <Bars sec={sec} />}
-          <View style={[s.row, { backgroundColor: C.brandSoft, borderTopLeftRadius: 4, borderTopRightRadius: 4, paddingVertical: 5 }]} wrap={false}>
+          {sec.donut ? <Donut sec={sec} /> : sec.bars != null && sec.rows.length <= 24 && <Bars sec={sec} />}
+          <View style={[s.row, { backgroundColor: C.brandSoft, borderTopLeftRadius: 4, borderTopRightRadius: 4, paddingVertical: 5 }]} wrap={false} minPresenceAhead={40}>
             {sec.columns.map((c, j) => <Text key={j} style={[s.th, { flex: flex(sec, j), paddingHorizontal: 4, textAlign: right(c) ? "right" : "left" }]}>{c.label}</Text>)}
           </View>
           {sec.rows.map((r, i) => <View key={i} wrap={false} style={[s.row, { paddingVertical: 4, borderBottomWidth: 0.5, borderBottomColor: C.line }]}>{cells(r)}</View>)}
@@ -125,7 +162,7 @@ function ReportPdf({ doc, origin }: { doc: ReportDoc; origin: string }) {
           {doc.kpis.map((k) => (
             <View key={k.key} style={{ flex: 1, borderWidth: 1, borderColor: C.brandLine, borderRadius: 6, backgroundColor: C.brandSoft, paddingVertical: 7, paddingHorizontal: 8 }}>
               <Text style={[s.muted, { fontSize: 7.5 }]}>{k.label}</Text>
-              <Text style={{ fontSize: k.value.length > 12 ? 9.5 : 12, fontWeight: 800, color: C.navy, marginTop: 2 }}>{k.value}</Text>
+              <Text style={{ fontSize: k.value.length > 13 ? 8.5 : k.value.length > 10 ? 10 : 12, fontWeight: 800, color: C.navy, marginTop: 2 }}>{k.value}</Text>
               {k.change != null ? <Text style={{ fontSize: 7, fontWeight: 600, marginTop: 2, color: k.change >= 0 ? C.mint : C.rose }}>{k.change >= 0 ? "+" : "-"}{Math.abs(k.change)}% vs period before</Text> : null}
             </View>
           ))}

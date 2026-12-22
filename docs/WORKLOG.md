@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Reports: Sales by category is a donut
+
+- **Why:** Nicholas asked for the donut from his Reports mockup, which the revamp had drawn as bars.
+- **What:** on the Overview, Sales by category is a donut with the product-sales total in the middle and a legend of each category's share and amount (`Donut` in `components/admin/charts.tsx`). The PDF draws the same donut above its category table. Print uses the page's. The section is marked `donut` in `lib/report.ts`, and the slice colours are `DONUT_COLOURS` in `lib/report-types.ts`, shared by the page and the PDF.
+- **Unchanged:** the figures, the Products tab's category table, the DOCX (tables only) and the CSV. Sales by channel stays as bars, as in the mockup's desktop view.
+- **Tested:** local build against the live database at 1440, 390 and 320 px (no sideways scroll, no page errors); PDF downloaded and opened. Shares match the category table (Hair 90.1%, Cosmetics 4.6%, Perfumes 3.1%, Skincare 2.1%, Accessories 0%). The reports smoke test now checks the donut.
+
 ## 2026-12-22 — Claude — Reports revamp: filters, report types and CSV / PDF / DOCX / print exports
 
 - **Why:** Nicholas asked for Reports to work as a proper reporting area on phones and desktops, with exports of exactly what is on screen.

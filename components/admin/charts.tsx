@@ -87,6 +87,44 @@ export function SplitBar({ parts }: { parts: { label: string; value: number }[] 
   );
 }
 
+/**
+ * Shares of one whole as a donut, with the total in the middle and a legend of each part's share
+ * and amount. Parts come largest first; `colours` are hex values (the PDF draws the same ones).
+ */
+export function Donut({ parts, colours, caption }: { parts: { label: string; value: number }[]; colours: string[]; caption: string }) {
+  const total = parts.reduce((t, p) => t + p.value, 0);
+  const R = 42, C = 2 * Math.PI * R;
+  let before = 0;
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+      <div className="relative size-40 shrink-0">
+        <svg viewBox="0 0 100 100" className="size-full -rotate-90" role="img" aria-label={`${caption}: ${parts.map((p) => `${p.label} ${total ? Math.round((p.value / total) * 1000) / 10 : 0}%`).join(", ")}`}>
+          <circle cx="50" cy="50" r={R} fill="none" strokeWidth="13" className="stroke-surface" />
+          {total > 0 && parts.map((p, i) => {
+            const len = (p.value / total) * C, offset = -before;
+            before += len;
+            return <circle key={p.label} cx="50" cy="50" r={R} fill="none" strokeWidth="13" stroke={colours[i % colours.length]} strokeDasharray={`${len} ${C - len}`} strokeDashoffset={offset} />;
+          })}
+        </svg>
+        <div className="absolute inset-0 grid place-content-center text-center">
+          <span className="text-sm font-bold leading-tight tabular-nums">{kes(total)}</span>
+          <span className="text-xs text-ink-muted">{caption}</span>
+        </div>
+      </div>
+      <ul className="min-w-44 flex-1 space-y-2.5 text-sm">
+        {parts.map((p, i) => (
+          <li key={p.label} className="flex items-center gap-2">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colours[i % colours.length] }} aria-hidden />
+            <span className="min-w-0 flex-1 truncate font-medium">{p.label}</span>
+            <span className="tabular-nums text-ink-muted">{total ? Math.round((p.value / total) * 1000) / 10 : 0}%</span>
+            <span className="w-28 text-right font-semibold tabular-nums">{kes(p.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Horizontal bars for rankings (categories, payment methods…). */
 export function HBars({ rows }: { rows: { label: string; value: number; note?: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
