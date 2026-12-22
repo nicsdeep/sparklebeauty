@@ -6,6 +6,8 @@ import { LiveSearch } from "@/components/live-search";
 import { PauseCircle } from "lucide-react";
 import { Badge, Card, PageHeader, cx } from "@/components/ui";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
+import { PreviewButton, PreviewRow, PreviewSpace } from "@/components/admin/preview";
+import { SuspensionPreview } from "./suspension-preview";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatDateTimeFull, kes } from "@/lib/format";
@@ -46,7 +48,7 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
   const tabLink = (t: string) => `/admin/pos/suspended${t === "history" ? "?tab=history" : ""}`;
 
   return (
-    <div className="space-y-5">
+    <PreviewSpace param="suspension"><div className="space-y-4 lg:space-y-5">
       <PageHeader icon={PauseCircle} title="Suspended Sales" subtitle="Sales put aside with their stock held. Unpaid ones are released automatically when their time runs out."
         back={<BackLink fallback="/admin/pos" label="POS" />} />
       <LiveSearch placeholder="Search reference, customer or phone…" className="w-full lg:max-w-md" />
@@ -75,7 +77,7 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
           <table className="w-full text-left text-[15px]">
             <thead className="whitespace-nowrap border-b border-line bg-surface text-[13px] text-ink-muted"><tr>
               {["Suspension", "Customer", "Items", "Total", "Suspended", tab === "active" ? "Expires" : "Ended", "Status", ""].map((h, i) => (
-                <th key={i} className={cx("px-4 py-3 font-medium", h === "Total" && "text-right")}>{h}</th>
+                <th key={i} className={cx("px-4 py-3 font-medium", h === "Total" && "text-right", (h === "Items" || h === "Suspended") && "group-data-[preview]:hidden")}>{h}</th>
               ))}
             </tr></thead>
             <tbody>
@@ -84,24 +86,24 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
                 const href = `/admin/pos/suspended/${s.reference}`;
                 const meta = SUSPENSION_STATUS[s.status];
                 return (
-                  <tr key={s.id} className="border-t border-line align-top hover:bg-surface/60">
+                  <PreviewRow key={s.id} param="suspension" id={s.reference} className="border-t border-line align-top hover:bg-surface/60">
                     <td className="px-4 py-3"><Link href={href} className="font-semibold text-brand-700">{s.reference}</Link></td>
                     <td className="px-4 py-3"><span className="block">{s.customer_name ?? "Walk-in customer"}</span>
                       {s.customer_phone && <span className="text-sm text-ink-muted">{s.customer_phone}</span>}</td>
-                    <td className="px-4 py-3 text-sm">{units} item{units === 1 ? "" : "s"}</td>
+                    <td className="px-4 py-3 text-sm group-data-[preview]:hidden">{units} item{units === 1 ? "" : "s"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{kes(suspensionTotal(s, rates))}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm">{formatDateTimeFull(s.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-sm group-data-[preview]:hidden">{formatDateTimeFull(s.created_at)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm">
                       {tab === "active" ? <><span className="block">{formatDateTimeFull(s.expires_at)}</span><Countdown expiresAt={s.expires_at} /></> : s.closed_at ? formatDateTimeFull(s.closed_at) : "-"}
                     </td>
                     <td className="px-4 py-3"><Badge tone={meta.tone}>{meta.label}</Badge></td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        {s.status === "active" && <SuspensionActions id={s.id} reference={s.reference} expiresAt={s.expires_at} compact />}
-                        <Link href={href} className="text-sm font-semibold text-brand-700">View</Link>
+                        {s.status === "active" && <span className="group-data-[preview]:hidden"><SuspensionActions id={s.id} reference={s.reference} expiresAt={s.expires_at} compact /></span>}
+                        <PreviewButton param="suspension" id={s.reference} label={`Preview ${s.reference}`} />
                       </div>
                     </td>
-                  </tr>
+                  </PreviewRow>
                 );
               })}
               {!rows.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-muted">{emptyText}</td></tr>}
@@ -110,6 +112,7 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
         </div>
         <div className="px-3 py-3 sm:px-4 lg:border-t lg:border-line"><Pagination page={page} size={size} total={count ?? 0} noun="suspended sales" /></div>
       </Card>
-    </div>
+      <SuspensionPreview version={Date.now()} />
+    </div></PreviewSpace>
   );
 }

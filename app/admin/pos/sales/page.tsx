@@ -6,6 +6,8 @@ import { LiveSearch } from "@/components/live-search";
 import { ChevronDown, ChevronRight, Receipt, SlidersHorizontal } from "lucide-react";
 import { Badge, Card, PageHeader, PaymentBadge, cx } from "@/components/ui";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
+import { PreviewButton, PreviewRow, PreviewSpace } from "@/components/admin/preview";
+import { OrderPreview } from "../../orders/order-preview";
 import { createClient } from "@/lib/supabase/server";
 import { channelMeta, formatDateTimeFull, kes, PAYMENT_LABEL, type PaymentMethod } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
@@ -59,7 +61,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
   const backQuery = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])));
 
   return (
-    <div className="space-y-5">
+    <PreviewSpace param="sale"><div className="space-y-4 lg:space-y-5">
       <PageHeader icon={Receipt} title="Recent Sales" subtitle="View and manage completed POS transactions." back={<BackLink fallback="/admin/pos" label="POS" />} />
 
       <LiveSearch placeholder="Search order, customer, payment reference…" className="w-full lg:max-w-md" />
@@ -101,7 +103,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
           <table className="w-full text-left text-[15px]">
             <thead className="whitespace-nowrap border-b border-line bg-surface text-[13px] text-ink-muted"><tr>
               {["Order", "Date & time", "Customer", "Items", "Payment", "Total", "Status", ""].map((h, i) => (
-                <th key={i} className={`px-4 py-3 font-medium ${h === "Total" ? "text-right" : ""}`}>{h}</th>
+                <th key={i} className={cx("px-4 py-3 font-medium", h === "Total" && "text-right", (h === "Customer" || h === "Items" || h === "Payment") && "group-data-[preview]:hidden")}>{h}</th>
               ))}
             </tr></thead>
             <tbody className="divide-y divide-line">
@@ -110,17 +112,18 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
                 const units = s.order_items.reduce((n, i) => n + i.quantity, 0);
                 const href = `/admin/pos/sales/${s.order_number}`;
                 return (
-                  <tr key={s.id} className="hover:bg-surface/50">
+                  <PreviewRow key={s.id} param="sale" id={s.id} className="hover:bg-surface/50">
                     <td className="px-4 py-2.5"><Link href={href} className="font-semibold text-brand-700">{s.order_number}</Link>
                       {s.channel !== "pos" && <Badge tone={channelMeta(s.channel).tone} className="ml-2">{channelMeta(s.channel).label}</Badge>}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-sm">{formatDateTimeFull(s.created_at)}</td>
-                    <td className="px-4 py-2.5">{s.customer_name ?? "Walk-in customer"}</td>
-                    <td className="px-4 py-2.5 text-sm">{units} item{units === 1 ? "" : "s"}</td>
-                    <td className="px-4 py-2.5 text-sm">{methods.join(" + ") || "-"}</td>
+                    <td className="px-4 py-2.5 group-data-[preview]:hidden">{s.customer_name ?? "Walk-in customer"}</td>
+                    <td className="px-4 py-2.5 text-sm group-data-[preview]:hidden">{units} item{units === 1 ? "" : "s"}</td>
+                    <td className="px-4 py-2.5 text-sm group-data-[preview]:hidden">{methods.join(" + ") || "-"}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">{kes(s.total_amount)}</td>
                     <td className="px-4 py-2.5"><PaymentBadge status={s.payment_status} /></td>
-                    <td className="px-4 py-2.5 text-right"><Link href={href} aria-label={`View sale ${s.order_number}`} className="inline-grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-surface hover:text-brand-700"><ChevronRight className="size-5" /></Link></td>
-                  </tr>
+                    <td className="px-4 py-2.5"><span className="flex items-center justify-end gap-1"><PreviewButton param="sale" id={s.id} label={`Preview ${s.order_number}`} />
+                      <Link href={href} aria-label={`View sale ${s.order_number}`} className="inline-grid size-8 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-brand-700"><ChevronRight className="size-5" /></Link></span></td>
+                  </PreviewRow>
                 );
               })}
               {!sales.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-muted">{backQuery.size ? "No sales match these filters." : "No till sales yet."}</td></tr>}
@@ -129,6 +132,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
         </div>
         <div className="px-3 py-3 sm:px-4 lg:border-t lg:border-line"><Pagination page={page} size={size} total={count ?? 0} noun="sales" /></div>
       </Card>
-    </div>
+      <OrderPreview sale />
+    </div></PreviewSpace>
   );
 }

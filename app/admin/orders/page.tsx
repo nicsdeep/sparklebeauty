@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Clock3, Eye, Layers, Monitor, Package, Plus, RotateCcw, ShoppingBag, Store } from "lucide-react";
+import { CheckCircle2, ChevronRight, Clock3, Layers, Monitor, Package, Plus, RotateCcw, ShoppingBag, Store } from "lucide-react";
 import { LiveSearch } from "@/components/live-search";
 import { Pagination } from "@/components/admin/list-controls";
 import { PeriodPicker } from "@/components/admin/period-picker";
@@ -9,7 +9,8 @@ import { formatDateTime, kes, channelMeta } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
 import { readOptionalPeriod } from "@/lib/period";
 import { OrdersFilters } from "./orders-filters";
-import { OrderPreview, PreviewButton, PreviewRow, PreviewSpace } from "./order-preview";
+import { PreviewButton, PreviewRow, PreviewSpace } from "@/components/admin/preview";
+import { OrderPreview } from "./order-preview";
 import { ORDER_TABS } from "./tabs";
 
 export const metadata = { title: "Orders" };
@@ -88,7 +89,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const wholesaleTier = (o: { tier: unknown }) => (o.tier as { code: string } | null)?.code === "wholesale";
 
   return (
-    <PreviewSpace><div className="space-y-4">
+    <PreviewSpace param="order"><div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-extrabold tracking-tight lg:text-3xl">Orders</h1>
@@ -172,19 +173,19 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-[15px]">
                 <thead className="bg-surface text-sm text-ink-muted"><tr>
-                  <th className="px-5 py-3 font-medium">Order #</th><th className="px-3 py-3 font-medium">Customer</th><th className="px-3 py-3 font-medium">Channel</th>
+                  <th className="px-5 py-3 font-medium">Order #</th><th className="px-3 py-3 font-medium">Customer</th><th className="px-3 py-3 font-medium group-data-[preview]:max-2xl:hidden">Channel</th>
                   <th className="px-3 py-3 text-center font-medium group-data-[preview]:hidden">Items</th><th className="px-3 py-3 text-right font-medium">Amount</th>
                   <th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium group-data-[preview]:hidden">Date &amp; Time</th>
-                  <th className="px-4 py-3 text-right font-medium">Actions</th></tr></thead>
+                  <th className="px-4 py-3 text-right font-medium"><span className="group-data-[preview]:max-2xl:sr-only">Actions</span></th></tr></thead>
                 <tbody>
                   {orders.map((o) => (
-                    <PreviewRow key={o.id} id={o.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-surface/60">
+                    <PreviewRow key={o.id} param="order" id={o.id} className="border-b border-line last:border-0 hover:bg-surface/60">
                       <td className="whitespace-nowrap px-5 py-3"><Link href={`/admin/orders/${o.id}`} className="font-bold text-brand-700 hover:underline">{o.order_number}</Link></td>
                       <td className="px-3 py-3">
-                        <span className="block max-w-[11rem] truncate font-medium 2xl:max-w-[14rem]">{o.customer_name || "Walk-in customer"}</span>
+                        <span className="block max-w-[11rem] truncate font-medium group-data-[preview]:max-2xl:max-w-[8rem] 2xl:max-w-[14rem]">{o.customer_name || "Walk-in customer"}</span>
                         {o.customer_phone && <span className="block text-sm text-ink-muted">{o.customer_phone}</span>}
                       </td>
-                      <td className="px-3 py-3"><div className="flex gap-1">
+                      <td className="px-3 py-3 group-data-[preview]:max-2xl:hidden"><div className="flex gap-1">
                         <Badge tone={channelMeta(o.channel).tone}>{channelMeta(o.channel).label}</Badge>
                         {wholesaleTier(o) && o.channel !== "wholesale" && <Badge tone="info">Wholesale</Badge>}</div></td>
                       <td className="px-3 py-3 text-center group-data-[preview]:hidden">{items(o)}</td>
@@ -192,7 +193,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <td className="px-3 py-3"><div className="flex flex-wrap gap-1 2xl:flex-nowrap"><StatusBadge status={o.status} /><PaymentBadge status={o.payment_status} /></div></td>
                       <td className="whitespace-nowrap px-3 py-3 text-sm text-ink-muted group-data-[preview]:hidden">{formatDateTime(o.created_at)}</td>
                       <td className="px-4 py-3"><div className="flex items-center justify-end gap-1">
-                        <PreviewButton id={o.id} label={`Preview ${o.order_number}`}><Eye className="size-[18px]" /></PreviewButton>
+                        <PreviewButton param="order" id={o.id} label={`Preview ${o.order_number}`} />
                         <Link href={`/admin/orders/${o.id}`} aria-label={`Open ${o.order_number}`} className="grid size-8 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><ChevronRight className="size-5" /></Link>
                       </div></td>
                     </PreviewRow>

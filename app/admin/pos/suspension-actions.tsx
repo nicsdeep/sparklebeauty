@@ -40,7 +40,7 @@ function SmallDialog({ title, onClose, children }: { title: string; onClose: () 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 p-4 pt-24" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+    <div data-small-dialog className="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 p-4 pt-24" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="p-1"><X className="size-5" /></button></div>
