@@ -165,3 +165,27 @@ export function invoiceView({ invoice: inv, payments, paymentStatus, store }: In
     thanks: `Thank you for shopping with ${inv.seller_name} · ${store.hours}${store.whatsapp_number ? ` · WhatsApp ${store.whatsapp_number}` : ""}`,
   };
 }
+
+/**
+ * The invoice as plain data for a spreadsheet: one header line, then one row per invoice line,
+ * with the invoice's own details and totals repeated on each row. Words come from `invoiceView()`
+ * and every number is the one stored on the invoice, as a number (no "KES", no totals row), so the
+ * CSV always agrees with the page, print, PDF and DOCX.
+ */
+export function invoiceCsv(bundles: InvoiceBundle[]): { fileName: string; text: string } {
+  const columns = ["Document", "Number", "Issued", "Order no.", "Customer", "Customer phone", "Customer KRA PIN", "Payment status", "KRA eTIMS status",
+    "Line", "Item", "SKU", "Qty", "Unit price (KES)", "Discount (KES)", "VAT rate (%)", "VAT (KES)", "Amount (KES)",
+    "Invoice subtotal (KES)", "Invoice discount (KES)", "Delivery (KES)", "Invoice VAT (KES)", "Invoice total (KES)", "Prices include VAT"];
+  const rows = bundles.flatMap((b) => {
+    const v = invoiceView(b), inv = b.invoice;
+    const issued = new Date(inv.issued_at).toLocaleString("sv-SE", { timeZone: "Africa/Nairobi" }).slice(0, 16);
+    return inv.lines.map((l, i) => [v.docLabel, v.number, issued, inv.order?.order_number ?? "", v.buyer.name, v.buyer.phone ?? "", inv.buyer_kra_pin ?? "", v.status.label, v.etims.label,
+      i + 1, l.name, l.sku ?? "", l.quantity, l.unit_price, l.discount, l.tax_rate, l.tax, l.total,
+      inv.subtotal, inv.discount_amount, inv.delivery_amount, inv.tax_amount, inv.total_amount, inv.prices_include_vat ? "Yes" : "No"]);
+  });
+  const cell = (c: unknown) => {
+    const t = String(c ?? "");
+    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  return { fileName: `${bundles.map((b) => b.invoice.invoice_number).join("_")}_Sparkle.csv`, text: "\uFEFF" + [columns, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") };
+}

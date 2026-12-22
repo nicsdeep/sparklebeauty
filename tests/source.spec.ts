@@ -5,7 +5,7 @@ import { productType } from "../lib/product-type";
 import { callbackChecks, darajaTime, msisdn } from "../lib/mpesa";
 import { stkFailureMessage } from "../lib/mpesa-status";
 import { addDays, readPeriod, todayNairobi } from "../lib/period";
-import { invoiceView, type InvoiceBundle } from "../lib/invoices";
+import { invoiceCsv, invoiceView, type InvoiceBundle } from "../lib/invoices";
 
 // Rules from ALL_SYSTEMS.md checked on the source, so a regression fails before it ships.
 
@@ -133,5 +133,7 @@ test("the invoice page, print, PDF and DOCX lay out one shared invoice (AGENTS �
   expect(v.lines).toEqual([{ no: "1", name: "Hair Gel", sku: "HG1", quantity: "2", unitPrice: "KES 360", discount: "—", vat: "KES 99.31", vatNote: null, rate: "16%", amount: "KES 720" }]);
   expect(v.totals).toEqual([["Subtotal (incl. VAT)", "KES 720"], ["Discount", "-KES 20"], ["Delivery", "KES 127"]]);
   expect(v.includesVat).toEqual(["Includes VAT (16%)", "KES 99.31"]);
+  // The CSV carries the same invoice as plain data: stored numbers as numbers, no totals row.
+  expect(invoiceCsv([bundle]).text.split("\r\n").slice(1)).toEqual(["Tax invoice,INV-1,2026-12-21 18:40,SPK-1,Walk-in customer,,,Paid,Waiting for eTIMS,1,Hair Gel,HG1,2,360,0,16,99.31,720,720,20,127,99.31,827,Yes"]);
   expect([v.etims.sent, v.etims.label, v.etims.title, v.status]).toEqual([false, "Waiting for eTIMS", "KRA eTIMS – Waiting for eTIMS", { label: "Paid", paid: true }]);
 });
