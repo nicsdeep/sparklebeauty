@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Settings: Work Users above Save Settings on phones
+
+- **Why:** Nicholas asked for it.
+- **What:** below `xl` the two Settings columns dissolve (`display: contents`) into one ordered list: shop sections, Work Users, Save Settings, then Price Lists and Storefront. The Save bar is now beside the form rather than inside it; its button submits the form through `form="store-settings"`. Desktop is unchanged.
+- **Tested:** local build at 1440, 1024, 390 and 320 px: order, no sideways scroll, the form posts the same fields, an empty required field still blocks the save and reopens the editor. The smoke test checks the order. Nothing was saved.
+
 ## 2026-12-22 — Claude — Settings page revamp
 
 - **Why:** Nicholas: the Settings page was one long form; make it a compact workspace with sections that open when needed, without changing any setting, permission or save logic.

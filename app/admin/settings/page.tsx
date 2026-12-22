@@ -42,12 +42,16 @@ export default async function SettingsPage() {
         <Shortcuts items={SHORTCUTS.filter((s) => isAdmin || s.id !== "users")} />
       </div>
 
-      {/* Two columns on desktops: the shop's own settings (one form, one Save) beside users, prices and the storefront. */}
-      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-2">
-        <StoreSettingsForm settings={store} canEdit={isAdmin} />
+      {/* Two columns on desktops: the shop's own settings (one form, one Save) beside users, prices and the storefront.
+          Below that the columns dissolve into one list, ordered: shop sections, Work Users, Save Settings, the rest. */}
+      <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5">
+        <div className="contents min-w-0 xl:block xl:space-y-3">
+          <StoreSettingsForm settings={store} canEdit={isAdmin} />
+        </div>
 
-        <div className="min-w-0 space-y-3">
-          {isAdmin && <StaffUsers users={users} currentUserId={profile.id} />}
+        <div className="contents min-w-0 xl:block xl:space-y-3">
+          {isAdmin && <div className="min-w-0 max-xl:order-2"><StaffUsers users={users} currentUserId={profile.id} /></div>}
+          <div className="min-w-0 space-y-3 max-xl:order-4">
 
           <CollapsibleCard id="prices" icon={Tag} title="Price Lists" subtitle="Retail and wholesale price rules.">
             <ul className="divide-y divide-line">
@@ -66,6 +70,7 @@ export default async function SettingsPage() {
               <HeroForm banner={hero} />
             </>
           )}
+          </div>
         </div>
       </div>
     </div>
