@@ -73,7 +73,7 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
         {/* Shop */}
         <header className="text-center text-[11.5px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/sparkle-logo.svg" alt={store.name} width={1313} height={1116} className="mx-auto h-auto w-[110px]" />
+          <img src="/brand/sparkle-logo.svg" alt={store.name} width={1466} height={1073} className="mx-auto h-auto w-[110px]" />
           <p className="mt-2">{store.address}</p>
           {store.landmark && <p>{store.landmark}</p>}
           {store.kra_pin && <p className="mt-1"><span className="font-semibold" style={{ color: C.navy }}>KRA PIN:</span> {store.kra_pin}</p>}

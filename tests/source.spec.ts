@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -117,6 +118,19 @@ test("the report PDF and DOCX only lay out the page's report (AGENTS §10 rule 1
     const text = readFileSync(path, "utf8");
     expect(text.match(/from "@\/lib\/(sales-data|supabase[^"]*|report|auth)"/g) ?? [], path).toEqual([]);
   }
+});
+
+test("one approved logo, used as supplied (AGENTS §10 rule 13)", () => {
+  // The approved file itself, unchanged since Nicholas supplied it.
+  expect(createHash("sha256").update(readFileSync("public/brand/sparkle-logo.svg")).digest("hex")).toBe("b60c202c4195d6d436c4f8112106fce8d57fbfba4cc94d03fa63d38861c5764d");
+  expect(readdirSync("public/brand").filter((f) => f.includes("logo")).sort()).toEqual(["sparkle-logo-dark.svg", "sparkle-logo.png", "sparkle-logo.svg"]);
+  // Screens show the SVG; only PDF and DOCX builders (lib/) use the PNG; only the footer uses the white one.
+  const uses = sources.flatMap((f) => [...f.text.matchAll(/\/brand\/(sparkle-logo[\w-]*\.\w+)/g)].map((m) => `${f.path} ${m[1]}`));
+  expect(uses.filter((u) => u.endsWith(".png") && !u.startsWith("lib/"))).toEqual([]);
+  expect(uses.filter((u) => u.endsWith("-dark.svg")).map((u) => u.split(" ")[0])).toEqual(["components/logo.tsx"]);
+  expect(uses.filter((u) => !/ sparkle-logo(-dark)?\.(svg|png)$/.test(u))).toEqual([]);
+  // Wherever the logo is an <img>, it carries its own proportions.
+  for (const f of sources) for (const m of f.text.matchAll(/<img src="\/brand\/sparkle-logo\.svg"[^>]*>/g)) expect(m[0], f.path).toContain("width={1466} height={1073}");
 });
 
 test("the invoice page, print, PDF and DOCX lay out one shared invoice (AGENTS §10 rule 12)", () => {

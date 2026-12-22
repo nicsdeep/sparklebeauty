@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — The approved Sparkle logo everywhere
+
+- **Why:** Nicholas supplied `Sparkle_Beauty_Approved_Logo.svg` as the single approved primary logo and asked for it everywhere the full-colour logo is shown, unchanged.
+- **What:** `public/brand/sparkle-logo.svg` is now that file, byte for byte; it replaces the 2026-10-30 vector redraw. Every screen already read that path (`<Logo />`: shop header, login, admin sidebar and drawer, POS, error screens, hero; plain `<img>`: invoice, receipt, report print), so they all show it at its own 1466 × 1073 proportions. PDF and DOCX files can't embed an SVG: they use `public/brand/sparkle-logo.png`, the same picture at exactly half size, which replaces `sparkle-logo-invoice.png` (deleted). Logo boxes in the PDFs and DOCX were widened to the new proportions.
+- **About the file:** it is a picture inside an SVG, not vector curves: 1.2 MB, with an off-white (not transparent) background and margins of its own. The background shows as a faint box where the page is not white (e.g. the login page).
+- **Not changed:** the navy footer keeps `sparkle-logo-dark.svg` until Nicholas supplies the approved black-and-white logo. The favicon and phone icon (the mark only) are untouched.
+- **New rule:** AGENTS §10 rule 13, with a source test that checks the file's hash and that no other logo file is used.
+- **Tested:** local build at 1440 and 390 px: shop home, footer, login, admin, POS, invoice, reports, account all load the file at ratio 1.366 with no filter and no sideways scroll; invoice and report PDFs and DOCX downloaded and the PDFs viewed.
+
 ## 2026-12-22 — Claude — Settings: Work Users above Save Settings on phones
 
 - **Why:** Nicholas asked for it.

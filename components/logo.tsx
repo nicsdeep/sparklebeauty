@@ -3,12 +3,13 @@ import { cx } from "@/components/ui";
 
 const HEIGHT = { sm: "h-12", md: "h-[64px] lg:h-[84px]", lg: "h-24" };
 const FILE = { brand: "/brand/sparkle-logo.svg", dark: "/brand/sparkle-logo-dark.svg" };
+const SIZE = { brand: { width: 1466, height: 1073 }, dark: { width: 1313, height: 1116 } };
 
 /**
- * The Sparkle Beauty and Cosmetics logo, redrawn as clean vector curves from Nicholas's original
- * (td2/Sparkle_Beauty_Logo_Original_Clear.png). `brand` is the original pink and blue (header and
- * everywhere else); `dark` is the same design all in white, for the navy shop footer.
- * Never redraw, crop or recolour it beyond these two files.
+ * The Sparkle Beauty and Cosmetics logo. `brand` is the approved full-colour logo, the file Nicholas
+ * supplied on 2026-12-22, used exactly as given everywhere the normal logo is shown (AGENTS §10
+ * rule 13). `dark` is the all-white version for the navy shop footer, kept until Nicholas supplies
+ * the approved black-and-white logo. Never redraw, crop, recolour, stretch or restyle either.
  */
 export function Logo({ href = "/", subtitle, size = "md", tone = "brand" }: {
   href?: string;
@@ -19,7 +20,7 @@ export function Logo({ href = "/", subtitle, size = "md", tone = "brand" }: {
   return (
     <Link href={href} className="flex shrink-0 items-center gap-3" aria-label="Sparkle Beauty and Cosmetics home">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={FILE[tone]} alt="Sparkle Beauty and Cosmetics" width={1313} height={1116} className={cx("w-auto", HEIGHT[size])} />
+      <img src={FILE[tone]} alt="Sparkle Beauty and Cosmetics" {...SIZE[tone]} className={cx("w-auto", HEIGHT[size])} />
       {subtitle && <span className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">{subtitle}</span>}
     </Link>
   );

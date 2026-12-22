@@ -54,7 +54,7 @@ function ReceiptPdf({ r, store, origin }: { r: ReceiptData; store: StoreSettings
         <View>
         {/* Shop */}
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
-        <Image src={`${origin}/brand/sparkle-logo-invoice.png`} style={{ width: 72, height: 61, alignSelf: "center" }} />
+        <Image src={`${origin}/brand/sparkle-logo.png`} style={{ width: 82, height: 60, alignSelf: "center" }} />
         <Text style={[s.center, { marginTop: 4 }]}>{store.address}</Text>
         {store.landmark ? <Text style={s.center}>{store.landmark}</Text> : null}
         {store.kra_pin ? <Text style={[s.center, { marginTop: 2 }]}><Text style={{ color: C.navy, fontWeight: 600 }}>KRA PIN: </Text>{store.kra_pin}</Text> : null}

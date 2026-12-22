@@ -47,7 +47,7 @@ function InvoicePage({ bundle, origin }: { bundle: InvoiceBundle; origin: string
         <View style={[s.row, s.rule, { paddingBottom: 16 }]}>
           <View style={[s.row, { flex: 1, gap: 12 }]}>
             {/* eslint-disable-next-line jsx-a11y/alt-text */}
-            <Image src={`${origin}/brand/sparkle-logo-invoice.png`} style={{ width: 74, height: 63 }} />
+            <Image src={`${origin}/brand/sparkle-logo.png`} style={{ width: 86, height: 63 }} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: "Serif", fontSize: 18, color: C.navy }}>{v.seller.name}</Text>
               <Text style={[s.muted, { marginTop: 3 }]}>{v.seller.address}</Text>
