@@ -150,7 +150,7 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 - **Proposed fix:** say plainly that the suggestions come from rules ("Smart suggestions" or a short note), or keep the label if Nicholas sees rules as AI for staff. Either way, record the decision.
 - **Status:** closed 2026-12-14 (Nicholas: "Rename AI Insights so it doesn't claim to be AI").
   - The page and menu item are now "Suggestions", with a Lightbulb icon. The page says the suggestions come "from simple rules (no AI)".
-  - `AiCard` is now `SuggestionCard`, in the info (blue) palette, headed "Suggestion · …".
+  - `AiCard` is now `SuggestionCard`, in the info (blue) palette, headed "Suggestion · …". (2026-12-22: the page was redesigned in Sparkle's pink and white, grouped in sections; its "How it works" note still says "simple rules (no AI)".)
   - The purple AI tokens (`--color-ai-*`) and the Sparkles icon are unused, kept for a real AI feature.
   - The demo admin login line says "suggestions", not "AI".
   - `tests/source.spec.ts` fails if anything is called "AI Insights"/"AI Suggestion", uses the AI palette, or uses Sparkles.

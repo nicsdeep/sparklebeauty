@@ -300,6 +300,33 @@ test("admin reports: tabs, filters and one Export menu; the CSV is the report on
   await noSidewaysScroll(page);
 });
 
+test("admin suggestions: three sections, a view for each, and nothing changes without a click", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/insights");
+  await expect(page.getByText("Nothing changes until you choose an action.")).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Suggestion types" }).getByRole("link");
+  await expect(tabs).toHaveText([/^All \(\d+\)$/, /^Stock & Restock \(\d+\)$/, /^Sales Opportunities \(\d+\)$/, /^Customer Insights \(\d+\)$/]);
+  // A phone shows at most three suggestions a section; the rest is behind the section's own view.
+  for (const id of ["stock", "sales", "customers"]) expect(await page.locator(`section[aria-labelledby="suggest-${id}"] article:visible`).count()).toBeLessThanOrEqual(3);
+  expect(await page.getByText("Suggestion ·").count()).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await tabs.nth(1).click();
+  await expect(page).toHaveURL(/view=stock/);
+  await expect(page.locator("section")).toHaveCount(1);
+  // Recording a delivery only opens its form: stock is saved by the Receive button, which this test never presses.
+  const record = page.getByRole("button", { name: /^Record delivery of \d+ units$/ }).first();
+  if (await record.count()) {
+    await record.click();
+    await expect(page.getByRole("button", { name: /^Receive \+\d+$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/admin\/insights$/);
+});
+
 test("the report CSV is for staff only", async ({ request }) => {
   expect((await request.get("/admin/reports/export", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
 });

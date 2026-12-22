@@ -1,7 +1,7 @@
 import { BackLink } from "@/components/admin/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Cake, Mail, MessageCircle, Phone, Tag, PackageCheck } from "lucide-react";
+import { Cake, Lightbulb, Mail, MessageCircle, Phone, Tag, PackageCheck } from "lucide-react";
 import { SuggestionCard, Badge, Card, CardHeader, StatusBadge, buttonClass } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, kes, channelMeta } from "@/lib/format";
@@ -101,7 +101,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </ul>
         </Card>
         <div className="space-y-6">
-          {insight && <SuggestionCard title="Customer insight">{insight}</SuggestionCard>}
+          {insight && <SuggestionCard lead={<Lightbulb className="size-6" aria-hidden />} title="Suggestion" insight={insight} />}
           <Card>
             <CardHeader title="Preferred products" />
             <ul className="divide-y divide-line">

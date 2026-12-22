@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { ChevronDown, Lightbulb, type LucideIcon } from "lucide-react";
+import { ArrowUp, ChevronDown, type LucideIcon } from "lucide-react";
 import { STATUS_META, PAYMENT_STATUS_META, type OrderStatus, type Tone } from "@/lib/format";
 import type { Stock } from "@/lib/catalog";
 
@@ -124,17 +124,41 @@ export function PageHeader({ title, subtitle, action, icon: Icon, back }: { titl
 
 /**
  * A suggestion worked out by fixed rules from live data (lib/insights.ts), not by AI: purple and the
- * Sparkles icon stay reserved for real AI features (ALL_SYSTEMS.md §11). Suggestions never act on their own.
+ * Sparkles icon stay reserved for real AI features (ALL_SYSTEMS.md §11). One insight, one
+ * recommendation, one figure and one action; a suggestion never acts by itself.
  */
-export function SuggestionCard({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
+export function SuggestionCard({ lead, title, badge, insight, recommendation, metric, action, className }: {
+  lead: ReactNode; title: string; badge?: { label: string; tone: Tone }; insight: string; recommendation?: string;
+  metric?: { label: string; value: string; up?: boolean }; action?: ReactNode; className?: string;
+}) {
   return (
-    <div className="rounded-2xl border border-line bg-info-bg/40 p-4">
-      <div className="flex items-center gap-2 text-sm font-semibold text-info-fg">
-        <Lightbulb className="size-4" aria-hidden /> Suggestion · {title}
+    <article className={cx("@container rounded-2xl border border-line bg-white p-3 sm:p-4", className)}>
+      {/* Laid out by the card's own width: the figure and action sit beside the text only where the card is wide. */}
+      <div className="flex h-full flex-col gap-3 @lg:flex-row @lg:items-center">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-brand-50 text-brand-600 sm:size-14">{lead}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="font-semibold leading-snug">{title}</h3>
+            {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
+          </div>
+          <p className="mt-0.5 text-sm text-ink-muted">{insight}</p>
+          {recommendation && <p className="mt-1 text-sm"><strong className="font-semibold">Recommendation:</strong> {recommendation}</p>}
+        </div>
       </div>
-      <div className="mt-2 text-[15px] text-ink">{children}</div>
-      {footer && <div className="mt-3">{footer}</div>}
-    </div>
+      {(metric || action) && (
+        <div className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 @lg:mt-0 @lg:w-60 @lg:flex-col @lg:items-stretch @lg:justify-center @lg:self-stretch @lg:border-l @lg:border-t-0 @lg:pl-4 @lg:pt-0">
+          {metric && (
+            <p className="text-sm leading-tight">
+              <span className="block text-xs text-ink-muted">{metric.label}</span>
+              <span className={cx("inline-flex items-center gap-0.5 font-semibold tabular-nums", metric.up && "text-mint-fg")}>{metric.up && <ArrowUp className="size-3.5" aria-hidden />}{metric.value}</span>
+            </p>
+          )}
+          {action}
+        </div>
+      )}
+      </div>
+    </article>
   );
 }
 
