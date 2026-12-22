@@ -121,7 +121,7 @@ export type InvoiceView = {
   /** "Includes VAT (16%)" and its amount, for VAT-inclusive invoices. */
   includesVat: [string, string] | null;
   /** `qr` is the two lines beside the QR code's place. */
-  etims: { sent: boolean; title: string; text: string; qr: [string, string] };
+  etims: { sent: boolean; /** "Waiting for eTIMS", "Sent to KRA" or "eTIMS failed". */ label: string; title: string; text: string; qr: [string, string] };
   thanks: string;
   slogan: string;
 };
@@ -155,7 +155,7 @@ export function invoiceView({ invoice: inv, payments, paymentStatus, store }: In
     totals, grandLabel: credit ? "Total credited" : "Total",
     includesVat: inv.prices_include_vat ? [vatIncludedLabel(inv.lines.map((l) => l.tax_rate)), kes(inv.tax_amount)] : null,
     etims: {
-      sent: inv.etims_status === "sent", title: `KRA eTIMS – ${ETIMS_META[inv.etims_status].label}`,
+      sent: inv.etims_status === "sent", label: ETIMS_META[inv.etims_status].label, title: `KRA eTIMS – ${ETIMS_META[inv.etims_status].label}`,
       text: inv.etims_status === "sent" ? `CU invoice no. ${inv.etims_receipt_number} · Signature ${inv.etims_signature}`
         : `${inv.etims_status === "failed" && inv.etims_error ? `${inv.etims_error} ` : ""}Not yet transmitted to KRA. The control unit number, signature and QR code are added once eTIMS accepts it.`,
       // KRA's QR code exists only once eTIMS accepts the invoice, so none is drawn before that.
