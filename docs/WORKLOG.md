@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-22 — Claude — Suggestions page revamp
+
+- **Why:** Nicholas: the Suggestions page was too long and repetitive; make it an actionable workspace on phones and desktops, with no change to the rules, data or actions.
+- **What:** `/admin/insights` now has a one-line "How it works" note, four count cards (out of stock, running low, sales opportunities, customer insights), tabs (`?view=` all, stock, sales, customers) and three sections: Stock & Restock, Sales Opportunities, Customer Insights. The All view shows the top 3 of each section (4 stock cards on desktops) with "View all"; a section's own view shows up to 30. Desktops use two columns.
+- **Card:** `SuggestionCard` (`components/ui.tsx`) is rebuilt: product photo or icon, title, status badge, one insight, one recommendation, one figure, one action. The repeated "Suggestion · …" heading is gone. The customer page's suggestion uses the same card.
+- **Rules:** unchanged in `lib/insights.ts`; they now return their wording in parts (`Advice`) instead of one sentence. One ordering change, asked for: out-of-stock items come first (fastest sellers first), then predicted run-outs, then other low stock. The page no longer caps stock at 6 and customers at 4; the views do that.
+- **Actions:** all need a click. Record delivery (the same `RestockButton`, now a filled button here), Create promotion, Open profile, and links to the matching report.
+- **Tests:** new smoke test "admin suggestions: three sections…".
+- **Tested:** local build against the live database at 1440, 390 and 320 px: all four views, no sideways scroll, no errors. Tab and View all clicks could not be tested locally (clicked links don't navigate in my local setup on any admin page), so they were checked on the live site after the deploy.
+
 ## 2026-12-22 — Claude — Reports: the PDF is a designed A4 report
 
 - **Why:** Nicholas approved a design direction for the report PDF: a professional A4 business report, not the admin page exported.

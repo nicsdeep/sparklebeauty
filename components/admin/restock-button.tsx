@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button, cx } from "@/components/ui";
+import { Truck } from "lucide-react";
+import { Button } from "@/components/ui";
 import { adjustStock } from "@/app/admin/actions";
 import { safeAction } from "@/lib/safe-action";
 
 /** Receive or remove stock for one variant. Used on the inventory page and by the restock suggestions. */
-export function RestockButton({ variantId, suggested, label, tone = "brand" }: { variantId: string; suggested?: number; label?: string; tone?: "brand" | "info" }) {
+export function RestockButton({ variantId, suggested, label }: { variantId: string; suggested?: number; label?: string }) {
   const [open, setOpen] = useState(false);
   const [qty, setQty] = useState(String(suggested ?? 10));
   const [msg, setMsg] = useState<string | null>(null);
@@ -22,11 +23,10 @@ export function RestockButton({ variantId, suggested, label, tone = "brand" }: {
 
   if (!open) {
     return (
-      <span className="inline-flex items-center gap-2">
-        <button onClick={() => { setOpen(true); setMsg(null); }}
-          className={cx("rounded-full px-3 py-1.5 text-sm font-semibold", tone === "info" ? "border border-info-fg/30 bg-white text-info-fg hover:bg-info-bg" : "border border-line bg-white hover:bg-surface")}>
-          {label ?? "Adjust"}
-        </button>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        {suggested
+          ? <Button size="sm" className="whitespace-nowrap" onClick={() => { setOpen(true); setMsg(null); }}><Truck className="size-4" aria-hidden /> {label}</Button>
+          : <button onClick={() => { setOpen(true); setMsg(null); }} className="rounded-full border border-line bg-white px-3 py-1.5 text-sm font-semibold hover:bg-surface">{label ?? "Adjust"}</button>}
         {msg && <span className="text-sm text-mint-fg">{msg}</span>}
       </span>
     );
