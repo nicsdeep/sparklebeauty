@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Benefits, how to use and safety information on every product page
+
+- **Why:** Nicholas asked for benefits, ingredients, directions and warnings on every product.
+- **Data, not a migration, and no code change beyond a comment:** every visible product (1,689) now has `how_to_use` and `details.important_info`; 1,428 more have three `benefits` (1,487 in all); 178 more have `ingredients`. Only empty fields were filled; text staff had entered is untouched.
+- **What the text is:** general guidance per kind of product (`productType()`), not label facts. `ingredients` lists only what the product's own name states ("Named on the product: Shea butter. See the pack for the full list of ingredients."); no full ingredient list was invented. `details.label_claims` is empty everywhere.
+- **Health & Wellness (56 products):** no benefits were written (a benefit there is a health claim). They carry "use as directed on the pack", standard supplement precautions in `details.warnings`, and a pointer to the pack. Skin-lightening and medicated creams (42) carry "use only as a doctor or pharmacist advises" and a caution, with no benefits.
+- **Next:** staff replace this with the label's own wording per product in Admin → Products → Edit → step 3.
+- **Tested:** the update in a rolled-back block on the live database, then applied; four live product pages opened (lotion, braid, supplement, medicated cream) and each section read.
+
 ## 2026-12-25 — Claude — A line about every product, "In stock" on cards, sold-out products hidden from customers
 
 - **Why:** Nicholas: every product needs an engaging description; cards should fit their contents and show "In stock"; a sold-out product is for Admin to see, never customers.
