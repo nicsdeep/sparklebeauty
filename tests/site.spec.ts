@@ -53,16 +53,17 @@ test("home New Arrivals: at most 10 cards on a computer, and View all opens the 
   expect(await page.locator("article:visible h3").allTextContents()).toEqual(titles);
 });
 
-test("shop shows 10 products per page (2 per row on a phone, 3 on a tablet, 5 on a computer), and Back from a product returns to the same page", async ({ page, browser }) => {
-  const phone = await browser.newContext({ ...devices["iPhone 13"] });
-  const phonePage = await phone.newPage();
-  await phonePage.goto("/shop?page=2");
-  await expect(phonePage.locator("article:visible")).toHaveCount(10);
+test("shop pages hold whole rows: 2 per row on a phone, 3 on a tablet (upright or on its side), 5 on a computer, and Back from a product returns to the same page", async ({ page, browser }) => {
   const perRow = (p: typeof page) => p.locator("article:visible").evaluateAll((els) => { const top = els[0].getBoundingClientRect().top; return els.filter((el) => el.getBoundingClientRect().top === top).length; });
-  expect(await perRow(phonePage)).toBe(2);
-  await phonePage.setViewportSize({ width: 820, height: 1180 });
-  expect(await perRow(phonePage)).toBe(3);
-  await phone.close();
+  // [device, cards per row, cards per page]. An iPad calls itself a Mac, so its page is corrected once it reports its row size.
+  for (const [device, row, count] of [["iPhone 13", 2, 10], ["iPhone 13 landscape", 2, 10], ["iPad (gen 7)", 3, 9], ["iPad (gen 7) landscape", 3, 9], ["iPad Pro 11 landscape", 3, 9]] as const) {
+    const context = await browser.newContext({ ...devices[device] });
+    const devicePage = await context.newPage();
+    await devicePage.goto("/shop?page=2");
+    await expect(devicePage.locator("article:visible"), device).toHaveCount(count);
+    expect(await perRow(devicePage), device).toBe(row);
+    await context.close();
+  }
   await page.goto("/shop?page=2");
   const cards = page.locator("article:visible");
   await expect(cards).toHaveCount(10);

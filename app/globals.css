@@ -153,3 +153,23 @@ body {
     padding-inline: 2.5vw;
   }
 }
+
+/* Product grids (AGENTS §10 rule 8; Nicholas, 2026-12-25): 2 per row on phones, upright or on their
+   side; 3 per row on tablets, upright or on their side; 5 per row on desktops. A wide screen
+   worked by touch is a tablet; a short screen worked by touch is a phone on its side.
+   components/shop/grid-columns.tsx reports the same answer to the server. */
+@utility product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  @media (width >= 64rem) and (pointer: fine) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  @media (pointer: coarse) and (height <= 500px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

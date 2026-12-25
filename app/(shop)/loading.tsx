@@ -3,7 +3,7 @@ export default function Loading() {
   return (
     <div className="animate-pulse space-y-6" aria-busy="true" aria-label="Loading">
       <div className="h-9 w-64 rounded-xl bg-surface" />
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+      <div className="product-grid">
         {Array.from({ length: 10 }, (_, i) => (
           <div key={i} className="overflow-hidden rounded-2xl border border-line bg-white">
             <div className="aspect-square bg-surface" />
