@@ -29,7 +29,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <ShopTrail />
         {/* Soft blush page background, as in the approved storefront reference (2026-12-21). */}
         <div className="bg-brand-50/60">
-          <main className="shop-container pb-24 pt-6 md:pb-12">{children}</main>
+          <main className="shop-container pb-8 pt-4 md:pb-10 md:pt-6">{children}</main>
         </div>
         <ShopFooter store={store} />
         <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { ChevronLeft, ChevronRight, CircleCheck, FileText, Headphones, Lock, Minus, Plus, ShieldCheck, ShoppingCart, Tag, Trash2, Truck } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, FileText, Lock, Minus, Plus, ShoppingCart, Tag, Trash2 } from "lucide-react";
 import { ProductImage } from "@/components/shop/product-image";
 import { SavingsNudge } from "@/components/shop/savings-nudge";
 import { ButtonLink, EmptyState, cx } from "@/components/ui";
@@ -76,13 +76,12 @@ export default function CartPage() {
   return (
     <div>
       <Link href="/shop" className="inline-flex items-center gap-2 text-[15px] font-medium text-ink hover:underline"><ChevronLeft className="size-4" aria-hidden />Continue Shopping</Link>
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-2 flex items-center gap-3">
         <ShoppingCart className="size-9 shrink-0" style={{ color: PINK }} strokeWidth={2.25} />
         <h1 className="text-[30px] font-extrabold tracking-tight sm:text-[36px]" style={{ color: NAVY }}>Your Cart <span className="text-[20px] font-medium text-ink sm:text-[24px]">({count} item{count === 1 ? "" : "s"})</span></h1>
       </div>
-      <p className="mt-1 text-[16px] text-ink-muted">Review your items and proceed to checkout.</p>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_400px]">
+      <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_400px] lg:gap-8">
         <div className="min-w-0 space-y-6">
           <ul className="space-y-4">
             {items.map((item) => {
@@ -125,18 +124,6 @@ export default function CartPage() {
             })}
           </ul>
 
-          <div className="grid gap-4 rounded-3xl bg-brand-50 px-5 py-4 sm:grid-cols-3 sm:divide-x sm:divide-brand-200">
-            {[
-              { Icon: Truck, title: "Countrywide Delivery", text: `Free within Nairobi over ${kes(store.free_delivery_threshold)}` },
-              { Icon: ShieldCheck, title: "Secure Checkout", text: "Your data is protected" },
-              { Icon: Headphones, title: "Customer Support", text: "We're here to help" },
-            ].map(({ Icon, title, text }) => (
-              <div key={title} className="flex items-center gap-3 sm:justify-center sm:px-3">
-                <Icon className="size-8 shrink-0" style={{ color: PINK }} strokeWidth={1.75} />
-                <div><p className="text-[15px] font-bold text-ink">{title}</p><p className="text-[14px] text-ink-muted">{text}</p></div>
-              </div>
-            ))}
-          </div>
         </div>
 
         <aside className="h-fit space-y-4 rounded-3xl border border-line bg-white p-5 shadow-[0_6px_24px_-16px_rgba(15,23,56,0.18)] sm:p-6 lg:sticky lg:top-36">
@@ -169,7 +156,6 @@ export default function CartPage() {
           <ButtonLink href="/checkout" size="lg" className={cx("h-14 w-full gap-3 text-[17px]", problems.length > 0 && "pointer-events-none opacity-50")} aria-disabled={problems.length > 0}>
             <Lock className="size-5" /> Proceed to Checkout <ChevronRight className="size-5" aria-hidden />
           </ButtonLink>
-          <Link href="/shop" className="flex items-center justify-center gap-2 text-[16px] font-semibold" style={{ color: PINK }}><ChevronLeft className="size-4" aria-hidden />Back to Shopping</Link>
         </aside>
       </div>
     </div>

@@ -1,17 +1,15 @@
 import Link from "next/link";
-import { BadgeCheck, ChevronRight, LayoutGrid, PackageOpen, ShieldCheck, Truck } from "lucide-react";
+import { BadgeCheck, ChevronRight, LayoutGrid, PackageOpen, ShieldCheck } from "lucide-react";
 import { SearchSuggest } from "@/components/search-suggest";
 import { CATEGORY_ICONS } from "@/components/shop/category-icons";
 import { ProductGrid } from "@/components/shop/product-card";
-import { cardsPerPage } from "@/lib/cards";
+import { cardsPerPage, cardsPerRow } from "@/lib/cards";
 import { Hero } from "@/components/shop/hero";
 import { ViewAll } from "@/components/shop/view-all";
 import { getStock, getWishlistIds, inStockOnly, listProducts, type Product } from "@/lib/catalog";
 import { CATEGORY_IMAGES, isStockPhoto, sized } from "@/lib/images";
 import { getHeroBanner } from "@/lib/hero";
 import { createClient } from "@/lib/supabase/server";
-import { getStoreSettings } from "@/lib/store";
-import { deliveryPromise } from "@/lib/store-types";
 
 // Home page. Phones (Nicholas's mobile designs, 2026-12-02): Hero → trust strip → Shop by Category →
 // New Arrivals → Popular Now. Desktops follow the approved storefront reference (2026-12-21): a category
@@ -60,17 +58,15 @@ const SPARE = 10;
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const perSection = await cardsPerPage();
-  const [hero, photos, latest, wishlist, { data: popularIds }, store] = await Promise.all([
+  const [perSection, perRow] = await Promise.all([cardsPerPage(), cardsPerRow()]);
+  const [hero, photos, latest, wishlist, { data: popularIds }] = await Promise.all([
     getHeroBanner(),
     categoryPhotos(),
     listProducts({ sort: "newest", withPhoto: true, limit: perSection + SPARE }),
     getWishlistIds(),
     supabase.rpc("popular_product_ids", { p_limit: 24 }),
-    getStoreSettings(),
   ]);
   const trust = [
-    { Icon: Truck, title: "Fast Delivery", text: deliveryPromise(store).split(" · ")[0], href: "/delivery" },
     { Icon: ShieldCheck, title: "Secure Payments", text: "M-Pesa, card or cash", href: "/policies" },
     { Icon: BadgeCheck, title: "Trusted Store", text: "Original products, trusted brands", href: "/shop#brands" },
     { Icon: PackageOpen, title: "Easy Returns", text: "See our return policy", href: "/returns" },
@@ -81,11 +77,13 @@ export default async function HomePage() {
   const stock = await getStock([...latest, ...ranked].flatMap((p) => p.variants.map((v) => v.id)));
   const newest = inStockOnly(latest, stock).slice(0, perSection);
   const inStock = inStockOnly(ranked, stock);
-  const popular = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id))
+  const best = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id))
     .map((id) => inStock.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, perSection);
+  // Whole rows only: a part-filled last row is left out.
+  const popular = best.slice(0, best.length - (best.length % perRow));
 
   return (
-    <div className="space-y-8 sm:space-y-10">
+    <div className="space-y-5 sm:space-y-7">
       {/* Desktop: the category list beside the search bar and hero. Phones and tablets: the hero alone. */}
       <div className="lg:grid lg:grid-cols-[clamp(15rem,17vw,20rem)_minmax(0,1fr)] lg:gap-5">
         <nav aria-label="All categories" className="hidden overflow-hidden rounded-2xl border border-line/70 bg-white shadow-[0_6px_24px_-14px_rgba(31,26,29,0.25)] lg:flex lg:flex-col">
@@ -115,7 +113,7 @@ export default async function HomePage() {
       </div>
 
       <section aria-label="Why shop with Sparkle"
-        className="grid grid-cols-2 gap-y-4 rounded-2xl border border-line/70 bg-white px-2 py-4 shadow-[0_6px_24px_-16px_rgba(31,26,29,0.25)] lg:grid-cols-4 lg:divide-x lg:divide-line lg:py-5">
+        className="grid grid-cols-3 divide-x divide-line rounded-2xl border border-line/70 bg-white px-1 py-3 shadow-[0_6px_24px_-16px_rgba(31,26,29,0.25)] lg:py-4">
         {trust.map(({ Icon, title, text, href }) => (
           <Link key={title} href={href} className="group flex flex-col items-center gap-2 px-2 text-center sm:flex-row sm:justify-center sm:gap-4 sm:text-left">
             <Icon className="size-8 shrink-0 text-brand-600 sm:size-9" strokeWidth={1.6} aria-hidden />

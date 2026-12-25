@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Home, cart and checkout: less white space, nothing said twice
+
+- **Why:** the same clean-up Nicholas approved for the product page, now on the other shop pages; he approved the before/after pictures.
+- **Home:** the "Fast Delivery" tile is gone (the top bar says it) and the other three sit in one row; "Popular Now" shows whole rows only, from the new `cardsPerRow()` (`lib/cards.ts`), so with fewer best sellers than one row the section is not shown; smaller gaps between sections.
+- **Cart:** removed the "Review your items…" line, the Countrywide Delivery / Secure Checkout / Customer Support box and the second "Back to Shopping" link. The free-delivery progress bar stays.
+- **Checkout:** removed "Complete your order in a few simple steps." and the three icons under the total.
+- **Every shop page:** `main` no longer leaves a tall empty band above the footer on phones (`app/(shop)/layout.tsx`).
+- **Found, not changed:** `app/(shop)/checkout/wizard.tsx` wraps the page in `max-w-6xl`, against AGENTS §10 rule 8; noted in PROJECT_STATE Known issues for Nicholas.
+- **Tested:** local build, before/after screenshots of home, shop, cart and checkout on phone and computer; home, shop, cart and delivery smoke tests pass.
+
 ## 2026-12-25 — Claude — Product page: two cards per row on phones, less white space, nothing said twice
 
 - **Why:** Nicholas: strictly 2 cards per row on a phone (3 on an iPad, 5 on a computer), small consistent gaps, and no repetition (the delivery sentence is already in the top bar). He approved the before/after pictures.
