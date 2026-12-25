@@ -9,6 +9,7 @@ import {
   Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, Wallet, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
+import { NavNudge } from "@/components/admin/nav-nudge";
 import { NavTrail } from "@/components/admin/back-link";
 import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
@@ -218,6 +219,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
           </div>
         </header>
         <LiveRefresh staff />
+        <NavNudge />
         <Suspense><NavTrail /></Suspense>
         {/* The Suspense around the page lets a page that is still waiting for its script during
             hydration pause on its own. Without it React resumed hydrating at the wrong place and
