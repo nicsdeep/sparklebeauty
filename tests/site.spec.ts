@@ -470,6 +470,10 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   await page.getByRole("button", { name: /^More filters/ }).click();
   await expect(page.getByRole("dialog", { name: "More filters" }).getByText("Size / Length")).toBeVisible();
   await noSidewaysScroll(page);
+  // A small phone too: the top row of buttons fits (the wider font once pushed it off the screen).
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await noSidewaysScroll(page);
   expect(errors).toEqual([]);
 });
 
