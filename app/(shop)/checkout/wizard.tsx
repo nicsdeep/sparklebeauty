@@ -88,7 +88,7 @@ export function CheckoutWizard({ profile, addresses }: {
     { method: delivery.method, address: delivery, amountAfterDiscount: cart.subtotal - discount, rules: store });
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-[34px] font-extrabold tracking-tight sm:text-[40px]" style={{ color: NAVY }}>Checkout</h1>
@@ -117,7 +117,7 @@ export function CheckoutWizard({ profile, addresses }: {
         </p>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
         <div>
           {step === "cart" && <CartStep onBack={() => router.push("/cart")} onNext={() => go("details")} />}
           {step === "details" && (profile
