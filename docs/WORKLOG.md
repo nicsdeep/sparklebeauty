@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — A line about every product, "In stock" on cards, sold-out products hidden from customers
+
+- **Why:** Nicholas: every product needs an engaging description; cards should fit their contents and show "In stock"; a sold-out product is for Admin to see, never customers.
+- **Cards:** `ProductCard` shows one line about the product (`cardLine()`: `details.short_description`, else the first benefit, else how the description starts), then the price, then "In stock". "Out of stock" is gone from cards because a sold-out product is never on one.
+- **Sold out is hidden (new rule, AGENTS §10 rule 14):** `searchShop()` now always asks `shop_search()` for in-stock only (staff search passes `withSoldOut`), and `inStockOnly()` (`lib/catalog.ts`) drops sold-out options and products on Home, Shop and the product page (a product with nothing in stock answers "not found"). The shop's "Availability: In stock" filter is removed, since everything shown is in stock. Admin Products, Inventory and POS are unchanged and still show sold-out items.
+- **Descriptions (data, not a migration):** the 1,623 visible products without a description got `products.description` and `details.short_description`, written per kind of product (`productType()`) with the product's name. They are general copy, not label facts. Health & Wellness products (22) and skin-lightening or medicated creams (42) get neutral copy that points to the pack; no benefits, ingredients, directions or warnings were invented. Those fields stay empty until staff enter them from the label in Admin → Products → Edit → step 3, which already has them (extra ones for Health & Wellness).
+- **Not covered:** the header's search suggestions can still name a sold-out product; opening it answers "not found".
+- **Tested:** `shop_search()` on the live database inside a rolled-back block: a product found while in stock, not found by customers once its stock is 0, still found with `p_in_stock := false`. Description update tested in a rolled-back block, then applied (0 visible products without a description). Local build: ten smoke tests on Home, Shop, search, filters, product page and cart pass; cards viewed on phone and desktop.
+
 ## 2026-12-25 — Claude — A tablet's first page holds whole rows too
 
 - **Why:** after PR #188, a first visit from an iPad that calls itself a Mac sometimes kept 10 cards in rows of 3 (2 of 8 tries on the live site): fetching the page again after the screen reports its row size did not always take effect.

@@ -107,7 +107,7 @@ test("every product card has a photo: the product's own, or a stock photo of its
   }
 });
 
-test("every product card shows a previous price struck through and a discount badge on the photo", async ({ page }) => {
+test("every product card shows a line about the product, a previous price, a discount badge and In stock", async ({ page }) => {
   await page.goto("/shop?category=skincare");
   const cards = page.locator("article:visible");
   const count = await cards.count();
@@ -116,6 +116,8 @@ test("every product card shows a previous price struck through and a discount ba
   await expect(cards.locator("s")).toHaveCount(count);
   await expect(cards.first().locator("[data-discount]")).toHaveText(/^Save -\d{1,2}%$/);
   await expect(cards.getByText("Out of stock")).toHaveCount(0);
+  await expect(cards.getByText("In stock", { exact: true })).toHaveCount(count);
+  for (const line of await cards.locator("[data-card-line]").all()) expect((await line.textContent())?.trim().length).toBeGreaterThan(10);
 });
 
 test("phone breadcrumb is a single link up to the category", async ({ page }) => {
