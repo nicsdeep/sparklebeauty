@@ -86,7 +86,7 @@ Nicholas chose the SVG files (2026-10-30). Use them unchanged.
 
 | Layer | Choice | Status |
 | --- | --- | --- |
-| Frontend | Next.js 15 (App Router, TypeScript), Tailwind CSS 4, lucide-react icons, Plus Jakarta Sans | Built |
+| Frontend | Next.js 15 (App Router, TypeScript), Tailwind CSS 4, lucide-react icons; fonts Universalis ADF Std Bold (headings, large figures) and Cantarell (text), see AGENTS §10 rule 15 | Built |
 | Auth & data access | `@supabase/ssr` with the signed-in user's session. Business changes go through database functions | Built |
 | Database, auth | Supabase project `sparkle-beauty` (ref `msrgdmzczxgbilxeayck`, eu-west-1) | Live, seeded |
 | Hosting | Vercel project `lazima-iwork/sparklebeauty`, deployed from this repo's root. `vercel.json` sets the framework to Next.js (the project was created as "Other"); `package.json` `engines` pins Node 24.x | Env vars must be set in Vercel |
@@ -434,6 +434,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | 2026-12-21 | Desktop product grids are 5 per row, 2 rows (10 per page or section). Phones and tablets keep 3 per row and 9. `cardsPerPage()` (`lib/cards.ts`) picks the count from the browser's user agent, so pages hold whole rows. You May Also Like (a side panel) stays at 9 | Nicholas |
 | 2026-12-25 | Phones show product cards 2 per row, 5 rows (10 per page or section), as on the ESPR store Nicholas gave as the reference. Tablets keep 3 per row and 9; desktops 5 per row and 10. The grid changes at 640 px and 1024 px; `cardsPerPage()` gives 9 only to tablets | Nicholas |
 | 2026-12-25 | Tablets show 3 per row on their side too, and phones 2 per row on their side too ("strictly mobile phone 2 columns"). Width alone can't tell an iPad on its side from a laptop, so the `product-grid` utility also asks whether the screen is worked by touch: touch and wide is a tablet (3), touch and short is a phone (2), a mouse and 1024 px or more is a desktop (5). The screen reports its row size in the `grid-cols` cookie (`GridColumns`), which `cardsPerPage()` reads before falling back to the user agent | Nicholas |
+| 2026-12-25 | Fonts: Universalis ADF Std Bold for headings and large figures, Cantarell for text, system-wide (PDFs keep Plus Jakarta Sans for now) | Nicholas |
 | 2026-12-25 | The product page says each thing once: no delivery box (the top bar has it), no SKU for customers, "You May Also Like" in the shop's own cards and rows | Nicholas |
 | 2026-12-25 | Customers never see a sold-out product or option; staff see them in Admin. Cards show "In stock" and one line about the product (AGENTS §10 rule 14) | Nicholas |
 | 2026-12-25 | Products without their own photo show an Unsplash stock photo of their kind, replacing the 2026-12-14 drawn-tile-only decision ("you are allowed to use unsplash"). Real photos replace them as staff add them | Nicholas |
