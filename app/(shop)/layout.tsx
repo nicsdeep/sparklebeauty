@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { LiveRefresh } from "@/components/live-refresh";
+import { GridColumns } from "@/components/shop/grid-columns";
 import { ShopHeader } from "@/components/shop/header";
 import { ShopFooter } from "@/components/shop/footer";
 import { StoreProvider } from "@/components/store-provider";
@@ -24,6 +25,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           <ShopHeader announcements={messages} userName={profile?.full_name ?? null} isStaff={!!profile && profile.role !== "customer"} />
         </Suspense>
         <LiveRefresh />
+        <GridColumns />
         <ShopTrail />
         {/* Soft blush page background, as in the approved storefront reference (2026-12-21). */}
         <div className="bg-brand-50/60">

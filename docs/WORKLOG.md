@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Tablets 3 per row and phones 2 per row, either way up
+
+- **Why:** Nicholas: "make ipad landscape show 3 per row too. Strictly mobile phone 2 columns." An iPad on its side is as wide as a laptop, so width alone showed it 5 per row; a phone on its side showed 3.
+- **What:** new `product-grid` utility (`app/globals.css`), used by `ProductGrid` and the shop loading skeleton: 2 per row under 640 px or on a short touch screen (a phone on its side); 3 per row from 640 px; 5 per row from 1024 px only with a mouse or trackpad. `GridColumns` (`components/shop/grid-columns.tsx`, in the shop layout) stores the row size in the `grid-cols` cookie (`lib/grid.ts`) and `cardsPerPage()` reads it, so an iPad (which calls itself a Mac) gets 9 cards, in whole rows; the page is fetched again once when the first guess was for a different row size.
+- **Rule:** AGENTS §10 rule 8 now says product grids use `product-grid`, and that it holds whichever way the device is held.
+- **Limits:** an iPad used with a trackpad counts as a desktop (5 per row). A touch-only screen 1024 px or wider counts as a tablet.
+- **Tested:** local build, emulated iPhone 13 (upright and on its side: 2 per row, 10 cards), iPad gen 7 and iPad Pro 11 (upright and on their side: 3 per row, 9 cards), 1440 px desktop (5 per row, 10 cards); smoke test updated.
+
 ## 2026-12-25 — Claude — Stock photos for products without their own photo
 
 - **Why:** Nicholas asked for every product to show with a photo, and allowed Unsplash photos where a product has none (2026-12-25). This replaces the 2026-12-14 decision that no stock photo stands in for a product.
