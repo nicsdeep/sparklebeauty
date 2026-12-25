@@ -4,7 +4,8 @@
    Pink = primary actions, blush = soft sections, charcoal = text, gray = borders.
    Status colours are soft and semantic; purple is reserved for AI. */
 @theme {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-text), ui-sans-serif, system-ui, sans-serif;
 
   --color-brand-50: #fdf0f6;
   --color-brand-100: #fbe1ee;
@@ -203,4 +204,31 @@ body {
       display: none;
     }
   }
+}
+
+/* Headings and large figures (22px and up: page titles, section titles, prices, dashboard numbers)
+   use the display font, in every screen of the shop, Admin and POS. It has one weight and is drawn
+   wide, so tight letter-spacing is dropped. Everything else is the text font. */
+h1,
+h2,
+:where(h1, h2) *,
+[class*="text-2xl"],
+[class*="text-3xl"],
+[class*="text-4xl"],
+[class*="text-5xl"],
+[class*="text-6xl"],
+[class*="text-[22px]"],
+[class*="text-[24px]"],
+[class*="text-[26px]"],
+[class*="text-[28px]"],
+[class*="text-[30px]"],
+[class*="text-[32px]"],
+[class*="text-[34px]"],
+[class*="text-[36px]"],
+[class*="text-[38px]"],
+[class*="text-[40px]"],
+[class*="text-[44px]"] {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
 }

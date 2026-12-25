@@ -120,6 +120,8 @@ Avoid:
 
 The entire platform should ideally use one primary font family with consistent weights.
 
+Decision (Nicholas, 2026-12-25): the platform uses two: Universalis ADF Std Bold for headings and large figures, and Cantarell (Regular, Bold) for body text, labels and tables. No third font.
+
 ---
 
 ## 4. Layout Style

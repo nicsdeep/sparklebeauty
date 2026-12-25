@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — New fonts across the whole system: Universalis ADF Std Bold and Cantarell
+
+- **Why:** Nicholas chose them after comparing eight options on mockups of the shop, Admin, POS and checkout.
+- **What:** `lib/fonts.ts` loads Cantarell (400, 700; `next/font/google`) and Universalis ADF Std Bold (`app/fonts/UniversalisADFStd-Bold.woff2`, converted from the Debian `fonts-adf-universalis` package; GPL with the font exception, licence text beside it). `app/globals.css` sets `--font-sans` and `--font-display` and one rule that gives `h1`, `h2` and any text of 22px and up (titles, prices, dashboard figures) the display font with normal letter-spacing. `app/layout.tsx` and `app/global-error.tsx` use `fonts`. Plus Jakarta Sans is no longer loaded for screens.
+- **New rule:** AGENTS §10 rule 15, with a source test.
+- **Design system:** its typography section asks for one font family "ideally"; Nicholas's choice is a heading font plus a text font. Recorded there.
+- **Not changed:** the invoice and receipt documents keep their own heading and signature fonts (`components/invoice-document.tsx`, `components/receipt-document.tsx`), though their plain text follows the new text font; PDF invoices and reports still use Plus Jakarta Sans (`public/fonts`, `lib/invoice-pdf.tsx`, `lib/report-pdf.tsx`); the logo and the hero banner's script are images.
+- **Tested:** local build on 390px, 360px and 1440px: home, shop, product, cart, delivery and sign-in have no sideways scroll and no clipped heading or button; body text reports Cantarell and headings the display font. Smoke tests listed in the PR. Admin and POS were checked on the live site after deploy (demo sign-in does not work locally).
+
 ## 2026-12-25 — Claude — Checkout is as wide as the rest of the shop
 
 - **Why:** Nicholas asked for it after the `max-w-6xl` wrapper was reported (AGENTS §10 rule 8).

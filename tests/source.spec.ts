@@ -159,3 +159,13 @@ test("the invoice page, print, PDF and DOCX lay out one shared invoice (AGENTS �
   expect(invoiceCsv([bundle]).text.split("\r\n").slice(1)).toEqual(["Tax invoice,INV-1,2026-12-21 18:40,SPK-1,Walk-in customer,,,Paid,Waiting for eTIMS,1,Hair Gel,HG1,2,360,0,16,99.31,720,720,20,127,99.31,827,Yes"]);
   expect([v.etims.sent, v.etims.label, v.etims.title, v.status]).toEqual([false, "Waiting for eTIMS", "KRA eTIMS – Waiting for eTIMS", { label: "Paid", paid: true }]);
 });
+
+test("two approved fonts, named in one place (AGENTS §10 rule 15)", () => {
+  // Screens take their fonts from lib/fonts.ts through --font-sans and --font-display; no screen names a font.
+  // The printed invoice and receipt are documents with their own approved lettering.
+  const documents = [join("components", "invoice-document.tsx"), join("components", "receipt-document.tsx")];
+  expect(sources.filter((f) => !documents.includes(f.path) && /next\/font|fontFamily|font-\[(?!\d)/.test(f.text)).map((f) => f.path)).toEqual([]);
+  const fonts = readFileSync(join("lib", "fonts.ts"), "utf8");
+  expect([/Cantarell\(/.test(fonts), /UniversalisADFStd-Bold\.woff2/.test(fonts)]).toEqual([true, true]);
+  expect(statSync(join("app", "fonts", "UniversalisADFStd-LICENSE.txt")).size).toBeGreaterThan(0);
+});
