@@ -95,6 +95,31 @@ test("add to cart, then the cart leads to checkout", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout/);
 });
 
+test("search suggestions leave out a sold-out product", async ({ page }) => {
+  // Nothing is changed in the database: the browser's stock answers are edited on the way back.
+  await page.goto("/");
+  const box = page.getByRole("combobox").first();
+  await box.fill("Amara");
+  const options = page.getByRole("option");
+  await expect(options.filter({ hasText: "Amara Baobab Lotion" })).toHaveCount(1);
+  let ids: string[] = [];
+  await page.route("**/rest/v1/products?*", async (route) => {
+    const res = await route.fetch();
+    const rows = (await res.json()) as { name: string; product_variants: { id: string }[] }[];
+    ids = ids.concat(rows.filter((r) => r.name === "Amara Baobab Lotion").flatMap((r) => r.product_variants.map((v) => v.id)));
+    await route.fulfill({ response: res, json: rows });
+  });
+  await page.route("**/rest/v1/rpc/get_variant_stock", async (route) => {
+    const res = await route.fetch();
+    const rows = (await res.json()) as { variant_id: string; in_stock: boolean }[];
+    await route.fulfill({ response: res, json: rows.map((r) => (ids.includes(r.variant_id) ? { ...r, in_stock: false, quantity_available: 0 } : r)) });
+  });
+  await page.reload();
+  await page.getByRole("combobox").first().fill("Amara");
+  await expect(options.filter({ hasText: "Amara Coconut Lotion" })).toHaveCount(1);
+  await expect(options.filter({ hasText: "Amara Baobab Lotion" })).toHaveCount(0);
+});
+
 test("every product card has a photo: the product's own, or a stock photo of its kind", async ({ page }) => {
   await page.goto("/shop?category=skincare&page=3");
   const cards = page.locator("article:visible");

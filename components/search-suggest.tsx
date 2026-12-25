@@ -27,13 +27,24 @@ const cache: Partial<Record<"shop" | "admin", Promise<Indexed[]>>> = {};
 function loadIndex(scope: "shop" | "admin"): Promise<Indexed[]> {
   cache[scope] ??= (async () => {
     const supabase = createClient();
-    // The shop lists only products on sale; staff also find hidden ones.
+    // The shop lists only products on sale and in stock; staff also find hidden and sold-out ones.
     const productPage = (from: number, to: number) => {
-      let q = supabase.from("products").select("id, name, slug, image_urls, brand:brands(name), category:categories(name), product_variants(sku)");
+      let q = supabase.from("products").select("id, name, slug, image_urls, brand:brands(name), category:categories(name), product_variants(id, sku)");
       if (scope === "shop") q = q.eq("is_active", true);
       return q.order("name").order("id").range(from, to);
     };
-    const products = fetchAll(productPage).then(({ data }) => (data ?? []).map((p): Indexed => {
+    const products = fetchAll(productPage).then(async ({ data }) => {
+      const found = data ?? [];
+      if (scope !== "shop") return found;
+      // Customers never see what is sold out (AGENTS §10 rule 14). If stock can't be read, suggest no products.
+      const ids = found.flatMap((p) => (p.product_variants as { id: string }[] | null ?? []).map((v) => v.id));
+      const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 500) }, (_, i) =>
+        supabase.rpc("get_variant_stock", { p_variant_ids: ids.slice(i * 500, i * 500 + 500) })));
+      const failed = parts.find((r) => r.error);
+      if (failed) throw failed.error;
+      const inStock = new Set(parts.flatMap((r) => (r.data ?? []) as { variant_id: string; in_stock: boolean }[]).filter((r) => r.in_stock).map((r) => r.variant_id));
+      return found.filter((p) => (p.product_variants as { id: string }[] | null ?? []).some((v) => inStock.has(v.id)));
+    }).then((found) => found.map((p): Indexed => {
         const brand = (p.brand as unknown as { name: string } | null)?.name ?? "";
         const category = (p.category as unknown as { name: string } | null)?.name ?? "";
         return { kind: "product", href: scope === "shop" ? `/product/${p.slug}` : `/admin/products/${p.id}/edit`, title: p.name,
