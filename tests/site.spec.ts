@@ -53,15 +53,20 @@ test("home New Arrivals: at most 10 cards on a computer, and View all opens the 
   expect(await page.locator("article:visible h3").allTextContents()).toEqual(titles);
 });
 
-test("shop shows 10 products per page on a computer (9 on a phone), and Back from a product returns to the same page", async ({ page, browser }) => {
+test("shop shows 10 products per page (2 per row on a phone, 3 on a tablet, 5 on a computer), and Back from a product returns to the same page", async ({ page, browser }) => {
   const phone = await browser.newContext({ ...devices["iPhone 13"] });
   const phonePage = await phone.newPage();
   await phonePage.goto("/shop?page=2");
-  await expect(phonePage.locator("article:visible")).toHaveCount(9);
+  await expect(phonePage.locator("article:visible")).toHaveCount(10);
+  const perRow = (p: typeof page) => p.locator("article:visible").evaluateAll((els) => { const top = els[0].getBoundingClientRect().top; return els.filter((el) => el.getBoundingClientRect().top === top).length; });
+  expect(await perRow(phonePage)).toBe(2);
+  await phonePage.setViewportSize({ width: 820, height: 1180 });
+  expect(await perRow(phonePage)).toBe(3);
   await phone.close();
   await page.goto("/shop?page=2");
   const cards = page.locator("article:visible");
   await expect(cards).toHaveCount(10);
+  expect(await perRow(page)).toBe(5);
   const first = await cards.first().locator("h3").textContent();
   await cards.first().locator("h3 a").click();
   await expect(page).toHaveURL(/\/product\//);

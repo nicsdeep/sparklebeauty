@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Phones show two product cards per row
+
+- **Why:** Nicholas asked for two card columns on phones and three on tablets (ESPR's store as the reference).
+- **What:** `ProductGrid` and the shop loading skeleton are 2 per row under 640 px, 3 per row from 640 px and 5 per row from 1024 px (unchanged). `cardsPerPage()` now gives phones 10 cards (5 whole rows), tablets 9, desktops 10. AGENTS §10 rule 8 is updated to say so.
+- **Tested:** local build: iPhone 13 shows 10 cards, 2 per row; 820 px wide shows 3 per row; 1440 px shows 5 per row; no sideways scroll. Smoke test updated.
+
 ## 2026-12-25 — Claude — Discount badges, placeholder previous prices and stock
 
 - **Why:** Nicholas asked for every product card to show a previous price struck through beside the price and a discount badge on the photo (ESPR's store as the reference look), with every product in stock. Real pricing comes at the custom-domain launch; until then he asked for random previous prices in a market range.
