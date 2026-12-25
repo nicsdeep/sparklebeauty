@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Sales Report PDF: room for the wider font
+
+- **Why:** Cantarell is wider than the old PDF font, so on the live report "Unique customers" touched its icon and percentages ran into amounts in the category and bar lists.
+- **What:** `lib/report-pdf.tsx`: the category legend is 8.5pt with a 76pt amount column, the bar rows have a 100pt amount column, and a key-figure label longer than 14 letters is 7.2pt. Widths were set from the font's own measurements.
+- **Tested:** Sales Report PDF downloaded from the live site after deploy and page 1 viewed.
+
 ## 2026-12-25 — Claude — PDF invoices and reports use the new fonts
 
 - **Why:** Nicholas asked for the PDFs to match the screens.
