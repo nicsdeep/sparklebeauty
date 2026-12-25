@@ -9,6 +9,7 @@ import { KRA_PIN, type TaxType } from "@/lib/tax";
 import { toQuoteLine, type PriceBreak, type PriceRule, type QuoteLine } from "@/lib/pricing";
 import { ANNOUNCEMENT_ICONS } from "@/lib/announcement-types";
 import { getProfile } from "@/lib/auth";
+import { isStockPhoto } from "@/lib/images";
 import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
 import { mpesaSetup, msisdn, registerC2bUrls } from "@/lib/mpesa";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -430,7 +431,7 @@ export async function findPagePhoto(link: string): Promise<ActionResult<{ photo:
 }
 
 /**
- * Adds uploaded photos to a product. `optionPhotos` names photos that were matched to one option (by its SKU or
+ * Adds uploaded photos to a product, in place of any stock photo it had. `optionPhotos` names photos that were matched to one option (by its SKU or
  * shelf code, e.g. the 400 ml bottle): each also becomes that option's own photo, if it has none yet.
  */
 export async function addProductPhotos(productId: string, urls: string[], optionPhotos: { sku: string; url: string }[] = []): Promise<ActionResult<{ count: number }>> {
@@ -440,7 +441,9 @@ export async function addProductPhotos(productId: string, urls: string[], option
   const { data: product, error } = await supabase.from("products").select("image_urls").eq("id", productId).maybeSingle();
   if (error) return fail(error);
   if (!product) return { ok: false, error: "Product not found." };
-  const photos = [...new Set([...(product.image_urls ?? []), ...urls])].slice(0, 10);
+  // The product's own photos replace a stock photo that was standing in for them.
+  const own = ((product.image_urls ?? []) as string[]).filter((u) => !isStockPhoto(u));
+  const photos = [...new Set([...own, ...urls])].slice(0, 10);
   const { data, error: saveError } = await supabase.from("products").update({ image_urls: photos, updated_at: new Date().toISOString() }).eq("id", productId).select("id");
   if (saveError) return fail(saveError);
   if (!data?.length) return { ok: false, error: "Only staff can add product photos." };

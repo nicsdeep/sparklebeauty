@@ -94,15 +94,16 @@ test("add to cart, then the cart leads to checkout", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout/);
 });
 
-test("product cards without a photo show a drawn tile, not a stock photo", async ({ page }) => {
+test("every product card has a photo: the product's own, or a stock photo of its kind", async ({ page }) => {
   await page.goto("/shop?category=skincare&page=3");
-  const tile = page.locator('article:visible [data-photo="coming-soon"]').first();
-  await expect(tile).toBeVisible();
-  await expect(tile.locator("img")).toHaveCount(0);
-  const tag = tile.getByText("Photo coming soon", { exact: true });
-  await expect(tag).toBeVisible();
-  expect(parseFloat(await tag.evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
-  await expect(page.locator("article:visible").getByText("Sample photo")).toHaveCount(0);
+  const cards = page.locator("article:visible");
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(0);
+  await expect(cards.locator('[data-photo="coming-soon"]')).toHaveCount(0);
+  for (const img of await cards.locator("img").all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  }
 });
 
 test("every product card shows a previous price struck through and a discount badge on the photo", async ({ page }) => {

@@ -161,7 +161,8 @@ Sparkle is an existing system. So under constitution §1 this file lists the gap
 - **Evidence:** 1,623 active products have no photo of their own. Until 2026-12-14 they all showed their category's Unsplash photo, tagged "Sample photo" (PR #112), so one picture repeated across a category (about 500 skincare products showed the same serum).
 - **Fix so far (2026-12-14, Nicholas: "do what can be done without the unsplash"):** no stock photo stands in for a product any more. Each photo-less product gets a drawn tile: its kind, read from its name (`lib/product-type.ts`: 36 kinds such as Lotion, Cream, Fragrance, Faux locs, Twists, Hair treatment, Nails), as an icon on one of five theme tints picked from its name, tagged "Photo coming soon". The product page, cart, checkout, orders, admin and POS use the same tile. `tests/source.spec.ts` checks the guesses and that `CATEGORY_IMAGES` is used only on the home page's category tiles; `tests/site.spec.ts` checks a card shows the tile and no image.
 - **Still open:** Sparkle's own photos through bulk upload (decision 2026-11-12).
-- **Status:** mitigated; the real photos are ongoing.
+- **Changed (2026-12-25, Nicholas: "you are allowed to use unsplash"):** every product without its own photo now shows an Unsplash stock photo of its kind (416 photos across 1,623 products, so they repeat, most of all in Braids). The drawn tile remains for a product with no photo at all. Deviation from §6 that is accepted for now: the photo is not the product.
+- **Status:** open by decision; the real photos are ongoing.
 
 ## Fixed
 
