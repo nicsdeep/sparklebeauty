@@ -449,7 +449,6 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
-- **Checkout is narrower than the rest of the shop (2026-12-25):** `app/(shop)/checkout/wizard.tsx` wraps the page in `max-w-6xl`, against AGENTS §10 rule 8 (storefront pages use the full `shop-container`). Left as it is until Nicholas decides.
 - **Previous prices are placeholders (2026-12-25):** every retail `compare_at_amount` was generated, not taken from a real earlier price, at Nicholas's request until the real price list is loaded at the custom-domain launch. Replace or clear them then (advertising a discount from a price that was never charged is a consumer-protection risk once the shop trades). Until then the Offers page lists every product. The percentage shown comes from `discountPercent()` (`lib/format.ts`).
 - **Constitution gaps:** the compliance audit against `ALL_SYSTEMS.md` (2026-12-14) lists the open gaps and conflicts in `docs/ALL_SYSTEMS_AUDIT.md`. Remediation waits for Nicholas's approval.
 - **Saving when the server can't be reached:** every browser call to a server action goes through `safeAction()` (`lib/safe-action.ts`; now a shared rule, `AGENTS.md` §10), so a request that never completes (connection dropped, or a page from before a deploy) shows "Couldn't reach the server…" instead of a blank "Application error" page. Forms submit with `keepValues()` instead of `<form action>`, because React's form actions clear typed fields after every submit, even a failed one. Still open:

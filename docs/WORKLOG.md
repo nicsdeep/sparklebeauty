@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Checkout is as wide as the rest of the shop
+
+- **Why:** Nicholas asked for it after the `max-w-6xl` wrapper was reported (AGENTS §10 rule 8).
+- **What:** `app/(shop)/checkout/wizard.tsx` no longer wraps the page in `max-w-6xl`, so the heading, steps and cards line up with the header and footer; the order summary column is 400px, the same as the cart's. The Known issue in PROJECT_STATE is removed.
+- **Tested:** local build at 1440px: the heading starts at the page edge (36px, was 144px), no sideways scroll on computer or phone; steps 1 and 2 viewed; "add to cart, then the cart leads to checkout" passes. The order-placing checkout test can't sign in locally and runs in the live-site check.
+
 ## 2026-12-25 — Claude — Home, cart and checkout: less white space, nothing said twice
 
 - **Why:** the same clean-up Nicholas approved for the product page, now on the other shop pages; he approved the before/after pictures.
