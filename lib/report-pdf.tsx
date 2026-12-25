@@ -21,18 +21,20 @@ const W = 595.28, PAD = 30, HEADER = 74, FOOTER = 58;
 let fontsFor: string | null = null;
 function registerFonts(origin: string) {
   if (fontsFor === origin) return;
-  Font.register({ family: "Jakarta", fonts: [400, 600, 700, 800].map((w) => ({ src: `${origin}/fonts/plus-jakarta-sans-${w}.woff`, fontWeight: w })) });
+  // The system's two fonts (AGENTS §10 rule 15). Cantarell has Regular and Bold only, so 600 is Bold.
+  Font.register({ family: "Text", fonts: [400, 600, 700].map((w) => ({ src: `${origin}/fonts/cantarell-latin-${w === 400 ? 400 : 700}.woff`, fontWeight: w })) });
+  Font.register({ family: "Display", src: `${origin}/fonts/universalis-adf-std-bold.woff` });
   Font.register({ family: "Script", src: `${origin}/fonts/great-vibes-400.woff` });
   Font.registerHyphenationCallback((word) => [word]);
   fontsFor = origin;
 }
 
 const s = StyleSheet.create({
-  page: { fontFamily: "Jakarta", fontSize: 9, color: C.ink, backgroundColor: C.white, paddingTop: HEADER + 8, paddingBottom: FOOTER + 6, paddingHorizontal: PAD },
+  page: { fontFamily: "Text", fontSize: 9, color: C.ink, backgroundColor: C.white, paddingTop: HEADER + 8, paddingBottom: FOOTER + 6, paddingHorizontal: PAD },
   row: { flexDirection: "row" },
   muted: { color: C.muted },
   card: { borderWidth: 1, borderColor: C.line, borderRadius: 9, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 12 },
-  cardTitle: { fontSize: 11.5, fontWeight: 700, color: C.navy, marginBottom: 7 },
+  cardTitle: { fontSize: 11.5, fontFamily: "Display", color: C.navy, marginBottom: 7 },
   th: { fontSize: 8.5, fontWeight: 700, color: C.white },
 });
 
@@ -73,7 +75,7 @@ function Frame({ doc, origin }: { doc: ReportDoc; origin: string }) {
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
         <Image src={`${origin}/brand/sparkle-logo.png`} style={{ position: "absolute", left: PAD - 6, top: 11, width: 72, height: 52.7 }} />
         <View style={{ position: "absolute", left: PAD + 72, top: 22 }}>
-          <Text style={{ fontSize: 14, fontWeight: 800, color: C.berry }}>Sparkle Beauty &amp; Cosmetics</Text>
+          <Text style={{ fontSize: 14, fontFamily: "Display", color: C.berry }}>Sparkle Beauty &amp; Cosmetics</Text>
           <Text style={{ fontSize: 8.5, color: C.muted, marginTop: 2 }}>{doc.title} · {doc.rangeLabel}</Text>
         </View>
         <Text style={{ position: "absolute", right: PAD, top: 9, fontFamily: "Script", fontSize: 23, color: C.white }}>Glow · Slay · Sparkle</Text>
@@ -171,7 +173,7 @@ function Donut({ sec }: { sec: ReportSection }) {
           })}
         </Svg>
         <View style={{ position: "absolute", top: 0, left: 0, width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: label.length > 12 ? 8 : 9.5, fontWeight: 800, color: C.navy }}>{label}</Text>
+          <Text style={{ fontSize: label.length > 12 ? 8 : 9.5, fontFamily: "Display", color: C.navy }}>{label}</Text>
           <Text style={[s.muted, { fontSize: 8, marginTop: 1 }]}>Product sales</Text>
         </View>
       </View>
@@ -252,7 +254,7 @@ function Table({ sec, heading = true }: { sec: ReportSection; heading?: boolean 
       <View wrap={false}>
         {heading && (
           <>
-            <Text style={{ fontSize: 12, fontWeight: 700, color: C.navy }}>{sec.title}</Text>
+            <Text style={{ fontSize: 12, fontFamily: "Display", color: C.navy }}>{sec.title}</Text>
             {sec.note ? <Text style={[s.muted, { fontSize: 8.5, marginTop: 2 }]}>{sec.note}</Text> : null}
             <View style={{ height: 7 }} />
           </>
@@ -279,7 +281,7 @@ function Kpis({ doc }: { doc: ReportDoc }) {
               <Text style={{ fontSize: 8, fontWeight: 600, color: lead ? C.white : C.muted }}>{k.label}</Text>
               <Icon name={k.key as keyof typeof PDF_ICONS} size={10} colour={lead ? C.white : C.brand} />
             </View>
-            <Text style={{ fontSize: size(k.value.length, lead), fontWeight: 800, color: ink, marginTop: 5 }}>{k.value}</Text>
+            <Text style={{ fontSize: size(k.value.length, lead), fontFamily: "Display", color: ink, marginTop: 5 }}>{k.value}</Text>
             {k.change != null ? (
               <View style={[s.row, { alignItems: "center", gap: 3, marginTop: 4 }]}>
                 <Svg width={7} height={7} viewBox="0 0 10 10"><Path d={up ? "M5 1 L9.5 9 L0.5 9 Z" : "M5 9 L9.5 1 L0.5 1 Z"} fill={tone} /></Svg>
@@ -316,7 +318,7 @@ function ReportPdf({ doc, origin }: { doc: ReportDoc; origin: string }) {
         <View style={[s.row, { alignItems: "center", marginBottom: 10 }]}>
           <View style={{ width: 36, height: 36, borderRadius: 9, backgroundColor: C.berry, alignItems: "center", justifyContent: "center" }}><Icon name="chart" size={19} colour={C.white} /></View>
           <View style={{ flex: 1, marginLeft: 10 }}>
-            <Text style={{ fontSize: 21, fontWeight: 800, color: C.navy }}>{overview ? "Sales Report" : doc.title}</Text>
+            <Text style={{ fontSize: 21, fontFamily: "Display", color: C.navy }}>{overview ? "Sales Report" : doc.title}</Text>
             <Text style={{ fontSize: 10, color: C.muted, marginTop: 1 }}>Business Performance Summary</Text>
           </View>
           <View style={{ borderWidth: 1, borderColor: C.brandLine, borderRadius: 9, backgroundColor: C.brandSoft, paddingVertical: 7, paddingHorizontal: 10 }}>
@@ -342,14 +344,14 @@ function ReportPdf({ doc, origin }: { doc: ReportDoc; origin: string }) {
         <View wrap={false} style={[s.row, { alignItems: "center", marginTop: 8, borderRadius: 9, backgroundColor: C.brandSoft, borderWidth: 1, borderColor: C.brandLine, paddingVertical: 9, paddingHorizontal: 12 }]}>
           <View style={[s.row, { alignItems: "center", gap: 6, width: 88 }]}>
             <Icon name="target" size={16} colour={C.brand} />
-            <Text style={{ fontSize: 11.5, fontWeight: 700, color: C.berry }}>Summary</Text>
+            <Text style={{ fontSize: 11.5, fontFamily: "Display", color: C.berry }}>Summary</Text>
           </View>
           <Text style={{ flex: 1, fontSize: 9, lineHeight: 1.4, borderLeftWidth: 1, borderLeftColor: C.brandLine, paddingLeft: 12 }}>{doc.summary}</Text>
         </View>
 
         {tables.length > 0 && (
           <View break={overview}>
-            <Text style={{ fontSize: 15, fontWeight: 800, color: C.navy, marginTop: overview ? 0 : 18 }}>Detailed breakdown</Text>
+            <Text style={{ fontSize: 15, fontFamily: "Display", color: C.navy, marginTop: overview ? 0 : 18 }}>Detailed breakdown</Text>
             <Text style={[s.muted, { fontSize: 9, marginTop: 2 }]}>The figures behind this report, for {doc.rangeLabel}.</Text>
             {tables.map((x) => <Table key={x.key} sec={x} />)}
           </View>
