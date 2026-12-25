@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-26 — Claude — Admin tabs, filters and search no longer hang
+
+- **Why:** the live-site check kept failing on "admin suggestions…": tapping a tab did nothing. Measured on live: 25–40% of same-page switches in Admin (tabs, stat tiles, page numbers; search 1 in 8) left the old view on screen for good.
+- **Cause:** a fault in the React bundled with Next.js 15.5.31, not our code (details in `docs/PROJECT_STATE.md`, Known issues). Found by logging inside Next and React in a local build: all page data arrives, React is left "suspended" and is never told to continue. It showed up now because every product got a photo on 2026-12-25, so pages are bigger and arrive in more pieces.
+- **What:** `components/admin/nav-nudge.tsx`, mounted in `components/admin/shell.tsx`: for 10 s after any click or key it re-renders nothing every 250 ms, which makes React look again. No page changed.
+- **Tested:** local production build, signed in as the demo admin: before 0–1 of 8 switches worked, after 6 of 6 on Suggestions (tab, stat tile), Orders, Products (tab, page 2), Customers, Reports, Inventory, and 8 of 8 for typing in the Products and Orders search. After deploy: the same on live (see the PR).
+- **Left:** upgrade Next.js and remove `NavNudge` (Known issues).
+
 ## 2026-12-25 — Claude — POS top row fits a phone again
 
 - **Why:** the live-site check failed after #198 on "POS: cards add…": the page was 3px wider than a 390px phone (25px at 360px). Cause: the New Sale / Recent / Suspended row, wider since the font change (#196); it had passed by a pixel until then.
