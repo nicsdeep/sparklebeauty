@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/shop/product-image";
 import { QuickAdd, WishlistHeart } from "@/components/shop/card-actions";
-import { kes } from "@/lib/format";
+import { discountPercent, kes } from "@/lib/format";
 import { productStock, type Product, type Stock } from "@/lib/catalog";
 
 /** The size when every option is the same size (e.g. "500 ml"), else null. */
@@ -16,7 +16,8 @@ export const brandAndSize = (product: Product) => [product.brand ?? product.cate
 /**
  * Product card (Nicholas, 2026-12-02/09): only the product's own photo, the heart, name, brand and
  * size, one short clue (the first key benefit, taken from the label) when there is one, price and a
- * small cart button. One card per product; with options at different prices it shows the
+ * small cart button. A price below its previous price shows that price struck through beside it
+ * and the discount as a badge on the photo (Nicholas, 2026-12-25). One card per product; with options at different prices it shows the
  * lowest, and the cart button asks for the option first. The card opens the product.
  */
 export function ProductCard({ product, stock, wishlisted = false, priority = false }: {
@@ -28,6 +29,7 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
   const cheapest = product.variants[0];
   const s = productStock(product, stock);
   const priceVaries = new Set(product.variants.map((v) => v.price)).size > 1;
+  const off = discountPercent(cheapest.price, cheapest.compare_at);
   const href = `/product/${product.slug}`;
   // Only this product's stock goes to the cart button (a client component).
   const own = Object.fromEntries(product.variants.map((v) => [v.id, stock[v.id]]).filter(([, x]) => x));
@@ -38,6 +40,11 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
         <Link href={href} aria-label={product.name} tabIndex={-1}>
           <ProductImage category={product.category.slug} name={product.name} image={product.image} className="rounded-none" priority={priority} labelled />
         </Link>
+        {off && (
+          <span data-discount className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold leading-tight text-white shadow-sm sm:left-2 sm:top-2 sm:px-2 sm:py-1 sm:text-xs">
+            <span className="sr-only">Save </span><span aria-hidden>-</span>{off}%
+          </span>
+        )}
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
       <div className="flex flex-1 flex-col p-2 sm:p-3.5">
@@ -51,7 +58,7 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
             {!s.inStock && <p className="text-xs font-semibold text-rose-fg">Out of stock</p>}
             <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
               <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-lg">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
-              {cheapest.compare_at && <span className="whitespace-nowrap text-xs text-ink-muted line-through sm:text-sm">{kes(cheapest.compare_at)}</span>}
+              {off && <s className="whitespace-nowrap text-xs text-ink-muted sm:text-sm"><span className="sr-only">Was </span>{kes(cheapest.compare_at)}</s>}
             </p>
           </div>
           <div className="relative z-10"><QuickAdd product={product} stock={own} /></div>
@@ -85,6 +92,7 @@ export function ProductGrid({ products, stock, wishlist = [] }: {
 /** Small card for side panels such as "You May Also Like": photo, brand, name, price and a cart icon. */
 export function ProductMiniCard({ product, stock, wishlisted = false }: { product: Product; stock: Record<string, Stock>; wishlisted?: boolean }) {
   const cheapest = product.variants[0];
+  const off = discountPercent(cheapest.price, cheapest.compare_at);
   const href = `/product/${product.slug}`;
   const own = Object.fromEntries(product.variants.map((v) => [v.id, stock[v.id]]).filter(([, x]) => x));
   return (
@@ -93,6 +101,11 @@ export function ProductMiniCard({ product, stock, wishlisted = false }: { produc
         <Link href={href} aria-label={product.name} tabIndex={-1}>
           <ProductImage category={product.category.slug} name={product.name} image={product.image} size="sm" className="rounded-none" labelled />
         </Link>
+        {off && (
+          <span data-discount className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold leading-tight text-white shadow-sm sm:left-2 sm:top-2 sm:px-2 sm:py-1 sm:text-xs">
+            <span className="sr-only">Save </span><span aria-hidden>-</span>{off}%
+          </span>
+        )}
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
       <div className="flex flex-1 flex-col p-2 sm:p-3">

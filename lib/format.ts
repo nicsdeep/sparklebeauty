@@ -16,6 +16,12 @@ export const kes = (n: number | string | null | undefined) => {
   return "KES " + v.toLocaleString("en-KE", Number.isInteger(v) ? undefined : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
+/** How far a price is below its previous price, as a whole percent (20 for "-20%"); null when it isn't lower. */
+export const discountPercent = (price: number, compareAt: number | null | undefined) => {
+  if (!compareAt || compareAt <= price) return null;
+  return Math.round((1 - price / compareAt) * 100) || null;
+};
+
 export const formatDate = (d: string | Date) =>
   new Date(d).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 

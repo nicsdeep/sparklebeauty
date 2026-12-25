@@ -219,7 +219,7 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 
   When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
 
-## Database (as of migration `20261221160000`)
+## Database (as of migration `20261225090000`)
 
 **How agents reach the live database from Claude cloud sessions:** a Supabase personal access token is saved on Nicholas's cloud environment as a network secret for `api.supabase.com` (never in the repo or the chat), and SQL runs through `POST https://api.supabase.com/v1/projects/msrgdmzczxgbilxeayck/database/query`. `supabase db push --linked` can't work there: it needs a direct database connection, which the environment doesn't allow. So a merged migration is applied through that endpoint, in one transaction that also inserts its row into `supabase_migrations.schema_migrations` (version and name from the file name), keeping the history the same as `db push` would. Before applying, compare the live history with `supabase/migrations/`, and run the doctrine's rolled-back test.
 
@@ -306,6 +306,7 @@ Migrations, in order:
   - `pay_order` is refused in live mode and for test orders; `mpesa_reference()` refuses to invent a code in live mode (so the till needs the real code).
 58. `20261221160000_mpesa_settle_on_callback.sql`: a verified Safaricom success callback settles the payment at once instead of waiting 15–40 s for the status query (Nicholas, 2026-12-21). `payment_transactions.verified_by` gains `stk_callback`, and `payment_stk_result()` records which one confirmed the payment. The checks themselves are in the callback route (`callbackChecks()` in `lib/mpesa.ts`); the status query stays as the fallback.
 59. `20261222090000_product_stock_counts_match_inventory.sql`: Admin → Products' stock counts match Inventory and its sidebar badge (Nicholas, 2026-12-22). `admin_product_search()` reads stock as Inventory does (every stock row, hidden products included). The Low Stock card is the badge's number (options low or out, from `admin_stock_alert_counts()`) and Out of Stock its out-of-stock options. Filters: low = any option at or under its reorder level, out = any option with nothing available. Each listed product's stock and state come back in `stock`.
+60. `20261225090000_placeholder_previous_prices_and_stock.sql`: placeholder previous prices and stock (Nicholas, 2026-12-25). Every retail `product_prices.compare_at_amount` that was empty is set 10–30% above `amount` (picked from the option's id, rounded up to a shelf figure), so every card shows a struck-through price and a discount badge; `amount` and wholesale prices are unchanged. The 9 visible options with no stock get 10 units of demo stock, each with a `stock_movements` row. Data only, no schema change.
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -443,6 +444,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
+- **Previous prices are placeholders (2026-12-25):** every retail `compare_at_amount` was generated, not taken from a real earlier price, at Nicholas's request until the real price list is loaded at the custom-domain launch. Replace or clear them then (advertising a discount from a price that was never charged is a consumer-protection risk once the shop trades). Until then the Offers page lists every product. The percentage shown comes from `discountPercent()` (`lib/format.ts`).
 - **Constitution gaps:** the compliance audit against `ALL_SYSTEMS.md` (2026-12-14) lists the open gaps and conflicts in `docs/ALL_SYSTEMS_AUDIT.md`. Remediation waits for Nicholas's approval.
 - **Saving when the server can't be reached:** every browser call to a server action goes through `safeAction()` (`lib/safe-action.ts`; now a shared rule, `AGENTS.md` §10), so a request that never completes (connection dropped, or a page from before a deploy) shows "Couldn't reach the server…" instead of a blank "Application error" page. Forms submit with `keepValues()` instead of `<form action>`, because React's form actions clear typed fields after every submit, even a failed one. Still open:
   - turning on Vercel Skew Protection, if the plan allows it, would also stop the after-deploy case.
