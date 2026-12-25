@@ -1,7 +1,7 @@
 // What a product page can say, by kind of product (Nicholas, 2026-12-20). One configuration drives
 // both Admin → Add/Edit Product step 3 (which fields show, in which sections) and the shop's product
 // page (which sections show, and their labels), so the two never drift. Every field is optional, and
-// an empty field never shows in the shop. Nothing here is filled in automatically.
+// an empty field never shows in the shop. The app never fills a field in by itself; general starter text was loaded as data on 2026-12-25 (docs/PROJECT_STATE.md, Known issues).
 //
 // Where each field is stored:
 //   description, benefits, how_to_use, ingredients  → products columns of those names
