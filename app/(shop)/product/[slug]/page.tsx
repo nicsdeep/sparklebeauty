@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { BadgeCheck, Check, ChevronLeft, Star, Store, Truck } from "lucide-react";
+import { BadgeCheck, Check, ChevronLeft, Star } from "lucide-react";
 import { AddToCart } from "@/components/shop/add-to-cart";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { SelectedVariantProvider } from "@/components/shop/selected-variant";
-import { CARDS_PER_PAGE, ProductMiniCard, commonSize } from "@/components/shop/product-card";
+import { ProductCard, commonSize } from "@/components/shop/product-card";
 import { ProductTabs, type ProductTab } from "@/components/shop/product-tabs";
 import { ReviewForm } from "@/components/shop/review-form";
 import { ShareButton } from "@/components/shop/share-button";
@@ -14,10 +14,11 @@ import { getProduct, getReviews, getStock, getWishlistIds, reviewEligibility, se
 import { getUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
-import { getStoreSettings } from "@/lib/store";
-import { deliveryPromise, deliverySummary } from "@/lib/store-types";
 import { productInfo } from "@/lib/product-details";
 import { cx } from "@/components/ui";
+
+/** "You May Also Like" loads one desktop row; phones show 4 of them and tablets 3 (product-grid-short). */
+const RELATED = 5;
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -44,18 +45,17 @@ export default async function ProductPage({ params }: Params) {
   const [product] = inStockOnly([listed], await getStock(listed.variants.map((v) => v.id)));
   if (!product) notFound();
 
-  const [store, wishlist, reviews, eligibility, sameCategory, sold] = await Promise.all([
-    getStoreSettings(),
+  const [wishlist, reviews, eligibility, sameCategory, sold] = await Promise.all([
     getWishlistIds(),
     getReviews(product.id),
     reviewEligibility(product.id, user?.id ?? null),
-    searchShop({ category: product.category.slug }, 0, CARDS_PER_PAGE + 1).then((r) => r.products),
+    searchShop({ category: product.category.slug }, 0, RELATED + 1).then((r) => r.products),
     soldLabel(product.id),
   ]);
   // Same category first, topped up from the parent department (e.g. other hair) if needed.
   let related = sameCategory.filter((p) => p.id !== product.id);
-  if (related.length < CARDS_PER_PAGE && product.category.parentSlug) {
-    const { products: more } = await searchShop({ category: product.category.parentSlug }, 0, 2 * CARDS_PER_PAGE + 1);
+  if (related.length < RELATED && product.category.parentSlug) {
+    const { products: more } = await searchShop({ category: product.category.parentSlug }, 0, 2 * RELATED + 1);
     related = [...related, ...more.filter((p) => p.id !== product.id && !related.some((r) => r.id === p.id))];
   }
   const [stock, quotes] = await Promise.all([
@@ -64,7 +64,7 @@ export default async function ProductPage({ params }: Params) {
     quoteCart(product.variants.map((v) => ({ variant_id: v.id, quantity: 1 }))).catch(() => []),
   ]);
   const breaks = Object.fromEntries(quotes.map((q) => [q.variant_id, q.breaks]));
-  related = inStockOnly(related, stock).slice(0, CARDS_PER_PAGE);
+  related = inStockOnly(related, stock).slice(0, RELATED);
 
   // Only sections we have real information for (Nicholas, 2026-12-09), chosen and labelled by the
   // product's category (lib/product-details.ts, the same rules Admin's Review preview uses).
@@ -104,7 +104,7 @@ export default async function ProductPage({ params }: Params) {
   ];
 
   return (
-    <div className="space-y-10 lg:space-y-14">
+    <div className="space-y-5 lg:space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted" aria-label="Breadcrumb">
           <Link href="/" className="max-sm:hidden hover:text-brand-700">Home</Link><span className="max-sm:hidden" aria-hidden>/</span>
@@ -119,7 +119,7 @@ export default async function ProductPage({ params }: Params) {
       </div>
 
       <SelectedVariantProvider initial={(product.variants.find((v) => stock[v.id]?.inStock) ?? product.variants[0]).id}>
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
         <ProductGallery images={product.images} category={product.category.slug} name={product.name}
           variantImages={Object.fromEntries(product.variants.filter((v) => v.image).map((v) => [v.id, v.image!]))} />
 
@@ -135,59 +135,45 @@ export default async function ProductPage({ params }: Params) {
                 <span className="font-semibold">{product.rating.toFixed(1)}</span>
                 <span className="text-ink-muted">· {product.review_count} reviews</span>
               </a>
-            ) : (
-              <span className="text-ink-muted">No reviews yet</span>
-            )}
+            ) : null}
             {sold && <span className="font-semibold text-ink">{sold}</span>}
           </div>
           {info.lead && <p className="mt-4 text-[16px] leading-relaxed text-ink-muted">{info.lead}</p>}
 
-          <div className="mt-6">
+          <div className="mt-4">
             <AddToCart product={product} stock={stock} breaks={breaks} wishlisted={wishlist.includes(product.id)} />
           </div>
 
           {info.benefits.length > 0 && (
-            <ul className="mt-6 grid gap-3 sm:grid-cols-3" aria-label={info.family === "wellness" ? "Benefits / intended use" : "Key benefits"}>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-3" aria-label={info.family === "wellness" ? "Benefits / intended use" : "Key benefits"}>
               {info.benefits.slice(0, 6).map((b) => (
-                <li key={b} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 text-[15px] font-semibold leading-snug">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><Check className="size-5" aria-hidden /></span>
+                <li key={b} className="flex items-center gap-3 rounded-2xl border border-line p-2.5 text-[15px] font-semibold leading-snug">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><Check className="size-5" aria-hidden /></span>
                   {b}
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="mt-6 grid gap-4 rounded-2xl bg-brand-50/70 p-4 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-brand-100 sm:p-5">
-            <div className="flex gap-3 sm:pr-5">
-              <Truck className="size-6 shrink-0 text-brand-600" aria-hidden />
-              <p className="text-sm leading-relaxed"><strong className="text-[15px]">Delivery</strong><br /><span className="text-ink-muted">{deliveryPromise(store)}. {deliverySummary(store)}.</span></p>
-            </div>
-            <div className="flex gap-3 sm:pl-5">
-              <Store className="size-6 shrink-0 text-brand-600" aria-hidden />
-              <p className="text-sm leading-relaxed"><strong className="text-[15px]">Free Pickup</strong><br /><span className="text-ink-muted">Collect from our shop in {store.address}. {store.hours}.</span></p>
-            </div>
-          </div>
         </div>
       </div>
       </SelectedVariantProvider>
 
-      <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:gap-12">
-        <section id="product-info" aria-label="Product information" className="scroll-mt-28">
-          <ProductTabs tabs={tabs} />
+      <section id="product-info" aria-label="Product information" className="scroll-mt-28">
+        <ProductTabs tabs={tabs} />
+      </section>
+      {related.length > 0 && (
+        <section aria-labelledby="related-title">
+          <div className="mb-3 flex items-end justify-between">
+            <h2 id="related-title" className="text-xl font-bold tracking-tight sm:text-2xl">You May Also Like</h2>
+            <ViewAll href={`/shop?category=${product.category.slug}`} label={`All ${product.category.name.toLowerCase()}`} />
+          </div>
+          {/* The shop's own cards and rows (2, 3 or 5 across), kept short: see product-grid-short. */}
+          <div className="product-grid product-grid-short">
+            {related.map((p) => <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} />)}
+          </div>
         </section>
-        {related.length > 0 && (
-          <section aria-labelledby="related-title">
-            <div className="mb-4 flex items-end justify-between">
-              <h2 id="related-title" className="text-2xl font-bold tracking-tight">You May Also Like</h2>
-              <ViewAll href={`/shop?category=${product.category.slug}`} label={`All ${product.category.name.toLowerCase()}`} />
-            </div>
-            {/* Compact cards, one row of four: beside the tabs on wide screens (same height), below them otherwise. */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {related.map((p) => <ProductMiniCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} />)}
-            </div>
-          </section>
-        )}
-      </div>
+      )}
     </div>
   );
 }

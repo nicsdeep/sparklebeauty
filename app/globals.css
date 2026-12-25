@@ -158,6 +158,29 @@ body {
    side; 3 per row on tablets, upright or on their side; 5 per row on desktops. A wide screen
    worked by touch is a tablet; a short screen worked by touch is a phone on its side.
    components/shop/grid-columns.tsx reports the same answer to the server. */
+/* A short product row inside another page ("You May Also Like"): used with product-grid on five
+   cards, it keeps whole rows: 4 on a phone (2 rows), 3 on a tablet, 5 on a computer. */
+@utility product-grid-short {
+  & > :nth-child(n + 5) {
+    display: none;
+  }
+  @media (width >= 40rem) {
+    & > :nth-child(n + 4) {
+      display: none;
+    }
+  }
+  @media (width >= 64rem) and (pointer: fine) {
+    & > :nth-child(n) {
+      display: flex;
+    }
+  }
+  @media (pointer: coarse) and (height <= 500px) {
+    & > :nth-child(4) {
+      display: flex;
+    }
+  }
+}
+
 @utility product-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

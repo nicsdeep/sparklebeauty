@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Product page: two cards per row on phones, less white space, nothing said twice
+
+- **Why:** Nicholas: strictly 2 cards per row on a phone (3 on an iPad, 5 on a computer), small consistent gaps, and no repetition (the delivery sentence is already in the top bar). He approved the before/after pictures.
+- **"You May Also Like"** is now a full-width row of the shop's own `ProductCard` in `product-grid` with the new `product-grid-short` utility (`app/globals.css`): five cards are loaded and whole rows shown (4 on a phone, 3 on a tablet, 5 on a computer). `ProductMiniCard` is deleted. AGENTS §10 rule 8 names the utility.
+- **Removed from the product page:** the Delivery / Free Pickup box, "No reviews yet" under the name (the Reviews section says it), and the Size / SKU / Brand box unless it has more than a size (hair options keep it; SKU and the brand badge are gone from it). The shop footer no longer repeats the delivery sentence. Delivery details stay in the top bar, the Delivery and Contact pages and checkout.
+- **Spacing:** smaller gaps between the page's blocks and smaller benefit boxes. The page is about a sixth shorter on a phone and a quarter shorter on a computer.
+- **Tested:** local build on phone, tablet and computer sizes: cards per row 2 / 3 / 5 and visible cards 4 / 3 / 5; product-page, cart and WhatsApp/delivery smoke tests pass.
+
 ## 2026-12-25 — Claude — Search suggestions leave out sold-out products
 
 - **Why:** the gap left by the sold-out change: the shop search box's drop-down could still name a sold-out product (its page then answered "not found").

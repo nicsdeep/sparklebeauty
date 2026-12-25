@@ -95,6 +95,18 @@ test("add to cart, then the cart leads to checkout", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout/);
 });
 
+test("product page: You May Also Like keeps the shop's rows, 2 per row on a phone and 5 on a computer", async ({ page }) => {
+  for (const [width, height, perRow, shown] of [[390, 844, 2, 4], [1440, 900, 5, 5]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/shop?category=skincare");
+    await page.goto((await page.locator("article:visible h3 a").first().getAttribute("href"))!);
+    const cards = page.locator("section[aria-labelledby=related-title] article:visible");
+    await expect(cards).toHaveCount(shown);
+    const tops = await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(tops.filter((t) => t === tops[0]).length).toBe(perRow);
+  }
+});
+
 test("search suggestions leave out a sold-out product", async ({ page }) => {
   // Nothing is changed in the database: the browser's stock answers are edited on the way back.
   await page.goto("/");

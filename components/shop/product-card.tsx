@@ -95,36 +95,3 @@ export function ProductGrid({ products, stock, wishlist = [] }: {
     </div>
   );
 }
-
-/** Small card for side panels such as "You May Also Like": photo, brand, name, price and a cart icon. */
-export function ProductMiniCard({ product, stock, wishlisted = false }: { product: Product; stock: Record<string, Stock>; wishlisted?: boolean }) {
-  const cheapest = product.variants[0];
-  const off = discountPercent(cheapest.price, cheapest.compare_at);
-  const href = `/product/${product.slug}`;
-  const own = Object.fromEntries(product.variants.map((v) => [v.id, stock[v.id]]).filter(([, x]) => x));
-  return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:shadow-[0_10px_28px_-12px_rgba(31,26,29,0.18)]">
-      <div className="relative">
-        <Link href={href} aria-label={product.name} tabIndex={-1}>
-          <ProductImage category={product.category.slug} name={product.name} image={product.image} size="sm" className="rounded-none" labelled />
-        </Link>
-        {off && (
-          <span data-discount className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold leading-tight text-white shadow-sm sm:left-2 sm:top-2 sm:px-2 sm:py-1 sm:text-xs">
-            <span className="sr-only">Save </span><span aria-hidden>-</span>{off}%
-          </span>
-        )}
-        <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
-      </div>
-      <div className="flex flex-1 flex-col p-2 sm:p-3">
-        <span className="truncate text-[11px] sm:text-xs font-bold uppercase tracking-wide text-ink-muted">{brandAndSize(product)}</span>
-        <h3 className="mt-0.5 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug sm:text-sm">
-          <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
-        </h3>
-        <div className="mt-auto flex items-center justify-between gap-1.5 pt-2">
-          <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-sm">{new Set(product.variants.map((v) => v.price)).size > 1 && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
-          <div className="relative z-10"><QuickAdd product={product} stock={own} /></div>
-        </div>
-      </div>
-    </article>
-  );
-}
