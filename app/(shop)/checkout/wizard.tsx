@@ -89,11 +89,10 @@ export function CheckoutWizard({ profile, addresses }: {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-[34px] font-extrabold tracking-tight sm:text-[40px]" style={{ color: NAVY }}>Checkout</h1>
           <span className="mt-1 block h-1 w-16 rounded-full" style={{ background: PINK }} aria-hidden />
-          <p className="mt-3 text-[16px] text-ink-muted">Complete your order in a few simple steps.</p>
           <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-muted">
             <ShieldCheck className="size-4 text-brand-600" aria-hidden /> Secure checkout · M-Pesa · Card · Cash on delivery
           </p>
@@ -161,11 +160,6 @@ export function CheckoutWizard({ profile, addresses }: {
             </div>
             {store.vat_registered && vat.tax > 0 && <p className="-mt-2 text-right text-sm text-ink-muted tabular-nums">Includes VAT: {kes(vat.tax)}</p>}
             {!placed && <SavingsNudge value={stepIndex < 2 ? { ...nudges, delivery: null } : nudges} />}
-            <div className="grid grid-cols-3 divide-x divide-line pt-1 text-center text-[12px] font-medium text-ink sm:text-[13px]">
-              {[{ Icon: ShieldCheck, text: "Secure Checkout" }, { Icon: Truck, text: "Reliable Delivery" }, { Icon: CreditCard, text: "Multiple Payment Options" }].map(({ Icon, text }) => (
-                <span key={text} className="flex flex-col items-center gap-1 px-1"><Icon className="size-6" style={{ color: PINK }} strokeWidth={1.75} />{text}</span>
-              ))}
-            </div>
           </aside>
         )}
       </div>
