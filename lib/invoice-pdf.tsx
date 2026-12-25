@@ -12,7 +12,9 @@ const C = { brand: "#d0237a", brandSoft: "#fdf0f6", brandLine: "#f6c3dd", blue: 
 let fontsFor: string | null = null;
 function registerFonts(origin: string) {
   if (fontsFor === origin) return;
-  Font.register({ family: "Jakarta", fonts: [400, 600, 700, 800].map((w) => ({ src: `${origin}/fonts/plus-jakarta-sans-${w}.woff`, fontWeight: w })) });
+  // The system's two fonts (AGENTS §10 rule 15). Cantarell has Regular and Bold only, so 600 is Bold.
+  Font.register({ family: "Text", fonts: [400, 600, 700].map((w) => ({ src: `${origin}/fonts/cantarell-latin-${w === 400 ? 400 : 700}.woff`, fontWeight: w })) });
+  Font.register({ family: "Display", src: `${origin}/fonts/universalis-adf-std-bold.woff` });
   Font.register({ family: "Serif", src: `${origin}/fonts/dm-serif-display-400-normal.woff` });
   Font.register({ family: "Script", src: `${origin}/fonts/great-vibes-400.woff` });
   Font.registerHyphenationCallback((word) => [word]);
@@ -20,7 +22,7 @@ function registerFonts(origin: string) {
 }
 
 const s = StyleSheet.create({
-  page: { fontFamily: "Jakarta", fontSize: 9, color: C.ink, paddingBottom: 150 },
+  page: { fontFamily: "Text", fontSize: 9, color: C.ink, paddingBottom: 150 },
   body: { paddingHorizontal: 36, paddingTop: 32 },
   row: { flexDirection: "row" },
   between: { flexDirection: "row", justifyContent: "space-between" },
@@ -57,7 +59,7 @@ function InvoicePage({ bundle, origin }: { bundle: InvoiceBundle; origin: string
           </View>
           <View style={{ borderLeftWidth: 1, borderLeftColor: C.line, paddingLeft: 18, width: 170 }}>
             <Text style={s.label}>{v.docLabel}</Text>
-            <Text style={{ fontSize: 26, fontWeight: 800, color: C.navy, marginTop: 2 }}>{v.number}</Text>
+            <Text style={{ fontSize: 26, fontFamily: "Display", color: C.navy, marginTop: 2 }}>{v.number}</Text>
             <View style={[s.row, { alignSelf: "flex-start", alignItems: "center", gap: 5, marginTop: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10,
               backgroundColor: v.status.paid ? C.mintSoft : C.roseSoft }]}>
               {v.status.paid && <Svg width={10} height={10} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={12} fill={C.mint} /><Path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" strokeWidth={2.6} fill="none" /></Svg>}
@@ -75,7 +77,7 @@ function InvoicePage({ bundle, origin }: { bundle: InvoiceBundle; origin: string
           ))}
           <View style={{ flex: 1, paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: C.line }}>
             <Text style={s.label}>{v.totalLabel}</Text>
-            <Text style={{ marginTop: 2, fontSize: 17, fontWeight: 800, color: C.brand }}>{v.total}</Text>
+            <Text style={{ marginTop: 2, fontSize: 17, fontFamily: "Display", color: C.brand }}>{v.total}</Text>
           </View>
         </View>
 
@@ -157,8 +159,8 @@ function InvoicePage({ bundle, origin }: { bundle: InvoiceBundle; origin: string
           <View style={{ flex: 1, backgroundColor: C.brandSoft, borderRadius: 8, padding: 14, alignSelf: "flex-start" }}>
             {v.totals.map(([k, val], i) => <View key={k} style={[s.between, { marginTop: i ? 5 : 0 }]}><Text style={{ fontSize: 10 }}>{k}</Text><Text style={{ fontSize: 10 }}>{val}</Text></View>)}
             <View style={[s.between, { alignItems: "center", marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.brandLine }]}>
-              <Text style={{ fontSize: 15, fontWeight: 800, color: C.navy }}>{v.grandLabel}</Text>
-              <Text style={{ fontSize: 18, fontWeight: 800, color: C.brand }}>{v.total}</Text>
+              <Text style={{ fontSize: 15, fontFamily: "Display", color: C.navy }}>{v.grandLabel}</Text>
+              <Text style={{ fontSize: 18, fontFamily: "Display", color: C.brand }}>{v.total}</Text>
             </View>
             {v.includesVat ? <View style={[s.between, { marginTop: 5 }]}><Text style={{ fontSize: 9, color: C.muted }}>{v.includesVat[0]}</Text><Text style={{ fontSize: 9, color: C.muted }}>{v.includesVat[1]}</Text></View> : null}
           </View>

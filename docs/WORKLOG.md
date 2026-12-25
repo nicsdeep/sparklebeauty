@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — PDF invoices and reports use the new fonts
+
+- **Why:** Nicholas asked for the PDFs to match the screens.
+- **What:** `lib/invoice-pdf.tsx` and `lib/report-pdf.tsx` register "Text" (Cantarell Regular and Bold; 600 maps to Bold) and "Display" (Universalis ADF Std Bold) from `public/fonts` (`cantarell-latin-400.woff`, `cantarell-latin-700.woff`, `universalis-adf-std-bold.woff`). What was weight 800 (document number, totals, report title, key figures) and the report's card and section titles are now Display. The four Plus Jakarta Sans files are deleted. AGENTS §10 rule 15 updated.
+- **Not changed:** the invoice's serif shop name and script slogan (they match the invoice page), and the receipt and its PDF (Inter).
+- **Tested:** a PDF made with `@react-pdf/renderer` from the three font files embeds UniversalisADFStd-Bold, Cantarell-Regular and Cantarell-Bold (`pdffonts`). After deploy: an invoice PDF and a Sales Report PDF downloaded from the live site and their fonts listed (see the PR).
+
 ## 2026-12-25 — Claude — New fonts across the whole system: Universalis ADF Std Bold and Cantarell
 
 - **Why:** Nicholas chose them after comparing eight options on mockups of the shop, Admin, POS and checkout.
