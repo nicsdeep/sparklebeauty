@@ -42,7 +42,7 @@ test("the Sparkles icon is kept for real AI features (§11)", () => {
   expect(offenders).toEqual([]);
 });
 
-test("a product with no photo is drawn by its kind, never a stock photo (§6)", () => {
+test("a product with no photo at all is drawn by its kind, and category tiles stay on the home page (§6)", () => {
   const kinds = Object.fromEntries([
     ["Nivea Cocoa Butter Body Lotion", "skincare"], ["Dark & Lovely Shampoo", "hair-care"],
     ["Darling Faux Locs", "braids"], ["Rose Oud Eau de Parfum", "perfumes"], ["Vitamin C Serum", "skincare"],

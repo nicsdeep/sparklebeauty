@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Stock photos for products without their own photo
+
+- **Why:** Nicholas asked for every product to show with a photo, and allowed Unsplash photos where a product has none (2026-12-25). This replaces the 2026-12-14 decision that no stock photo stands in for a product.
+- **Data (not a migration; `products.image_urls` only):** the 1,623 visible products with no photo each got one Unsplash photo of their kind (`productType()`: lotion, fragrance, braiding hair, nails…), 416 different photos, dealt in name order so neighbours differ. Photos were found through the Unsplash API (key saved as a network secret on Nicholas's cloud environment, never in the repo), filtered by description and, for hair, nails, accessories, soaps, supplements and a few more, picked by eye. Products with their own photo were not touched; hidden products were not touched.
+- **These are not photos of the products.** Braiding hair has only 17 fitting photos for 307 products, so they repeat. Staff replace a stock photo by adding the real one.
+- **Code:** `isStockPhoto()` (`lib/images.ts`). `addProductPhotos()` drops a product's stock photo when its own photos are added. The home page's category tiles prefer a product's own photo over a stock one. The drawn "Photo coming soon" tile stays for a product with no photo at all (e.g. one added later).
+- **Tested:** the update inside a rolled-back block on the live database (0 visible products without a photo, 1,623 stock photos; nothing left behind). Contact sheets of the chosen photos viewed. Smoke test replaced: "every product card has a photo…".
+
 ## 2026-12-25 — Claude — Phones show two product cards per row
 
 - **Why:** Nicholas asked for two card columns on phones and three on tablets (ESPR's store as the reference).

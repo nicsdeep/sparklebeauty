@@ -7,7 +7,7 @@ import { cardsPerPage } from "@/lib/cards";
 import { Hero } from "@/components/shop/hero";
 import { ViewAll } from "@/components/shop/view-all";
 import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/catalog";
-import { CATEGORY_IMAGES, sized } from "@/lib/images";
+import { CATEGORY_IMAGES, isStockPhoto, sized } from "@/lib/images";
 import { getHeroBanner } from "@/lib/hero";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
@@ -46,9 +46,10 @@ function SectionHeader({ id, title, href, label }: { id: string; title: string; 
 async function categoryPhotos(): Promise<Record<string, string>> {
   const supabase = await createClient();
   const { data } = await supabase.from("products").select("image_urls, category:categories(slug, parent:parent_id(slug))")
-    .eq("is_active", true).not("image_urls", "eq", "{}").order("is_featured", { ascending: false }).limit(200);
+    .eq("is_active", true).not("image_urls", "eq", "{}").order("is_featured", { ascending: false }).limit(2000);
   const photos: Record<string, string> = {};
   for (const row of (data ?? []) as unknown as { image_urls: string[]; category: { slug: string; parent: { slug: string } | null } | null }[]) {
+    if (isStockPhoto(row.image_urls[0])) continue;
     for (const slug of [row.category?.slug, row.category?.parent?.slug]) if (slug && !photos[slug]) photos[slug] = row.image_urls[0];
   }
   return photos;

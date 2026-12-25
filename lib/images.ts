@@ -1,7 +1,14 @@
-// Demo photography from Unsplash (free licence: https://unsplash.com/license), plus Sparkle's
-// own photos under /public.
-// Product photos live in products.image_urls; these are the home page's category tiles only. A
-// product with no photo yet gets a drawn tile (components/shop/product-image.tsx), never these.
+// Photography from Unsplash (free licence: https://unsplash.com/license), plus Sparkle's own
+// photos under /public.
+// Product photos live in products.image_urls. A product Sparkle has not photographed yet shows an
+// Unsplash stock photo of its kind (Nicholas, 2026-12-25), which is not the product itself; staff
+// replace it by adding the real photo. A product with no photo at all gets a drawn tile
+// (components/shop/product-image.tsx). CATEGORY_IMAGES are the home page's category tiles.
+
+const STOCK = "https://images.unsplash.com/";
+
+/** A stock photo standing in for a product's own photo. */
+export const isStockPhoto = (url: string | null | undefined) => !!url && url.startsWith(STOCK);
 
 const U = "https://images.unsplash.com/photo-";
 
@@ -27,7 +34,7 @@ export const CATEGORY_IMAGES: Record<string, string> = {
 
 /** Unsplash CDN URL at a given width (it crops and compresses on the fly). */
 export function sized(url: string, width: number, height?: number) {
-  if (!url.startsWith("https://images.unsplash.com/")) return url;
+  if (!isStockPhoto(url)) return url;
   const h = height ? `&h=${height}` : "";
   return `${url}?auto=format&fit=crop&w=${width}${h}&q=75`;
 }
