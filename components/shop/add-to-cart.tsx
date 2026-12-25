@@ -65,8 +65,9 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
     ["Style", variant.hair_style],
     ["Shade", variant.shade],
     ["Size", variant.size],
-    ["SKU", variant.sku],
   ].filter(([, v]) => v) as [string, string][];
+  // Brand, category and size are already in the line above the name: show this box only when it adds something.
+  const extra = details.some(([k]) => k !== "Size");
 
   const off = discountPercent(variant.price, variant.compare_at);
 
@@ -135,25 +136,16 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
         </p>
       )}
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border border-line bg-surface/70 p-4 text-[15px] sm:grid-cols-3 sm:p-5">
-        {details.map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-sm text-ink-muted">{k}</dt>
-            <dd className="truncate font-semibold">{v}</dd>
-          </div>
-        ))}
-        {product.brand && (
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white" aria-hidden>
-              {product.brand.charAt(0)}
-            </span>
-            <div className="min-w-0">
-              <dt className="text-sm text-ink-muted">Brand</dt>
-              <dd className="truncate font-semibold">{product.brand}</dd>
+      {extra && (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface/70 p-4 text-[15px] sm:grid-cols-3">
+          {details.map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-sm text-ink-muted">{k}</dt>
+              <dd className="truncate font-semibold">{v}</dd>
             </div>
-          </div>
-        )}
-      </dl>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }

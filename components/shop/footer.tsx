@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Banknote, ChevronRight, Clock, MapPin, Truck } from "lucide-react";
+import { Banknote, ChevronRight, Clock, MapPin } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { deliveryPromise, whatsappHref, type StoreSettings } from "@/lib/store-types";
+import { whatsappHref, type StoreSettings } from "@/lib/store-types";
 import { SocialIcon, WhatsAppLogo, type Social } from "@/components/shop/social-icons";
 
 // Navy footer from Nicholas's designs (2026-12-02), cut to what a shopper needs: who we are, how to
@@ -98,7 +98,6 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
             )}
             <p className="flex items-center gap-3 text-white/90"><MapPin className="size-6 shrink-0 fill-brand-500 text-navy" aria-hidden />{store.address}</p>
             <p className="flex items-center gap-3 text-white/90"><Clock className="size-6 shrink-0 text-brand-500" aria-hidden />{store.hours}</p>
-            <p className="flex items-center gap-3 text-white/90"><Truck className="size-6 shrink-0 text-brand-500" aria-hidden />{deliveryPromise(store)}</p>
             {socials.length > 0 && (
               <ul className="flex gap-5 pt-1">
                 {socials.map(([kind, url]) => (
@@ -148,7 +147,6 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
               )}
               <p className="flex items-start justify-end gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-500" aria-hidden />{store.address}{store.landmark && `, ${store.landmark}`}</p>
               <p className="flex items-center justify-end gap-2"><Clock className="size-4 shrink-0 text-brand-500" aria-hidden />{store.hours}</p>
-              <p className="flex items-center justify-end gap-2"><Truck className="size-4 shrink-0 text-brand-500" aria-hidden />{deliveryPromise(store)}</p>
               {socials.length > 0 && (
                 <ul className="flex justify-end gap-2 pt-1">
                   {socials.map(([kind, url]) => (
