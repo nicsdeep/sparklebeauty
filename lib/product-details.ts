@@ -21,9 +21,9 @@ export type FieldSpec = { label: string; placeholder?: string; long?: boolean; m
 
 /** Every field once: its default label, example and length limit. Families override labels only. */
 export const FIELDS: Record<FieldId, FieldSpec> = {
-  short_description: { label: "Short description", placeholder: "One line under the name, e.g. Nourishing hand & body lotion with cocoa butter", max: 160 },
+  short_description: { label: "Short description", placeholder: "One line under the name, e.g. Nourishing hand and body lotion with cocoa butter", max: 160 },
   description: { label: "About this product", placeholder: "A few clear sentences about the product", long: true, max: 2000 },
-  product_type: { label: "Product type", placeholder: "e.g. Hand & body lotion", max: 80 },
+  product_type: { label: "Product type", placeholder: "e.g. Hand and body lotion", max: 80 },
   skin_type: { label: "Skin type", placeholder: "e.g. All skin types, Dry skin", max: 80 },
   hair_texture: { label: "Texture", placeholder: "e.g. Body Wave", max: 80 },
   hair_type: { label: "Hair type", placeholder: "e.g. 100% Human Hair", max: 80 },

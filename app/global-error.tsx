@@ -9,7 +9,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   return (
     <html lang="en" className={fonts}>
       <body className="min-h-screen font-sans antialiased">
-        <title>Something went wrong · Sparkle Beauty & Cosmetics</title>
+        <title>Something went wrong · Sparkle Beauty and Cosmetics</title>
         <ErrorScreen error={error} home={{ href: "/", label: "Go to the shop" }} fullPage />
       </body>
     </html>

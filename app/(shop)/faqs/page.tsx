@@ -16,7 +16,7 @@ export default async function FaqsPage() {
     { q: "How can I pay?", a: <>M-Pesa, Visa or Mastercard, or cash on delivery or at the shop where offered.</> },
     { q: "How do I track my order?", a: <>Open your order under <Link href="/account#orders">My orders</Link>, or use the link in your confirmation. It shows each step live, and the rider&apos;s estimated arrival once your order is on the way.</> },
     { q: "Can I collect my order from the shop?", a: <>Yes, choose Pick up in store at checkout. We are at {store.address}{store.landmark ? ` (${store.landmark})` : ""}. {store.hours}.</> },
-    { q: "Can I return a wig or hair product?", a: <>Hair that has been worn, cut or styled can&apos;t be returned unless it is faulty. See our <Link href="/returns">Return &amp; Refund Policy</Link>.</> },
+    { q: "Can I return a wig or hair product?", a: <>Hair that has been worn, cut or styled can&apos;t be returned unless it is faulty. See our <Link href="/returns">Return and Refund Policy</Link>.</> },
     { q: "How do I contact you?", a: <>Message us on WhatsApp or call; the details are on the <Link href="/contact">contact page</Link>.</> },
   ];
   return (

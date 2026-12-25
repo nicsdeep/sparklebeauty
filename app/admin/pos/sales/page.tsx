@@ -102,7 +102,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
         <div className={cx("overflow-x-auto", DESKTOP_TABLE)}>
           <table className="w-full text-left text-[15px]">
             <thead className="whitespace-nowrap border-b border-line bg-surface text-[13px] text-ink-muted"><tr>
-              {["Order", "Date & time", "Customer", "Items", "Payment", "Total", "Status", ""].map((h, i) => (
+              {["Order", "Date and time", "Customer", "Items", "Payment", "Total", "Status", ""].map((h, i) => (
                 <th key={i} className={cx("px-4 py-3 font-medium", h === "Total" && "text-right", (h === "Customer" || h === "Items" || h === "Payment") && "group-data-[preview]:hidden")}>{h}</th>
               ))}
             </tr></thead>

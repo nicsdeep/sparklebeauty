@@ -45,7 +45,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       {/* Print only: the report's own heading instead of the admin's header and controls. */}
       <div className="hidden items-center gap-4 border-b-2 border-brand-600 pb-3 print:flex">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/sparkle-logo.svg" alt="Sparkle Beauty & Cosmetics" width={1466} height={1073} className="h-16 w-auto" />
+        <img src="/brand/sparkle-logo.svg" alt="Sparkle Beauty and Cosmetics" width={1466} height={1073} className="h-16 w-auto" />
         <div className="min-w-0 flex-1">
           <p className="text-2xl font-bold">{doc.title}</p>
           <p className="text-sm">{doc.rangeLabel}{doc.filters.map(([l, v]) => ` · ${l}: ${v}`).join("")}</p>
@@ -86,7 +86,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </>
       )}
 
-      <p className="hidden border-t border-line pt-2 text-center text-xs text-ink-muted print:block">Sparkle Beauty &amp; Cosmetics · {doc.title} · {doc.rangeLabel}</p>
+      <p className="hidden border-t border-line pt-2 text-center text-xs text-ink-muted print:block">Sparkle Beauty and Cosmetics · {doc.title} · {doc.rangeLabel}</p>
     </div>
   );
 }

@@ -175,7 +175,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <thead className="bg-surface text-sm text-ink-muted"><tr>
                   <th className="px-5 py-3 font-medium">Order #</th><th className="px-3 py-3 font-medium">Customer</th><th className="px-3 py-3 font-medium group-data-[preview]:max-2xl:hidden">Channel</th>
                   <th className="px-3 py-3 text-center font-medium group-data-[preview]:hidden">Items</th><th className="px-3 py-3 text-right font-medium">Amount</th>
-                  <th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium group-data-[preview]:hidden">Date &amp; Time</th>
+                  <th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium group-data-[preview]:hidden">Date and Time</th>
                   <th className="px-4 py-3 text-right font-medium"><span className="group-data-[preview]:max-2xl:sr-only">Actions</span></th></tr></thead>
                 <tbody>
                   {orders.map((o) => (

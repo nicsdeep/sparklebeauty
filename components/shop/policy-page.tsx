@@ -8,9 +8,9 @@ export const POLICIES_UPDATED = "3 November 2026";
 export const POLICY_PAGES = [
   { href: "/delivery", label: "Delivery Information" },
   { href: "/shipping-policy", label: "Shipping Policy" },
-  { href: "/returns", label: "Return & Refund Policy" },
+  { href: "/returns", label: "Return and Refund Policy" },
   { href: "/faqs", label: "FAQs" },
-  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/terms", label: "Terms and Conditions" },
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/cookies", label: "Cookie Policy" },
 ];
@@ -38,7 +38,7 @@ export function PolicyPage({ href, title, intro, menu = true, children }: {
           </div>
         </article>
         {menu && <nav aria-label="Policies and help" className="h-fit rounded-xl border border-line bg-white p-4 lg:sticky lg:top-40">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Help &amp; policies</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Help and policies</p>
           <ul className="mt-3 space-y-1 text-sm">
             {POLICY_PAGES.map((p) => (
               <li key={p.href}>

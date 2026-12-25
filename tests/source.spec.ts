@@ -49,7 +49,7 @@ test("a product with no photo at all is drawn by its kind, and category tiles st
     ["Pure Glycerin Petroleum Jelly", "skincare"], ["Brazilian Body Wave Weave", "extensions"], ["Mystery Item", "skincare"],
   ].map(([name, category]) => [name, productType(name, category).label]));
   expect(kinds).toEqual({
-    "Nivea Cocoa Butter Body Lotion": "Lotion", "Dark & Lovely Shampoo": "Shampoo & conditioner",
+    "Nivea Cocoa Butter Body Lotion": "Lotion", "Dark & Lovely Shampoo": "Shampoo and conditioner",
     "Darling Faux Locs": "Faux locs", "Rose Oud Eau de Parfum": "Fragrance", "Vitamin C Serum": "Serum",
     "Pure Glycerin Petroleum Jelly": "Jelly", "Brazilian Body Wave Weave": "Hair extension", "Mystery Item": "Skincare",
   });

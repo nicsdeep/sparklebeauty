@@ -3,12 +3,12 @@ import Link from "next/link";
 import { PolicyPage, Section, ToConfirm } from "@/components/shop/policy-page";
 import { getStoreSettings } from "@/lib/store";
 
-export const metadata: Metadata = { title: "Terms & Conditions" };
+export const metadata: Metadata = { title: "Terms and Conditions" };
 
 export default async function TermsPage() {
   const store = await getStoreSettings();
   return (
-    <PolicyPage href="/terms" title="Terms & Conditions" intro={`These terms apply when you use this website or buy from ${store.name}.`}>
+    <PolicyPage href="/terms" title="Terms and Conditions" intro={`These terms apply when you use this website or buy from ${store.name}.`}>
       <Section title="About us">
         <p>{store.name} is a beauty shop at {store.address}, Kenya.{store.kra_pin ? ` KRA PIN ${store.kra_pin}.` : ""}</p>
       </Section>
@@ -23,7 +23,7 @@ export default async function TermsPage() {
         <p>We sell original products from trusted brands. Product photos are a guide; colours can look slightly different on your screen. Always read the label and patch-test new cosmetics and skincare.</p>
       </Section>
       <Section title="Delivery, returns and refunds">
-        <p>See our <Link href="/shipping-policy">Shipping Policy</Link> and <Link href="/returns">Return &amp; Refund Policy</Link>.</p>
+        <p>See our <Link href="/shipping-policy">Shipping Policy</Link> and <Link href="/returns">Return and Refund Policy</Link>.</p>
       </Section>
       <Section title="Accounts">
         <p>Keep your login details private. You are responsible for orders placed from your account.</p>

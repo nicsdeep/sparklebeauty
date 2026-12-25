@@ -64,7 +64,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <LiveSearch placeholder="Search product or SKU" className="w-full lg:max-w-md" />
       <ViewTabs label="Inventory views" current={sp.filter === "low" ? "low" : ""} tabs={[
         { key: "", label: "All items", count: stock.length, href: "/admin/inventory" },
-        { key: "low", label: "Low & out of stock", count: low + out, href: "/admin/inventory?filter=low" },
+        { key: "low", label: "Low and out of stock", count: low + out, href: "/admin/inventory?filter=low" },
       ]} />
 
       <PhoneRows>

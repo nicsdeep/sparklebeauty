@@ -365,7 +365,7 @@ test("admin suggestions: three sections, a view for each, and nothing changes wi
   await page.goto("/admin/insights");
   await expect(page.getByText("Nothing changes until you choose an action.")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Suggestion types" }).getByRole("link");
-  await expect(tabs).toHaveText([/^All \(\d+\)$/, /^Stock & Restock \(\d+\)$/, /^Sales Opportunities \(\d+\)$/, /^Customer Insights \(\d+\)$/]);
+  await expect(tabs).toHaveText([/^All \(\d+\)$/, /^Stock and Restock \(\d+\)$/, /^Sales Opportunities \(\d+\)$/, /^Customer Insights \(\d+\)$/]);
   // A phone shows at most three suggestions a section; the rest is behind the section's own view.
   for (const id of ["stock", "sales", "customers"]) expect(await page.locator(`section[aria-labelledby="suggest-${id}"] article:visible`).count()).toBeLessThanOrEqual(3);
   expect(await page.getByText("Suggestion ·").count()).toBe(0);
@@ -399,7 +399,7 @@ test("admin settings: a summary first, closed sections, shortcuts that open them
   expect(await top(page.locator("#users"))).toBeLessThan(await top(page.getByRole("button", { name: "Save Settings" })));
   const shortcuts = page.getByRole("navigation", { name: "Settings sections" }).getByRole("link");
   await expect(shortcuts).toHaveCount(6);
-  await shortcuts.filter({ hasText: "Tax & KRA" }).click();
+  await shortcuts.filter({ hasText: "Tax and KRA" }).click();
   await expect(page.locator("#tax")).toHaveAttribute("open", "");
   await expect(page.locator("input[name=kra_pin]")).toBeVisible();
   // Edit shows the shop's fields; what is typed stays in the form when the editor is closed. This test never saves.

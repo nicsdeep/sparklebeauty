@@ -75,16 +75,16 @@ export async function reportDocx(doc: ReportDoc, origin: string): Promise<Blob> 
   }
 
   const file = new Document({
-    creator: "Sparkle Beauty & Cosmetics", title: `${doc.title} ${doc.rangeLabel}`,
+    creator: "Sparkle Beauty and Cosmetics", title: `${doc.title} ${doc.rangeLabel}`,
     styles: { default: { document: { run: { font: FONT, size: 20 } } } },
     sections: [{
       properties: { page: { margin: { top: 1000, bottom: 900, left: 900, right: 900 } } },
       headers: { default: new Header({ children: [new Paragraph({ spacing: { after: 160 }, children: [
         new ImageRun({ type: "png", data: logo, transformation: { width: 64, height: 47 } }),
-        text("   Sparkle Beauty & Cosmetics", { bold: true, color: BRAND, size: 22 }),
+        text("   Sparkle Beauty and Cosmetics", { bold: true, color: BRAND, size: 22 }),
       ] })] }) },
       footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, border: { top: { style: BorderStyle.SINGLE, size: 6, color: "F6C3DD", space: 6 } },
-        children: [text(`Sparkle Beauty & Cosmetics · ${doc.title} · ${doc.rangeLabel} · Page `, { color: MUTED, size: 16 }),
+        children: [text(`Sparkle Beauty and Cosmetics · ${doc.title} · ${doc.rangeLabel} · Page `, { color: MUTED, size: 16 }),
           new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: MUTED }), text(" of ", { color: MUTED, size: 16 }),
           new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: 16, color: MUTED })] })] }) },
       children: body,

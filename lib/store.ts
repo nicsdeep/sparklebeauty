@@ -7,7 +7,7 @@ export { telHref, whatsappHref } from "@/lib/store-types";
 
 // Used only if the store_settings row can't be read (e.g. before its migration is applied).
 const FALLBACK: StoreSettings = {
-  name: "Sparkle Beauty & Cosmetics",
+  name: "Sparkle Beauty and Cosmetics",
   address: "Kware, Pipeline, Nairobi",
   landmark: "Near Redeemed Gospel Church and King Worship Centre",
   hours: "Open daily, 7:00 am – 8:00 pm",

@@ -14,7 +14,7 @@ const RULES: [RegExp, string, LucideIcon, string[]?][] = [
   // Hair products named after the hair they're for ("Curl Activator", "Locs Spray") come before the hair.
   [/\b(activator|fertili[sz]er|booster|polisher|texturi[sz]er|hair ?food|h\/food|anti[ /-]?dandruff|anti[ /-]?d|antid|relaxer|leave[- ]in|growth)\b/, "Hair treatment", FlaskConical],
   [/\b(hair removal|depilatory|waxing)\b/, "Hair removal", Feather],
-  [/\b(wipes|cotton wool|cotton buds)\b/, "Wipes & cotton", Feather],
+  [/\b(wipes|cotton wool|cotton buds)\b/, "Wipes and cotton", Feather],
   [/\b(after ?shave)\b/, "Aftershave", SprayCan],
   [/\b(mask|masque)\b/, "Face mask", Smile, SKIN],
   [/\b(spray|mist)\b/, "Face mist", SprayCan, SKIN],
@@ -22,7 +22,7 @@ const RULES: [RegExp, string, LucideIcon, string[]?][] = [
   [/\b(dye|peroxide|bleach)\b/, "Hair colour", Brush, ["hair-care"]],
   [/\b(nails?|polish|acrylic|cuticle|uv (gel|lamp|light|machine)|gel machine|builder gel|gel colou?rs?)\b/, "Nails", Paintbrush],
   [/\b(braid|braids|braiding|locs?|lock|twist)\b.*\b(spray|gel|mousse)\b/, "Styling", Droplet],
-  [/\b(shampoo|conditioner|co-?wash)\b/, "Shampoo & conditioner", ShowerHead],
+  [/\b(shampoo|conditioner|co-?wash)\b/, "Shampoo and conditioner", ShowerHead],
   [/\b(cap|needle|sponge|comb|bonnet|scarf|net|clips?|pins?|band|bands|earrings?|necklace|jewell?ery)\b/, "Accessory", Gem],
   [/\b(weaves?|extensions?|bundles?|clip[- ]ins?|closures?|frontals?|ponytail)\b/, "Hair extension", Scissors],
   [/\blocs?\b/, "Faux locs", Waves],

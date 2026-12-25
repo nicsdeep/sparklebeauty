@@ -17,9 +17,9 @@ const SHORTCUTS: Shortcut[] = [
   { id: "shop", title: "Shop Details", note: "Name, address, hours" },
   { id: "users", title: "Work Users", note: "Staff and admin access" },
   { id: "delivery", title: "Delivery", note: "Fees and free areas" },
-  { id: "tax", title: "Tax & KRA", note: "KRA PIN and VAT" },
+  { id: "tax", title: "Tax and KRA", note: "KRA PIN and VAT" },
   { id: "prices", title: "Price Lists", note: "Retail and wholesale" },
-  { id: "channels", title: "Channels & Links", note: "Maps and social" },
+  { id: "channels", title: "Channels and Links", note: "Maps and social" },
 ];
 
 export default async function SettingsPage() {

@@ -134,7 +134,7 @@ export function RowMenu({ id, name, slug, sku, active }: { id: string; name: str
       </button>
       {open && (
         <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-line bg-white p-1 text-left text-sm shadow-xl" role="menu">
-          <Link href={`/admin/products/${id}/edit`} role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><Pencil className="size-4" /> Edit product &amp; photos</Link>
+          <Link href={`/admin/products/${id}/edit`} role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><Pencil className="size-4" /> Edit product and photos</Link>
           {active && <Link href={`/product/${slug}`} target="_blank" role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><ExternalLink className="size-4" /> View in shop</Link>}
           <Link href={`/admin/inventory?q=${encodeURIComponent(sku)}`} role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><Package className="size-4" /> Stock in Inventory</Link>
         </div>

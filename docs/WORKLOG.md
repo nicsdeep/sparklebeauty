@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-26 — Claude — "and" instead of "&" everywhere
+
+- **Why:** Nicholas asked for the word, not the sign (the heading font's "&" reads oddly).
+- **What:** the shop's name is written "Sparkle Beauty and Cosmetics" in every screen, PDF and DOCX, and every label that had "&" now says "and" (e.g. "Stock and Restock", "Returns and Refund Policy", "Terms and Conditions", "Hair and Wigs"); the smoke tests follow. Data, after merge: `store_settings.name` and the category "Health and Wellness". Brand and product names that contain "&" (e.g. Dark & Lovely) are not changed, and invoices already issued keep the name they were issued with.
+- **Tested:** see the PR.
+
 ## 2026-12-26 — Claude — Admin tabs, filters and search no longer hang
 
 - **Why:** the live-site check kept failing on "admin suggestions…": tapping a tab did nothing. Measured on live: 25–40% of same-page switches in Admin (tabs, stat tiles, page numbers; search 1 in 8) left the old view on screen for good.

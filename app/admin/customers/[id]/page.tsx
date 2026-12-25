@@ -40,7 +40,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
   const wa = (text: string) => (c.phone ? whatsappHref(c.phone, text) : null);
   const templates = [
-    { Icon: Tag, label: "Send offer", text: `Hi ${first}! As a valued Sparkle customer, enjoy 10% off your next order with code SPARKLE10. Shop at Sparkle Beauty & Cosmetics.` },
+    { Icon: Tag, label: "Send offer", text: `Hi ${first}! As a valued Sparkle customer, enjoy 10% off your next order with code SPARKLE10. Shop at Sparkle Beauty and Cosmetics.` },
     { Icon: PackageCheck, label: "Restock alert", text: `Hi ${first}! Good news: ${topProduct ?? "your favourite products"} ${topProduct ? "is" : "are"} back in stock at Sparkle. Reply to reserve yours.` },
     { Icon: Cake, label: "Birthday promotion", text: `Happy birthday ${first}! Enjoy a birthday treat from Sparkle: 15% off anything this week.` },
   ];
@@ -63,7 +63,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={`tel:${c.phone?.replace(/\s/g, "")}`} className={buttonClass({ size: "md" })}><Phone className="size-4" /> Call</a>
-            {wa("") && <a href={wa(`Hi ${first}, this is Sparkle Beauty & Cosmetics.`)!} target="_blank" rel="noopener" className={buttonClass({ variant: "secondary" })}><MessageCircle className="size-4" /> WhatsApp</a>}
+            {wa("") && <a href={wa(`Hi ${first}, this is Sparkle Beauty and Cosmetics.`)!} target="_blank" rel="noopener" className={buttonClass({ variant: "secondary" })}><MessageCircle className="size-4" /> WhatsApp</a>}
             {c.email && <a href={`mailto:${c.email}`} className={buttonClass({ variant: "secondary" })}><Mail className="size-4" /> Email</a>}
           </div>
         </div>

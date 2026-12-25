@@ -152,7 +152,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
           </div>
             {[
               { label: "Brands", href: "/shop#brands" },
-              { label: "Health & Wellness", href: "/shop?category=health-wellness" },
+              { label: "Health and Wellness", href: "/shop?category=health-wellness" },
               { label: "Track Order", href: "/account#orders" },
               { label: "Help", href: "/faqs" },
             ].map((item) => <Link key={item.label} href={item.href} onClick={() => setShopOpen(false)} className={navLink(isActive(item.href))}>{item.label}</Link>)}
