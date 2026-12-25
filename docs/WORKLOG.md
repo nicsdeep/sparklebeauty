@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — POS top row fits a phone again
+
+- **Why:** the live-site check failed after #198 on "POS: cards add…": the page was 3px wider than a 390px phone (25px at 360px). Cause: the New Sale / Recent / Suspended row, wider since the font change (#196); it had passed by a pixel until then.
+- **What:** `app/admin/pos/terminal.tsx`: the two link icons in that row hide below 420px (was 359px). The smoke test now also checks 360px.
+- **Tested:** see the PR.
+
 ## 2026-12-25 — Claude — Sales Report PDF: room for the wider font
 
 - **Why:** Cantarell is wider than the old PDF font, so on the live report "Unique customers" touched its icon and percentages ran into amounts in the category and bar lists.

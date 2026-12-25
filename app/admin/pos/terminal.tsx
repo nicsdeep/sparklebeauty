@@ -586,7 +586,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             </p>
           )}
 
-          <div className="flex gap-1.5 sm:gap-2 [&>*]:whitespace-nowrap max-sm:[&>*]:gap-1.5 max-sm:[&>*]:px-2.5 max-[359px]:[&>a>svg]:hidden">
+          <div className="flex gap-1.5 sm:gap-2 [&>*]:whitespace-nowrap max-sm:[&>*]:gap-1.5 max-sm:[&>*]:px-2.5 max-[419px]:[&>a>svg]:hidden">
             <Button size="sm" onClick={newSale} className="shrink-0" aria-label="New Sale"><Plus className="size-4" /><span>New<span className="max-[359px]:hidden"> Sale</span></span></Button>
             <Link href="/admin/pos/sales" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border border-line bg-white")}><History className="size-4 shrink-0" /><span>Recent<span className="max-sm:hidden"> Sales</span></span></Link>
             <Link href="/admin/pos/suspended" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border bg-white", suspensions.length ? "border-brand-200 text-brand-700" : "border-line")}>
