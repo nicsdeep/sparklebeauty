@@ -6,7 +6,7 @@ import { Check, Heart, Minus, Plus, ShoppingCart } from "lucide-react";
 import { Button, StockBadge, cx } from "@/components/ui";
 import { MAX_LINE_QTY, useCart } from "@/lib/cart";
 import { breakFor, nextBreak, ruleLabel, type PriceBreak } from "@/lib/pricing";
-import { kes } from "@/lib/format";
+import { discountPercent, kes } from "@/lib/format";
 import type { Product, Stock } from "@/lib/catalog";
 import { variantLabel } from "@/lib/variant";
 import { toggleWishlist } from "@/app/(shop)/actions";
@@ -68,12 +68,19 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
     ["SKU", variant.sku],
   ].filter(([, v]) => v) as [string, string][];
 
+  const off = discountPercent(variant.price, variant.compare_at);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline gap-3">
         <span className="text-4xl font-extrabold tracking-tight text-brand-600">{kes(unit)}</span>
         {unit < variant.price ? <span className="text-lg text-ink-muted line-through">{kes(variant.price)}</span>
-          : variant.compare_at && <span className="text-lg text-ink-muted line-through">{kes(variant.compare_at)}</span>}
+          : off && (
+            <>
+              <s className="text-lg text-ink-muted"><span className="sr-only">Was </span>{kes(variant.compare_at)}</s>
+              <span data-discount className="rounded-full bg-brand-600 px-2 py-0.5 text-sm font-bold text-white"><span className="sr-only">Save </span><span aria-hidden>-</span>{off}%</span>
+            </>
+          )}
         <StockBadge stock={s} showCount={!!s?.low} />
       </div>
       {label ? (

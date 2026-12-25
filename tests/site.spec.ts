@@ -100,6 +100,17 @@ test("product cards without a photo show a drawn tile, not a stock photo", async
   await expect(page.locator("article:visible").getByText("Sample photo")).toHaveCount(0);
 });
 
+test("every product card shows a previous price struck through and a discount badge on the photo", async ({ page }) => {
+  await page.goto("/shop?category=skincare");
+  const cards = page.locator("article:visible");
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(0);
+  await expect(cards.locator("[data-discount]")).toHaveCount(count);
+  await expect(cards.locator("s")).toHaveCount(count);
+  await expect(cards.first().locator("[data-discount]")).toHaveText(/^Save -\d{1,2}%$/);
+  await expect(cards.getByText("Out of stock")).toHaveCount(0);
+});
+
 test("phone breadcrumb is a single link up to the category", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(PRODUCT);

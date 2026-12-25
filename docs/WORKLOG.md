@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Discount badges, placeholder previous prices and stock
+
+- **Why:** Nicholas asked for every product card to show a previous price struck through beside the price and a discount badge on the photo (ESPR's store as the reference look), with every product in stock. Real pricing comes at the custom-domain launch; until then he asked for random previous prices in a market range.
+- **What:** `discountPercent()` (`lib/format.ts`) is the one place the percentage is worked out. `ProductCard` shows a "-24%" badge at the top left of the photo and the previous price struck through; the product page shows the same badge beside its price. Both show only when the previous price is above the price.
+- **Data (migration `20261225090000_placeholder_previous_prices_and_stock.sql`):** every retail `product_prices.compare_at_amount` that was empty gets a placeholder 10–30% above-the-price figure, picked from the option's id and rounded up to a shelf figure. `amount` (what customers pay) and wholesale prices are untouched. The 9 options of visible products with no stock get the same 10 units of demo stock as the rest, each with a `stock_movements` row.
+- **These previous prices are not real.** They are recorded under Known issues in `docs/PROJECT_STATE.md` and must be replaced or cleared when the real price list is loaded. Because every product now has one, the Offers page (`/shop?offers=1`) lists everything.
+- **Tested:** the migration inside a rolled-back block on the live database (0 retail prices left without a previous price, discounts 10–50%, the 50% being four items priced under KES 20; 0 wholesale prices touched; 0 visible options out of stock; 9 movements; nothing left behind). Local build at 1440 and 390 px with previous prices simulated: 10 of 10 cards show the badge and the struck price, no sideways scroll; product page viewed. New smoke test "every product card shows a previous price…".
+
 ## 2026-12-22 — Claude — The approved Sparkle logo everywhere
 
 - **Why:** Nicholas supplied `Sparkle_Beauty_Approved_Logo.svg` as the single approved primary logo and asked for it everywhere the full-colour logo is shown, unchanged.
