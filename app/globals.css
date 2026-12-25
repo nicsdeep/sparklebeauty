@@ -172,4 +172,12 @@ body {
   @media (pointer: coarse) and (height <= 500px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* 3 per row: a page made for 10 cards (the first visit, before the screen has reported its row
+     size) leaves the tenth to the next page, which starts with it, so rows stay whole. */
+  @media (40rem <= width < 64rem) and (not ((pointer: coarse) and (height <= 500px))),
+    (width >= 64rem) and (not (pointer: fine)) and (not ((pointer: coarse) and (height <= 500px))) {
+    & > :nth-child(n + 10) {
+      display: none;
+    }
+  }
 }

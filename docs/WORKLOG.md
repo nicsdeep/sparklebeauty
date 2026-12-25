@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — A tablet's first page holds whole rows too
+
+- **Why:** after PR #188, a first visit from an iPad that calls itself a Mac sometimes kept 10 cards in rows of 3 (2 of 8 tries on the live site): fetching the page again after the screen reports its row size did not always take effect.
+- **What:** in its 3-per-row state the `product-grid` utility hides a tenth card. The next page is made for 9 and starts with that product, so nothing is skipped. The only product grids are paged (`ProductGrid` on Home and Shop).
+- **Tested:** local build and the live site, an emulated iPad with a Mac user agent, both ways up, repeated: 9 cards, 3 per row, on the first page and the next; phone and desktop unchanged.
+
 ## 2026-12-25 — Claude — Tablets 3 per row and phones 2 per row, either way up
 
 - **Why:** Nicholas: "make ipad landscape show 3 per row too. Strictly mobile phone 2 columns." An iPad on its side is as wide as a laptop, so width alone showed it 5 per row; a phone on its side showed 3.
