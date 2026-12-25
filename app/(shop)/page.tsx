@@ -16,7 +16,7 @@ import { deliveryPromise } from "@/lib/store-types";
 // Home page. Phones (Nicholas's mobile designs, 2026-12-02): Hero → trust strip → Shop by Category →
 // New Arrivals → Popular Now. Desktops follow the approved storefront reference (2026-12-21): a category
 // list beside the search bar and hero, then the same sections across the full width.
-// Product sections show only products with their own photo (9 on phones and tablets, 10 on desktops)
+// Product sections show only products with their own photo (10 on phones and desktops, 9 on tablets)
 // and hide when there are none. Each "View all" opens the shop with the same order, own-photo products first.
 
 /** The storefront's categories, in the order of the desktop category list and the Shop by Category tiles. */

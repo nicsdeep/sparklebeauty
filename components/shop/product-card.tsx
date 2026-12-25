@@ -69,9 +69,10 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
 }
 
 /**
- * Product cards: three to a row and at most three rows (9) on phones and tablets (Nicholas, 2026-12-10);
- * five to a row and two rows (10) on desktops (2026-12-21). Pages pick the count with `cardsPerPage()`
- * (`lib/cards.ts`); 9 is also the side panel's "You May Also Like" count.
+ * Product cards: two to a row and five rows (10) on phones, three to a row and three rows (9) on
+ * tablets (Nicholas, 2026-12-25); five to a row and two rows (10) on desktops (2026-12-21). Pages
+ * pick the count with `cardsPerPage()` (`lib/cards.ts`); 9 is also the side panel's "You May Also
+ * Like" count.
  */
 export const CARDS_PER_PAGE = 9;
 
@@ -81,7 +82,7 @@ export function ProductGrid({ products, stock, wishlist = [] }: {
   wishlist?: string[];
 }) {
   return (
-    <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
       {products.map((p, i) => (
         <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} priority={i < 3} />
       ))}
