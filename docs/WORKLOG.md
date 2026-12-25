@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-25 — Claude — Search suggestions leave out sold-out products
+
+- **Why:** the gap left by the sold-out change: the shop search box's drop-down could still name a sold-out product (its page then answered "not found").
+- **What:** in the shop, `loadIndex()` (`components/search-suggest.tsx`) reads stock with `get_variant_stock` and keeps only products with an option in stock. If stock can't be read it suggests no products (categories and brands still work). Admin search is unchanged and still finds sold-out products. AGENTS §10 rule 14 now names the suggestions.
+- **Limit:** the list is loaded once per browser tab, so a product that sells out while the tab is open stays suggested until reload; its page answers "not found".
+- **Tested:** new smoke test "search suggestions leave out a sold-out product": answers the browser's stock request as if one product were sold out (nothing is changed in the database) and checks it is no longer suggested while another still is.
+
 ## 2026-12-25 — Claude — Benefits, how to use and safety information on every product page
 
 - **Why:** Nicholas asked for benefits, ingredients, directions and warnings on every product.
