@@ -181,9 +181,9 @@ function Donut({ sec }: { sec: ReportSection }) {
         {rows.map((p, i) => (
           <View key={i} style={[s.row, { alignItems: "center", marginBottom: i === rows.length - 1 ? 0 : 5 }]}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: DONUT_COLOURS[i % DONUT_COLOURS.length], marginRight: 5 }} />
-            <Text style={{ flex: 1, fontWeight: 600 }}>{p.label}</Text>
-            <Text style={[s.muted, { width: 34, textAlign: "right" }]}>{p.share}</Text>
-            <Text style={{ width: 74, textAlign: "right", fontWeight: 700 }}>{kes(p.value)}</Text>
+            <Text style={{ flex: 1, fontSize: 8.5, fontWeight: 600 }}>{p.label}</Text>
+            <Text style={[s.muted, { width: 30, fontSize: 8.5, textAlign: "right" }]}>{p.share}</Text>
+            <Text style={{ width: 76, fontSize: 8.5, textAlign: "right", fontWeight: 700 }}>{kes(p.value)}</Text>
           </View>
         ))}
       </View>
@@ -201,8 +201,8 @@ function Bars({ sec }: { sec: ReportSection }) {
         <View key={i} style={{ marginBottom: i === rows.length - 1 ? 0 : 6.5 }}>
           <View style={[s.row, { alignItems: "center", marginBottom: 3 }]}>
             <Text style={{ flex: 1, fontWeight: 600 }}>{p.label}</Text>
-            <Text style={[s.muted, { width: 40, textAlign: "right" }]}>{p.share}</Text>
-            <Text style={{ width: 88, textAlign: "right", fontWeight: 700 }}>{kes(p.value)}</Text>
+            <Text style={[s.muted, { width: 34, textAlign: "right" }]}>{p.share}</Text>
+            <Text style={{ width: 100, textAlign: "right", fontWeight: 700 }}>{kes(p.value)}</Text>
           </View>
           <View style={{ height: 6, backgroundColor: C.track, borderRadius: 3 }}>
             <View style={{ width: `${(p.value / max) * 100}%`, height: 6, backgroundColor: C.brand, borderRadius: 3 }} />
@@ -278,7 +278,7 @@ function Kpis({ doc }: { doc: ReportDoc }) {
         return (
           <View key={k.key} style={{ flex: lead ? 1.3 : 1, borderWidth: 1, borderColor: lead ? C.berry : C.line, borderRadius: 9, backgroundColor: lead ? C.berry : C.white, paddingVertical: 8, paddingHorizontal: 6 }}>
             <View style={[s.row, { alignItems: "center", justifyContent: "space-between" }]}>
-              <Text style={{ fontSize: 8, fontWeight: 600, color: lead ? C.white : C.muted }}>{k.label}</Text>
+              <Text style={{ flex: 1, fontSize: k.label.length > 14 ? 7.2 : 8, fontWeight: 600, color: lead ? C.white : C.muted }}>{k.label}</Text>
               <Icon name={k.key as keyof typeof PDF_ICONS} size={10} colour={lead ? C.white : C.brand} />
             </View>
             <Text style={{ fontSize: size(k.value.length, lead), fontFamily: "Display", color: ink, marginTop: 5 }}>{k.value}</Text>
