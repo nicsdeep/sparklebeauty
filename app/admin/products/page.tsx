@@ -69,7 +69,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 sm:size-12"><Box className="size-6" /></span>
           <div className="min-w-0">
             <h1 className="text-2xl font-bold leading-tight">Products</h1>
-            <p className="text-sm text-ink-muted">{fmt(totals.products)} products · Retail &amp; wholesale prices in KES</p>
+            <p className="text-sm text-ink-muted">{fmt(totals.products)} products · Retail and wholesale prices in KES</p>
           </div>
         </div>
         {/* One main action. Photos belong to a product (Add/Edit Product); bulk photos and the export are under More. */}
@@ -169,7 +169,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center justify-end gap-1">
-                        <Link href={edit} aria-label={`Edit ${p.name}`} title="Edit product & photos" className="grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-surface hover:text-brand-700"><Pencil className="size-4" /></Link>
+                        <Link href={edit} aria-label={`Edit ${p.name}`} title="Edit product and photos" className="grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-surface hover:text-brand-700"><Pencil className="size-4" /></Link>
                         <RowMenu id={p.id} name={p.name} slug={p.slug} sku={p.variants[0]?.sku ?? ""} active={p.is_active} />
                       </div>
                     </td>

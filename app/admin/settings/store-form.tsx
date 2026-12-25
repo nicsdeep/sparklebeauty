@@ -111,7 +111,7 @@ export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettin
           </div>
         </CollapsibleCard>
 
-        <CollapsibleCard id="channels" icon={Share2} title="Channels & Links" subtitle="Google Maps, directions, Facebook, Instagram, TikTok and YouTube."
+        <CollapsibleCard id="channels" icon={Share2} title="Channels and Links" subtitle="Google Maps, directions, Facebook, Instagram, TikTok and YouTube."
           badge={<Badge tone="neutral" className="max-sm:hidden">{linksSet} of {LINKS.length} set</Badge>}>
           <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
             {LINKS.map((l) => <Field key={l.name} label={l.label} hint={l.hint || undefined}><input name={l.name} defaultValue={settings[l.name] ?? ""} className={inputClass} placeholder={l.placeholder || undefined} /></Field>)}

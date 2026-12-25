@@ -40,7 +40,7 @@ export default async function ShippingPolicyPage() {
         <p>Where cash on delivery is offered at checkout, please have the exact amount ready. For pickup orders you can pay at the shop.</p>
       </Section>
       <Section title="Contact">
-        <p>For anything about a delivery, <Link href="/contact">contact us</Link> with your order number. See also <Link href="/delivery">Delivery Information</Link> and our <Link href="/returns">Return &amp; Refund Policy</Link>.</p>
+        <p>For anything about a delivery, <Link href="/contact">contact us</Link> with your order number. See also <Link href="/delivery">Delivery Information</Link> and our <Link href="/returns">Return and Refund Policy</Link>.</p>
       </Section>
     </PolicyPage>
   );

@@ -720,7 +720,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                 <Button className="h-12 w-full text-base" disabled={!canCharge} onClick={charge}>
                   {pending ? "Completing…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
                     : !online ? `Pay ${kes(total)} cash (offline)`
-                    : needsPrompt && mpesaSent ? "Simulate M-Pesa & Complete" : needsPrompt ? `Send M-Pesa – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
+                    : needsPrompt && mpesaSent ? "Simulate M-Pesa and Complete" : needsPrompt ? `Send M-Pesa – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
                 </Button>
               </>
             )}

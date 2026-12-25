@@ -104,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight lg:text-3xl">Dashboard</h1>
-          <p className="mt-0.5 text-sm text-ink-muted lg:text-[15px]">Today at Sparkle Beauty &amp; Cosmetics, online and in-store.</p>
+          <p className="mt-0.5 text-sm text-ink-muted lg:text-[15px]">Today at Sparkle Beauty and Cosmetics, online and in-store.</p>
         </div>
         <PeriodPicker period={{ key: period.key, label: period.label, fromDay: period.fromDay, toDay: period.toDay }} />
       </div>

@@ -3,12 +3,12 @@ import Link from "next/link";
 import { PolicyPage, Section, ToConfirm } from "@/components/shop/policy-page";
 import { getStoreSettings } from "@/lib/store";
 
-export const metadata: Metadata = { title: "Return & Refund Policy" };
+export const metadata: Metadata = { title: "Return and Refund Policy" };
 
 export default async function ReturnsPage() {
   const store = await getStoreSettings();
   return (
-    <PolicyPage href="/returns" title="Return & Refund Policy" intro="We want you to love what you buy. If something isn't right, here is how we put it right.">
+    <PolicyPage href="/returns" title="Return and Refund Policy" intro="We want you to love what you buy. If something isn't right, here is how we put it right.">
       <Section title="Wrong, damaged or faulty items">
         <p>If you receive the wrong item, or an item that is damaged or faulty, contact us with your order number and a photo. We will replace it or refund you.</p>
         <p><ToConfirm>Please report it within 48 hours of delivery or collection.</ToConfirm></p>

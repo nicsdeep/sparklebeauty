@@ -26,7 +26,7 @@ const CATEGORIES = [
   { slug: "skincare", name: "Skincare" },
   { slug: "personal-care", name: "Personal Care" },
   { slug: "perfumes", name: "Perfumes" },
-  { slug: "health-wellness", name: "Health & Wellness" },
+  { slug: "health-wellness", name: "Health and Wellness" },
   { slug: "accessories", name: "Accessories" },
 ];
 

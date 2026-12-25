@@ -75,7 +75,7 @@ function Frame({ doc, origin }: { doc: ReportDoc; origin: string }) {
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
         <Image src={`${origin}/brand/sparkle-logo.png`} style={{ position: "absolute", left: PAD - 6, top: 11, width: 72, height: 52.7 }} />
         <View style={{ position: "absolute", left: PAD + 72, top: 22 }}>
-          <Text style={{ fontSize: 14, fontFamily: "Display", color: C.berry }}>Sparkle Beauty &amp; Cosmetics</Text>
+          <Text style={{ fontSize: 14, fontFamily: "Display", color: C.berry }}>Sparkle Beauty and Cosmetics</Text>
           <Text style={{ fontSize: 8.5, color: C.muted, marginTop: 2 }}>{doc.title} · {doc.rangeLabel}</Text>
         </View>
         <Text style={{ position: "absolute", right: PAD, top: 9, fontFamily: "Script", fontSize: 23, color: C.white }}>Glow · Slay · Sparkle</Text>
@@ -88,7 +88,7 @@ function Frame({ doc, origin }: { doc: ReportDoc; origin: string }) {
         </Svg>
         <View style={[s.row, { position: "absolute", left: PAD, right: PAD, bottom: 9, alignItems: "center", color: C.white }]}>
           <View style={{ flex: 1.1 }}>
-            <Text style={{ fontSize: 10, fontWeight: 700 }}>Sparkle Beauty &amp; Cosmetics</Text>
+            <Text style={{ fontSize: 10, fontWeight: 700 }}>Sparkle Beauty and Cosmetics</Text>
             <Text style={{ fontSize: 8, marginTop: 1.5 }}>Glow · Slay · Sparkle</Text>
           </View>
           <View style={{ flex: 1.3, borderLeftWidth: 0.75, borderLeftColor: C.brandLine, paddingLeft: 12 }}>
@@ -311,7 +311,7 @@ function ReportPdf({ doc, origin }: { doc: ReportDoc; origin: string }) {
   const tables = doc.sections.filter((x) => x !== top);
 
   return (
-    <Document title={`${doc.title} ${doc.rangeLabel}`} author="Sparkle Beauty & Cosmetics">
+    <Document title={`${doc.title} ${doc.rangeLabel}`} author="Sparkle Beauty and Cosmetics">
       <Page size="A4" style={s.page}>
         <Frame doc={doc} origin={origin} />
 

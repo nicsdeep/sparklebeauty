@@ -15,7 +15,7 @@ import { pageParams } from "@/lib/pagination";
 export const metadata: Metadata = { title: "Shop" };
 
 const TILE: Record<string, { Icon: (typeof CATEGORY_ICONS)[string]; label?: string }> = {
-  hair: { Icon: CATEGORY_ICONS.hair, label: "Hair & Wigs" },
+  hair: { Icon: CATEGORY_ICONS.hair, label: "Hair and Wigs" },
   cosmetics: { Icon: CATEGORY_ICONS.cosmetics },
   skincare: { Icon: CATEGORY_ICONS.skincare },
   perfumes: { Icon: CATEGORY_ICONS.perfumes },
@@ -49,7 +49,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     .map((c) => ({ slug: c.slug, name: TILE[c.slug]?.label ?? c.name, children: categories.filter((ch) => ch.parent_id === c.id).map((ch) => ({ slug: ch.slug, name: ch.name })) }));
   const categoryNames = Object.fromEntries(categories.map((c) => [c.slug, TILE[c.slug]?.label ?? c.name]));
   const current = categories.find((c) => c.slug === sp.category);
-  const title = current ? categoryNames[current.slug] : sp.offers === "1" ? "Offers & Deals" : sp.sort === "bestselling" ? "Best Sellers" : sp.sort === "newest" ? "New Arrivals" : "All Products";
+  const title = current ? categoryNames[current.slug] : sp.offers === "1" ? "Offers and Deals" : sp.sort === "bestselling" ? "Best Sellers" : sp.sort === "newest" ? "New Arrivals" : "All Products";
   // The first few top categories, plus the open one if it is further down the list; the rest are under "More".
   const activeTop = tree.find((c) => sp.category === c.slug || c.children.some((ch) => ch.slug === sp.category));
   const quick = tree.slice(0, QUICK);

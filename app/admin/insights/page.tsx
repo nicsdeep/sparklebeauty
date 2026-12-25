@@ -15,7 +15,7 @@ export const metadata = { title: "Suggestions" };
 type View = "all" | "stock" | "sales" | "customers";
 const VIEWS: { key: View; label: string; icon: LucideIcon }[] = [
   { key: "all", label: "All", icon: Lightbulb },
-  { key: "stock", label: "Stock & Restock", icon: Package },
+  { key: "stock", label: "Stock and Restock", icon: Package },
   { key: "sales", label: "Sales Opportunities", icon: TrendingUp },
   { key: "customers", label: "Customer Insights", icon: Users },
 ];

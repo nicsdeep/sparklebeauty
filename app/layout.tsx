@@ -3,7 +3,7 @@ import { fonts } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Sparkle Beauty & Cosmetics", template: "%s · Sparkle Beauty & Cosmetics" },
+  title: { default: "Sparkle Beauty and Cosmetics", template: "%s · Sparkle Beauty and Cosmetics" },
   description: "Wigs, braids, extensions, cosmetics, skincare and perfumes. Shop online or visit us in Kware, Pipeline, Nairobi.",
 };
 

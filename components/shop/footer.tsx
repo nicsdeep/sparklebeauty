@@ -11,7 +11,7 @@ import { SocialIcon, WhatsAppLogo, type Social } from "@/components/shop/social-
 /** Tablet and desktop: help pages first, then the legal ones, on one wrapped line. */
 const LINKS = [
   { label: "Delivery", href: "/delivery" },
-  { label: "Returns & Refunds", href: "/returns" },
+  { label: "Returns and Refunds", href: "/returns" },
   { label: "FAQs", href: "/faqs" },
   { label: "Contact Us", href: "/contact" },
   { label: "Shipping Policy", href: "/shipping-policy" },
@@ -127,7 +127,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
             <defs><linearGradient id="footer-line" x1="0" x2="1"><stop offset="0" stopColor="var(--color-brand-500)" stopOpacity=".2" /><stop offset=".5" stopColor="var(--color-brand-200)" stopOpacity=".7" /><stop offset="1" stopColor="var(--color-ai-fg)" stopOpacity=".3" /></linearGradient></defs>
             <path d="M0 26 C 90 4 200 4 280 18 S 370 26 390 20" fill="none" stroke="url(#footer-line)" strokeWidth="2" />
           </svg>
-          <p className="mt-3 text-white/80">© {year} Sparkle Beauty &amp; Cosmetics</p>
+          <p className="mt-3 text-white/80">© {year} Sparkle Beauty and Cosmetics</p>
         </div>
       </div>
 
@@ -169,7 +169,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
           </nav>
 
           <div className="flex flex-row items-center justify-between gap-4 border-t border-white/15 pt-5 text-sm text-white/70">
-            <p>© {year} Sparkle Beauty &amp; Cosmetics</p>
+            <p>© {year} Sparkle Beauty and Cosmetics</p>
             {/* Right padding keeps the badges clear of the floating WhatsApp chat button. */}
             <div className="pr-16"><PaymentBadges /></div>
           </div>

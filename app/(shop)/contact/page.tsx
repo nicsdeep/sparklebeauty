@@ -4,7 +4,7 @@ import { ButtonLink, Card } from "@/components/ui";
 import { deliveryPromise, deliverySummary } from "@/lib/store-types";
 import { getStoreSettings, telHref, whatsappHref } from "@/lib/store";
 
-export const metadata: Metadata = { title: "Contact & delivery" };
+export const metadata: Metadata = { title: "Contact and delivery" };
 
 export default async function ContactPage() {
   const store = await getStoreSettings();
