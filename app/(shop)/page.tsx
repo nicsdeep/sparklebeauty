@@ -6,7 +6,7 @@ import { ProductGrid } from "@/components/shop/product-card";
 import { cardsPerPage } from "@/lib/cards";
 import { Hero } from "@/components/shop/hero";
 import { ViewAll } from "@/components/shop/view-all";
-import { getStock, getWishlistIds, listProducts, type Product } from "@/lib/catalog";
+import { getStock, getWishlistIds, inStockOnly, listProducts, type Product } from "@/lib/catalog";
 import { CATEGORY_IMAGES, isStockPhoto, sized } from "@/lib/images";
 import { getHeroBanner } from "@/lib/hero";
 import { createClient } from "@/lib/supabase/server";
@@ -55,13 +55,16 @@ async function categoryPhotos(): Promise<Record<string, string>> {
   return photos;
 }
 
+/** Extra New Arrivals read, so the section stays full when a few of the newest are sold out. */
+const SPARE = 10;
+
 export default async function HomePage() {
   const supabase = await createClient();
   const perSection = await cardsPerPage();
-  const [hero, photos, newest, wishlist, { data: popularIds }, store] = await Promise.all([
+  const [hero, photos, latest, wishlist, { data: popularIds }, store] = await Promise.all([
     getHeroBanner(),
     categoryPhotos(),
-    listProducts({ sort: "newest", withPhoto: true, limit: perSection }),
+    listProducts({ sort: "newest", withPhoto: true, limit: perSection + SPARE }),
     getWishlistIds(),
     supabase.rpc("popular_product_ids", { p_limit: 24 }),
     getStoreSettings(),
@@ -73,10 +76,13 @@ export default async function HomePage() {
     { Icon: PackageOpen, title: "Easy Returns", text: "See our return policy", href: "/returns" },
   ];
   // Best sellers with their own photo, in sales order, not repeating New Arrivals.
-  const ids = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id));
-  const ranked = ids.length ? await listProducts({ ids, withPhoto: true }) : [];
-  const popular = ids.map((id) => ranked.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, perSection);
-  const stock = await getStock([...newest, ...popular].flatMap((p) => p.variants.map((v) => v.id)));
+  // Only what is in stock is shown (lib/catalog.ts inStockOnly).
+  const ranked = popularIds?.length ? await listProducts({ ids: popularIds as string[], withPhoto: true }) : [];
+  const stock = await getStock([...latest, ...ranked].flatMap((p) => p.variants.map((v) => v.id)));
+  const newest = inStockOnly(latest, stock).slice(0, perSection);
+  const inStock = inStockOnly(ranked, stock);
+  const popular = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id))
+    .map((id) => inStock.find((p) => p.id === id)).filter((p): p is Product => !!p).slice(0, perSection);
 
   return (
     <div className="space-y-8 sm:space-y-10">

@@ -6,11 +6,11 @@
 /** URL parameters of the shop page. */
 export type ShopQuery = {
   q?: string; category?: string; brand?: string; offers?: string; sort?: string;
-  color?: string; length?: string; size?: string; min?: string; max?: string; stock?: string; page?: string;
+  color?: string; length?: string; size?: string; min?: string; max?: string; page?: string;
 };
 
 /** Filter parameters (everything except search, sort and page): these show as chips. */
-export const FILTER_KEYS = ["category", "brand", "color", "length", "size", "min", "max", "stock", "offers"] as const;
+export const FILTER_KEYS = ["category", "brand", "color", "length", "size", "min", "max", "offers"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
 export type Facets = {
@@ -46,7 +46,6 @@ export function filterLabel(key: FilterKey, value: string, categoryName?: string
   if (key === "category") return categoryName ?? value;
   if (key === "min") return `From KES ${Number(value).toLocaleString("en-KE")}`;
   if (key === "max") return `Up to KES ${Number(value).toLocaleString("en-KE")}`;
-  if (key === "stock") return "In stock";
   if (key === "offers") return "On offer";
   return value;
 }

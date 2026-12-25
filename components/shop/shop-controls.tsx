@@ -173,11 +173,6 @@ export function FilterPanel({ categories, facets }: { categories: ShopCategory[]
       {facets.colors.length > 0 && <Section title="Colour / shade"><ValuePicker label="Colour" param="color" values={facets.colors} /></Section>}
       {facets.lengths.length > 0 && <Section title="Length"><ValuePicker label="Length" param="length" values={facets.lengths} /></Section>}
       {facets.sizes.length > 0 && <Section title="Size"><ValuePicker label="Size" param="size" values={facets.sizes} /></Section>}
-      <Section title="Availability">
-        <div className="flex flex-wrap gap-2">
-          <Chip active={params.get("stock") === "in"} onClick={() => set({ stock: params.get("stock") === "in" ? null : "in" })}>In stock</Chip>
-        </div>
-      </Section>
     </div>
   );
 }

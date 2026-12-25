@@ -18,7 +18,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     ? await Promise.all([
         supabase.from("orders").select("id, order_number, customer_name, status, total_amount, created_at")
           .or(`order_number.ilike.%${safe}%,customer_name.ilike.%${safe}%`).order("created_at", { ascending: false }).limit(10).then((r) => r.data ?? []),
-        searchShop({ q }, 0, 10).then((r) => r.products),
+        searchShop({ q }, 0, 10, { withSoldOut: true }).then((r) => r.products),
         listCustomers().then((cs) => cs.filter((c) => `${c.full_name} ${c.phone} ${c.email} ${c.business ?? ""}`.toLowerCase().includes(q.toLowerCase())).slice(0, 10)),
       ])
     : [[], [], []];

@@ -8,7 +8,7 @@ import { cardsPerPage } from "@/lib/cards";
 import { ActiveFilters, FilterButton, FilterPanel, MoreCategories, SortMenu, type ShopCategory } from "@/components/shop/shop-controls";
 import { Pagination } from "@/components/admin/list-controls";
 import { EmptyState, cx } from "@/components/ui";
-import { getCategories, getStock, getWishlistIds, searchShop } from "@/lib/catalog";
+import { getCategories, getStock, getWishlistIds, searchShop, inStockOnly } from "@/lib/catalog";
 import type { ShopQuery } from "@/lib/shop-filters";
 import { pageParams } from "@/lib/pagination";
 
@@ -37,12 +37,13 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const size = await cardsPerPage();
   // The database filters, sorts and pages (best sellers first for ?sort=bestselling; products with
   // their own photo first except in price sorts), so the page reads only the products it shows.
-  const [categories, { products: shown, total, facets }, wishlist] = await Promise.all([
+  const [categories, { products: found, total, facets }, wishlist] = await Promise.all([
     getCategories(),
     searchShop(sp, (page - 1) * size, size),
     getWishlistIds(),
   ]);
-  const stock = await getStock(shown.flatMap((p) => p.variants.map((v) => v.id)));
+  const stock = await getStock(found.flatMap((p) => p.variants.map((v) => v.id)));
+  const shown = inStockOnly(found, stock);
 
   const tree: ShopCategory[] = categories.filter((c) => !c.parent_id)
     .map((c) => ({ slug: c.slug, name: TILE[c.slug]?.label ?? c.name, children: categories.filter((ch) => ch.parent_id === c.id).map((ch) => ({ slug: ch.slug, name: ch.name })) }));

@@ -167,15 +167,16 @@ export async function getProduct(slug: string): Promise<Product | null> {
 /**
  * One page of the Shop: the database (shop_search()) filters, sorts and pages the catalogue and
  * works out the filter options; then only the products shown are read. `perPage` products from
- * `offset`, the total, and the filter options.
+ * `offset`, the total, and the filter options. Customers never see a sold-out option or product
+ * (Nicholas, 2026-12-25), so only what is in stock is searched; staff lists pass `withSoldOut`.
  */
-export async function searchShop(sp: ShopQuery, offset: number, perPage: number): Promise<{ products: Product[]; total: number; facets: Facets }> {
+export async function searchShop(sp: ShopQuery, offset: number, perPage: number, opts: { withSoldOut?: boolean } = {}): Promise<{ products: Product[]; total: number; facets: Facets }> {
   const supabase = await createClient();
   const num = (v?: string) => (v && Number.isFinite(Number(v)) ? Number(v) : null);
   const { data, error } = await supabase.rpc("shop_search", {
     p_category: sp.category || null, p_q: sp.q?.trim() || null, p_brand: sp.brand || null,
     p_color: sp.color || null, p_length: sp.length || null, p_size: sp.size || null,
-    p_min: num(sp.min), p_max: num(sp.max), p_in_stock: sp.stock === "in", p_offers: sp.offers === "1",
+    p_min: num(sp.min), p_max: num(sp.max), p_in_stock: !opts.withSoldOut, p_offers: sp.offers === "1",
     p_sort: sp.sort || null, p_offset: offset, p_limit: perPage,
   });
   if (error) throw new Error(`Shop search failed: ${error.message}`);
@@ -247,6 +248,13 @@ export function productStock(product: Product, stock: Record<string, Stock>): St
   return { available, inStock: available > 0, low: available > 0 && rows.every((r) => !r.inStock || r.low) };
 }
 
+/**
+ * What customers may see (Nicholas, 2026-12-25): only options in stock, and only products that have
+ * one. Staff see sold-out products in Admin (Products, Inventory, POS), never customers in the shop.
+ */
+export function inStockOnly(products: Product[], stock: Record<string, Stock>): Product[] {
+  return products.map((p) => ({ ...p, variants: p.variants.filter((v) => stock[v.id]?.inStock) })).filter((p) => p.variants.length > 0);
+}
 
 /** Product IDs on the signed-in customer's wishlist (empty when signed out). */
 export async function getWishlistIds(): Promise<string[]> {

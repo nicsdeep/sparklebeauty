@@ -10,7 +10,7 @@ import { ProductTabs, type ProductTab } from "@/components/shop/product-tabs";
 import { ReviewForm } from "@/components/shop/review-form";
 import { ShareButton } from "@/components/shop/share-button";
 import { ViewAll } from "@/components/shop/view-all";
-import { getProduct, getReviews, getStock, getWishlistIds, reviewEligibility, searchShop, soldLabel, type Review } from "@/lib/catalog";
+import { getProduct, getReviews, getStock, getWishlistIds, reviewEligibility, searchShop, soldLabel, type Review, inStockOnly } from "@/lib/catalog";
 import { getUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
@@ -38,7 +38,10 @@ function Stars({ rating, size = "size-4" }: { rating: number; size?: string }) {
 
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
-  const [product, user] = await Promise.all([getProduct(slug), getUser()]);
+  const [listed, user] = await Promise.all([getProduct(slug), getUser()]);
+  if (!listed) notFound();
+  // Customers see only the options in stock; a product with none is not shown (inStockOnly).
+  const [product] = inStockOnly([listed], await getStock(listed.variants.map((v) => v.id)));
   if (!product) notFound();
 
   const [store, wishlist, reviews, eligibility, sameCategory, sold] = await Promise.all([
@@ -55,13 +58,13 @@ export default async function ProductPage({ params }: Params) {
     const { products: more } = await searchShop({ category: product.category.parentSlug }, 0, 2 * CARDS_PER_PAGE + 1);
     related = [...related, ...more.filter((p) => p.id !== product.id && !related.some((r) => r.id === p.id))];
   }
-  related = related.slice(0, CARDS_PER_PAGE);
   const [stock, quotes] = await Promise.all([
     getStock([...product.variants, ...related.flatMap((p) => p.variants)].map((v) => v.id)),
     // The viewer's price breaks per option (their wholesale/negotiated price, or 10+ units).
     quoteCart(product.variants.map((v) => ({ variant_id: v.id, quantity: 1 }))).catch(() => []),
   ]);
   const breaks = Object.fromEntries(quotes.map((q) => [q.variant_id, q.breaks]));
+  related = inStockOnly(related, stock).slice(0, CARDS_PER_PAGE);
 
   // Only sections we have real information for (Nicholas, 2026-12-09), chosen and labelled by the
   // product's category (lib/product-details.ts, the same rules Admin's Review preview uses).

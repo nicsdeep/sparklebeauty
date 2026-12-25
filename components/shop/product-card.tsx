@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PackageCheck } from "lucide-react";
 import { ProductImage } from "@/components/shop/product-image";
 import { QuickAdd, WishlistHeart } from "@/components/shop/card-actions";
 import { discountPercent, kes } from "@/lib/format";
@@ -13,10 +14,14 @@ export function commonSize(product: Product) {
 /** "Aifasi · 500 ml": the brand (or category), plus the size when every option is the same size. */
 export const brandAndSize = (product: Product) => [product.brand ?? product.category.name, commonSize(product)].filter(Boolean).join(" · ");
 
+/** The card's one line about the product: its short description, else its first benefit, else how its description starts. */
+export const cardLine = (product: Product) =>
+  product.details.short_description ?? product.benefits[0] ?? product.description?.split(/(?<=[.!?])\s/)[0] ?? "";
+
 /**
  * Product card (Nicholas, 2026-12-02/09): only the product's own photo, the heart, name, brand and
- * size, one short clue (the first key benefit, taken from the label) when there is one, price and a
- * small cart button. A price below its previous price shows that price struck through beside it
+ * size, one line about the product (`cardLine`), price, "In stock" and a small cart button. A sold-out
+ * product is never on a card (lib/catalog.ts inStockOnly). A price below its previous price shows that price struck through beside it
  * and the discount as a badge on the photo (Nicholas, 2026-12-25). One card per product; with options at different prices it shows the
  * lowest, and the cart button asks for the option first. The card opens the product.
  */
@@ -48,18 +53,18 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
       <div className="flex flex-1 flex-col p-2 sm:p-3.5">
-        <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug sm:text-[15px]">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-[15px]">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
         <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{brandAndSize(product)}</p>
-        {product.benefits[0] && <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-ink sm:text-[13px]">{product.benefits[0]}</p>}
+        <p data-card-line className="mt-1 line-clamp-2 text-xs leading-snug text-ink sm:text-[13px]">{cardLine(product)}</p>
         <div className="mt-auto flex items-end justify-between gap-1 pt-2 sm:gap-2 sm:pt-2.5">
           <div className="min-w-0">
-            {!s.inStock && <p className="text-xs font-semibold text-rose-fg">Out of stock</p>}
             <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
               <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-lg">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
               {off && <s className="whitespace-nowrap text-xs text-ink-muted sm:text-sm"><span className="sr-only">Was </span>{kes(cheapest.compare_at)}</s>}
             </p>
+            {s.inStock && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-mint-fg"><PackageCheck className="size-3.5 shrink-0" aria-hidden />In stock</p>}
           </div>
           <div className="relative z-10"><QuickAdd product={product} stock={own} /></div>
         </div>
