@@ -79,6 +79,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 {order.delivery_method === "pickup" ? <p>Shop, {store.address}</p> : address && (
                   <p className="text-[15px]">{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{address.city}{address.county && address.county !== address.city ? `, ${address.county}` : ""}{address.courier && <><br />Courier: <strong>{address.courier}</strong></>}</p>
                 )}
+                {order.delivered_by && <p className="mt-2 text-[15px]"><span className="text-ink-muted">Carried by</span> {order.delivered_by}{order.delivery_reference ? <> · <span className="font-mono">{order.delivery_reference}</span></> : null}</p>}
+                {order.received_by && <p className="text-[15px]"><span className="text-ink-muted">{order.delivery_method === "pickup" ? "Collected by" : "Received by"}</span> {order.received_by}{order.received_at ? `, ${formatDateTime(order.received_at)}` : ""}</p>}
                 {order.notes && <p className="mt-2 rounded-lg bg-surface px-3 py-2 text-sm">“{order.notes}”</p>}
               </div>
             </div>
@@ -122,7 +124,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <Card>
             <CardHeader title="Next step" />
             <div className="p-5">
-              <OrderActions orderId={order.id} status={status} paid={order.payment_status === "paid"} canCancel={reserved} delivery={order.delivery_method !== "pickup"} eta={order.estimated_delivery_at} />
+              <OrderActions orderId={order.id} status={status} paid={order.payment_status === "paid"} canCancel={reserved} delivery={order.delivery_method !== "pickup"} eta={order.estimated_delivery_at}
+                carrier={order.delivered_by ?? address?.courier ?? ""} carrierRef={order.delivery_reference ?? ""} />
             </div>
           </Card>
           {canRefund && (

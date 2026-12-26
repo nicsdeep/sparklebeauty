@@ -46,6 +46,17 @@ export async function cancelOrder(orderId: string, reason: string, isTest = fals
   return { ok: true, data: undefined };
 }
 
+/** Who carries a delivery (rider's name, or courier and waybill number) and who received it; only what is given changes. */
+export async function setDeliveryDetails(orderId: string, input: { deliveredBy?: string; reference?: string; receivedBy?: string }): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_delivery_details", {
+    p_order_id: orderId, p_delivered_by: input.deliveredBy ?? null, p_reference: input.reference ?? null, p_received_by: input.receivedBy ?? null,
+  });
+  if (error) return fail(error);
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined };
+}
+
 /** Admin: refund some or all of an order that has left the shop (refund_order works out the money and issues the credit note). */
 export async function refundOrder(orderId: string, input: {
   items: { order_item_id: string; quantity: number; restock: boolean }[]; delivery: boolean; method: PaymentMethod; reference: string; reason: string;

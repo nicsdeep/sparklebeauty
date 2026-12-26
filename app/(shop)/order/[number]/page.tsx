@@ -240,6 +240,8 @@ export default async function OrderPage({ params }: Params) {
                   ? <InfoRow label="Pickup at">{store.name}<br /><span className="font-normal text-ink-muted">{store.address}{store.landmark ? `, ${store.landmark}` : ""}</span></InfoRow>
                   : address && <InfoRow label="Delivery Address">{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{[address.city, address.county && address.county !== address.city ? address.county : null, "Kenya"].filter(Boolean).join(", ")}{address.courier && <><br />Courier: {address.courier}</>}</InfoRow>}
                 {order.customer_phone && <InfoRow label="Contact Phone">{order.customer_phone}</InfoRow>}
+                {order.delivered_by && <InfoRow label="Carried by">{order.delivered_by}{order.delivery_reference ? <><br /><span className="font-normal text-ink-muted">Tracking: {order.delivery_reference}</span></> : null}</InfoRow>}
+                {order.received_by && <InfoRow label={pickup ? "Collected by" : "Received by"}>{order.received_by}{order.received_at ? <><br /><span className="font-normal text-ink-muted">{formatDateTimeFull(order.received_at)}</span></> : null}</InfoRow>}
                 <InfoRow label={pickup ? "Opening Hours" : "Delivery Method"}>{pickup ? store.hours : "Standard Delivery"}</InfoRow>
               </dl>
             </Panel>

@@ -9,8 +9,11 @@ This is the one list of what is done and what remains before Sparkle is 100% com
 - Size is how big the item is, 1 (small) to 5 (a whole area such as the till). Score: each item counts its Size when Done, half when Partial, nothing when Open or Waiting; the score is the points earned out of all points. "Blocks go-live" marks what must be closed before real customers pay real money.
 - Side: FE is what people see, BE is the database and server, Both is both.
 - Keep the tables in this exact shape (the page reads them): `| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |`.
+- To push an item to the end of the order whatever its size, add its ID to the "Do last:" line below (comma-separated).
 - A new gap gets the next free ID in its section. Never reuse an ID.
 - First assessment: 2026-12-26, by Claude, from the code on `main`, the live database and `docs/PROJECT_STATE.md`. Rows marked Done were built and tested in earlier PRs (see `docs/WORKLOG.md`); they were not all re-tested for this list.
+
+Do last: I5
 
 ## A. Catalogue and discovery
 
@@ -58,7 +61,7 @@ This is the one list of what is done and what remains before Sparkle is 100% com
 | D2 | Admin orders list, preview drawer and order page | FE | 3 | Done | No | | |
 | D3 | Customer order page and live tracking | Both | 3 | Done | No | | |
 | D4 | Customer messages: order received, payment received, out for delivery (SMS, WhatsApp or email) | BE | 3 | Open | Yes | Nicholas | Choose the channel and provider, then send on each step |
-| D5 | Rider or courier recorded on the order, with proof of delivery | Both | 2 | Open | No | | Add who delivered and a delivered confirmation |
+| D5 | Rider or courier recorded on the order, with proof of delivery | Both | 2 | Done | No | | |
 | D6 | Returns: customer asks, staff approve, stock and money follow | Both | 2 | Open | No | | Let the customer ask for a return on their order page; staff then refund it (C8 is built) |
 
 ## E. Documents and tax
