@@ -117,7 +117,7 @@ export default async function CompletenessPage() {
         )}
       </div>
 
-      <CollapsibleCard title="Health now" subtitle={attention ? `${attention} of ${checks.length} to look at` : "All clear"} icon={Activity}
+      <CollapsibleCard title="Health now" subtitle={attention ? `${attention} to look at` : "All clear"} icon={Activity}
         badge={<Badge tone={attention ? "amber" : "mint"}>{checks.length - attention} of {checks.length} clear</Badge>}>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 sm:px-5 lg:grid-cols-3">
           {checks.map((c) => (
@@ -133,20 +133,20 @@ export default async function CompletenessPage() {
       </CollapsibleCard>
 
       {later.length > 0 && (
-        <CollapsibleCard title={`Build queue (${later.length})`} subtitle="Can be built now, in this order" icon={Hammer}
-          badge={<Badge tone="rose">{later.filter((g) => g.blocks).length} block go-live</Badge>}>
+        <CollapsibleCard title="Build queue" subtitle={`${later.length} to build, in order`} icon={Hammer}
+          badge={<Badge tone="rose">{later.filter((g) => g.blocks).length} blockers</Badge>}>
           <ol className="divide-y divide-line">{later.map((g, n) => <GapRow key={g.id} gap={g} place={n + 2} />)}</ol>
         </CollapsibleCard>
       )}
 
       {waiting.length > 0 && (
-        <CollapsibleCard title={`Needs a decision or a supply (${waiting.length})`} subtitle="Waiting on a person, not on the software" icon={Hourglass}
-          badge={<Badge tone="rose">{waiting.filter((g) => g.blocks).length} block go-live</Badge>}>
+        <CollapsibleCard title="Waiting on people" subtitle={`${waiting.length} decisions or supplies`} icon={Hourglass}
+          badge={<Badge tone="rose">{waiting.filter((g) => g.blocks).length} blockers</Badge>}>
           <ul className="divide-y divide-line">{waiting.map((g) => <GapRow key={g.id} gap={g} />)}</ul>
         </CollapsibleCard>
       )}
 
-      <CollapsibleCard title={`Done (${done.length})`} subtitle="Finished items move here" icon={CheckCircle2}>
+      <CollapsibleCard title="Done" subtitle={`${done.length} finished`} icon={CheckCircle2}>
         <ul className="divide-y divide-line">{done.map((g) => <GapRow key={g.id} gap={g} />)}</ul>
       </CollapsibleCard>
     </main>
