@@ -1,3 +1,4 @@
+import { parseCompleteness } from "../lib/completeness";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -168,4 +169,14 @@ test("two approved fonts, named in one place (AGENTS §10 rule 15)", () => {
   const fonts = readFileSync(join("lib", "fonts.ts"), "utf8");
   expect([/Cantarell\(/.test(fonts), /UniversalisADFStd-Bold\.woff2/.test(fonts)]).toEqual([true, true]);
   expect(statSync(join("app", "fonts", "UniversalisADFStd-LICENSE.txt")).size).toBeGreaterThan(0);
+});
+
+test("the completeness tracker reads cleanly (docs/COMPLETENESS.md, shown at /devCH)", () => {
+  const sections = parseCompleteness(readFileSync("docs/COMPLETENESS.md", "utf8"));
+  const gaps = sections.flatMap((s) => s.gaps);
+  expect(sections.length).toBeGreaterThanOrEqual(9);
+  // Every table row was read, each ID is used once, and a size is 1 to 5.
+  expect(gaps.length).toBe(readFileSync("docs/COMPLETENESS.md", "utf8").split("\n").filter((l) => /^\| [A-Z]\d+ \|/.test(l)).length);
+  expect(new Set(gaps.map((g) => g.id)).size).toBe(gaps.length);
+  for (const g of gaps) expect(g.size >= 1 && g.size <= 5, g.id).toBe(true);
 });

@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-26 — Claude — Completeness tracker and /devCH
+
+- **Why:** Nicholas wants one list of what is done and what remains from order to cash, ticked off gap by gap, and a small health and completeness page.
+- **What:** `docs/COMPLETENESS.md` (54 items in 9 sections, each with side, size, status, whether it blocks go-live, who it waits on and the next step; first score 58%). `/devCH` (staff sign-in, not indexed) reads that file through `lib/completeness.ts` and adds six live read-only health checks. `next.config.ts` ships the file with the page. A source test checks the file reads cleanly.
+- **New shared rule:** AGENTS §10 rule 16: a PR that closes or changes a gap updates its row in `docs/COMPLETENESS.md` in the same PR.
+- **Tested:** see the PR.
+
 ## 2026-12-26 — Claude — "and" instead of "&" everywhere
 
 - **Why:** Nicholas asked for the word, not the sign (the heading font's "&" reads oddly).

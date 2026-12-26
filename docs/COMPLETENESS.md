@@ -1,0 +1,112 @@
+# Sparkle completeness tracker: order to cash
+
+This is the one list of what is done and what remains before Sparkle is 100% complete from order to cash. The page `/devCH` (staff sign-in) reads this file and shows it with live health checks, so the file and the page can never disagree.
+
+## How to use it
+
+- Close one gap at a time. The PR that closes a gap changes that row's Status here in the same PR (and adds its WORKLOG entry as always). Nothing else needs updating: `/devCH` follows this file.
+- Status is one of: `Done`, `Partial` (works, but something named in Next step is missing), `Open` (not built), `Waiting` (cannot move until the person in "Waiting on" decides or supplies something).
+- Size is how big the item is, 1 (small) to 5 (a whole area such as the till). Score: each item counts its Size when Done, half when Partial, nothing when Open or Waiting; the score is the points earned out of all points. "Blocks go-live" marks what must be closed before real customers pay real money.
+- Side: FE is what people see, BE is the database and server, Both is both.
+- Keep the tables in this exact shape (the page reads them): `| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |`.
+- A new gap gets the next free ID in its section. Never reuse an ID.
+- First assessment: 2026-12-26, by Claude, from the code on `main`, the live database and `docs/PROJECT_STATE.md`. Rows marked Done were built and tested in earlier PRs (see `docs/WORKLOG.md`); they were not all re-tested for this list.
+
+## A. Catalogue and discovery
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A1 | Catalogue, categories, options, search, filters, product page, one product card | Both | 5 | Done | No | | |
+| A2 | Sold-out products hidden from customers, shown to staff | Both | 2 | Done | No | | |
+| A3 | Real stock quantities (every option has 10 demo units) | BE | 3 | Waiting | Yes | Sparkle | Stock count at go-live, then load it |
+| A4 | Real prices and real previous prices (previous prices are generated placeholders) | BE | 3 | Waiting | Yes | Nicholas | Load the real price list when the domain is bought; clear or replace previous prices |
+| A5 | Each product's own photos (1,623 of 1,689 show a stock photo of their kind) | BE | 2 | Partial | No | Sparkle | Staff add real photos in Admin, Products |
+| A6 | Label-checked descriptions, ingredients and warnings (today's text is general, by kind of product) | BE | 2 | Partial | No | Sparkle | Staff replace with the pack's text, wellness and medicated products first |
+| A7 | Compliance decisions: prescription-type creams, skin-lightening products, designer-named refills, supplements | BE | 2 | Waiting | Yes | Sparkle | Decide per product: sell, hide or reword |
+| A8 | Whether shelf prices include VAT | BE | 1 | Waiting | Yes | Sparkle | Decide, then set prices once |
+| A9 | Search engines: sitemap, robots file, product data for Google | FE | 1 | Open | No | | Add `sitemap.xml`, `robots.txt` and product structured data when the domain is live |
+| A10 | Customer reviews and ratings (demo products still carry seeded ratings) | Both | 1 | Partial | No | | Clear seeded ratings at go-live |
+
+## B. Cart and checkout
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| B1 | Cart, checkout steps, delivery fee rules, counties, order confirmation | Both | 5 | Done | No | | |
+| B2 | Promotions and promo codes | Both | 2 | Done | No | | |
+| B3 | Wholesale and negotiated prices at checkout | Both | 2 | Done | No | | |
+| B4 | Policy pages: delivery times, return window, refund timing, liability, data retention | FE | 2 | Waiting | Yes | Sparkle | Confirm each clause marked "to be confirmed", remove the tag |
+| B5 | Town picker at checkout (county is a list, town is typed) | FE | 1 | Partial | No | | Offer known towns per county |
+
+## C. Payment
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 | M-Pesa online payment built: prompt, Safaricom callback checks, status query, exact-amount matching | BE | 5 | Done | No | | |
+| C2 | M-Pesa live: Safaricom answered "wrong credentials" on the KES 1 tests | BE | 3 | Waiting | Yes | Nicholas, Safaricom | Check shortcode, Passkey and till pairing on the Daraja portal; rerun the KES 1 test; switch live |
+| C3 | M-Pesa paybill/till confirmation addresses registered with Safaricom | BE | 1 | Waiting | Yes | Nicholas | Register from Admin, Payments once the domain is settled |
+| C4 | Unmatched payments: staff match or resolve them | Both | 2 | Done | No | | |
+| C5 | Payments whose confirmation was lost are settled without anyone opening Admin | BE | 1 | Open | No | | Add a scheduled check of pending payments |
+| C6 | Real M-Pesa prompt at the till (today the cashier types the customer's M-Pesa code) | Both | 2 | Open | No | | Send the prompt from the POS and wait for Safaricom |
+| C7 | Card payments | Both | 2 | Waiting | No | Nicholas | Choose the provider after the domain |
+| C8 | Refunds and part refunds recorded against the order, with a credit note | Both | 3 | Open | Yes | | Build the refund action (statuses and credit notes already exist) |
+
+## D. Order fulfilment and delivery
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| D1 | Order steps from new to completed, cancel with stock returned, delivery estimate | Both | 4 | Done | No | | |
+| D2 | Admin orders list, preview drawer and order page | FE | 3 | Done | No | | |
+| D3 | Customer order page and live tracking | Both | 3 | Done | No | | |
+| D4 | Customer messages: order received, payment received, out for delivery (SMS, WhatsApp or email) | BE | 3 | Open | Yes | Nicholas | Choose the channel and provider, then send on each step |
+| D5 | Rider or courier recorded on the order, with proof of delivery | Both | 2 | Open | No | | Add who delivered and a delivered confirmation |
+| D6 | Returns: customer asks, staff approve, stock and money follow | Both | 2 | Open | No | | Build after refunds (C8) |
+
+## E. Documents and tax
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E1 | Tax invoices, credit notes and receipts: screen, print, PDF, DOCX, CSV | Both | 5 | Done | No | | |
+| E2 | KRA eTIMS: invoices sent to KRA (issued invoices wait as "pending") | BE | 3 | Waiting | Yes | Nicholas, KRA | eTIMS registration details, then build the sender |
+| E3 | Orders from before VAT have no tax invoice | BE | 1 | Partial | No | | Leave as history; exclude demo orders at go-live |
+
+## F. Cash, reports and control
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F1 | Dashboard, Reports with CSV, PDF, DOCX and print, one source for every sales figure | Both | 4 | Done | No | | |
+| F2 | Test and cancelled orders left out of every figure | BE | 2 | Done | No | | |
+| F3 | End-of-day till close: cash counted against cash sales, per cashier | Both | 2 | Open | No | | Build a till close with expected and counted cash |
+| F4 | Audit trail of staff actions on orders, payments and settings | BE | 1 | Partial | No | | Show it in Admin (it is recorded for orders and payments) |
+
+## G. POS and inventory
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| G1 | POS: sell, suspend, resume, receipts, offline cash sales | Both | 5 | Done | No | | |
+| G2 | Stock: adjustments, deliveries received, low-stock and out-of-stock alerts, suggestions | Both | 4 | Done | No | | |
+| G3 | Suppliers and purchase orders | Both | 2 | Open | No | | Decide if Sparkle wants them in this system |
+| G4 | More than one shop or store room | BE | 1 | Open | No | Sparkle | Only if a second location opens |
+| G5 | Offline till: works only if already open; queued sales live in that browser | FE | 1 | Partial | No | | Cache the till so it opens offline |
+
+## H. Customers and accounts
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| H1 | Customer accounts, order history, addresses, preferences | Both | 3 | Done | No | | |
+| H2 | Staff users and roles, with only an admin able to change a role | Both | 3 | Done | No | | |
+| H3 | Forgotten password by email (today staff set a temporary password) | BE | 1 | Open | No | Nicholas | Add an email service, then the reset |
+| H4 | Shop email, TikTok and YouTube links | BE | 1 | Waiting | No | Sparkle | Enter them in Admin, Settings |
+
+## I. Platform, security and quality
+
+| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| I1 | Row Level Security on every table; keys only on the server | BE | 4 | Done | No | | |
+| I2 | Automatic checks on every change and on the live site after each deploy | Both | 3 | Done | No | | |
+| I3 | One design system, approved fonts and logo, phone, tablet and computer layouts | FE | 4 | Done | No | | |
+| I4 | Custom domain | BE | 2 | Waiting | Yes | Nicholas | Buy and connect it |
+| I5 | Error alerts: someone is told when the live site fails | BE | 2 | Open | Yes | | Add error monitoring and an alert |
+| I6 | Database backups confirmed and a restore tried once | BE | 2 | Open | Yes | Nicholas | Check the Supabase plan's backups; do one restore test |
+| I7 | Next.js upgrade, then remove the `NavNudge` safeguard | Both | 1 | Open | No | Nicholas | Upgrade to Next.js 16 in its own PR, retest everything |
+| I8 | Remaining navigation-doctrine gaps (hardcoded Back links, two large dialogs, paging on Customers and Inventory) | FE | 1 | Partial | No | | Close each as its page is next touched |
+| I9 | Header search runs in the database before the catalogue grows further | BE | 1 | Open | No | | Move suggestions to database search |
