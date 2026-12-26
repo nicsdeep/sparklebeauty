@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { Button, Field, inputClass } from "@/components/ui";
-import { advanceOrder, cancelOrder, setDeliveryEstimate } from "../../actions";
+import { advanceOrder, cancelOrder, setDeliveryDetails, setDeliveryEstimate } from "../../actions";
 import { nextAction, type OrderStatus } from "@/lib/format";
 // The estimate is entered and shown in Nairobi time, whatever the device's timezone.
 import { fromNairobiInput, toNairobiInput } from "@/lib/nairobi-time";
 import { safeAction } from "@/lib/safe-action";
 
-export function OrderActions({ orderId, status, paid, canCancel, delivery, eta }: {
+export function OrderActions({ orderId, status, paid, canCancel, delivery, eta, carrier, carrierRef }: {
   orderId: string; status: OrderStatus; canCancel: boolean;
   /** Already paid (at checkout or by staff): the confirm and payment steps are skipped. */
   paid: boolean;
@@ -16,9 +16,15 @@ export function OrderActions({ orderId, status, paid, canCancel, delivery, eta }
   delivery: boolean;
   /** Estimated delivery shown on the customer's tracking page. */
   eta: string | null;
+  /** Who carries the delivery, if already recorded; otherwise the courier the customer asked for. */
+  carrier: string;
+  carrierRef: string;
 }) {
   const [note, setNote] = useState("");
   const [estimate, setEstimate] = useState(toNairobiInput(eta));
+  const [deliveredBy, setDeliveredBy] = useState(carrier);
+  const [reference, setReference] = useState(carrierRef);
+  const [receivedBy, setReceivedBy] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [isTest, setIsTest] = useState(false);
@@ -34,10 +40,20 @@ export function OrderActions({ orderId, status, paid, canCancel, delivery, eta }
       setError(null);
       const res = await safeAction(fn);
       if (!res.ok) setError(res.error ?? "Failed");
-      else { setNote(""); setConfirmCancel(false); }
+      else { setNote(""); setReceivedBy(""); setConfirmCancel(false); }
     });
 
+  // Proof of delivery: who carries it is recorded on dispatch, who received it on delivery (the database checks too).
+  const askCarrier = delivery && status === "packed";
+  const askReceiver = status === "dispatched";
+
   const advance = async () => {
+    if (askCarrier && !deliveredBy.trim()) return { ok: false, error: "Enter the rider or courier taking this order." };
+    if (askReceiver && !receivedBy.trim()) return { ok: false, error: delivery ? "Enter who received the order." : "Enter who collected the order." };
+    if (askCarrier || askReceiver) {
+      const res = await setDeliveryDetails(orderId, askCarrier ? { deliveredBy, reference } : { receivedBy });
+      if (!res.ok) return res;
+    }
     if (showEstimate && estimateChanged) {
       const res = await setDeliveryEstimate(orderId, estimateIso);
       if (!res.ok) return res;
@@ -59,9 +75,24 @@ export function OrderActions({ orderId, status, paid, canCancel, delivery, eta }
           </div>
         </Field>
       )}
+      {askCarrier && (
+        <>
+          <Field label="Rider or courier" hint="The rider's name, or the courier company.">
+            <input className={inputClass} value={deliveredBy} onChange={(e) => setDeliveredBy(e.target.value)} placeholder="e.g. James (rider)" />
+          </Field>
+          <Field label="Waybill or tracking number (optional)">
+            <input className={inputClass} value={reference} onChange={(e) => setReference(e.target.value)} />
+          </Field>
+        </>
+      )}
+      {askReceiver && (
+        <Field label={delivery ? "Received by" : "Collected by"} hint="The name of the person who took the order.">
+          <input className={inputClass} value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} placeholder="e.g. Mary Wanjiru" />
+        </Field>
+      )}
       {label && (
         <>
-          <input className={inputClass} placeholder="Note (optional), e.g. rider name" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
+          <input className={inputClass} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
           <Button size="lg" className="w-full" disabled={pending} onClick={() => run(advance)}>
             {pending ? "Updating…" : label}
           </Button>

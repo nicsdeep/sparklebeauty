@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-26 — Claude — Rider or courier and proof of delivery (gap D5 closed)
+
+- **Why:** Nicholas chose D5 next: when a customer says an order never arrived, there was nothing to check.
+- **What:** migration `20261226170000_delivery_proof.sql` (four `orders` columns, `set_delivery_details()`, two checks in `advance_order_as()`). Admin order page: "Dispatch Order" asks for the rider or courier (prefilled with the courier the customer chose) and an optional waybill number; "Mark as Delivered" asks who received or collected it. Both order pages (admin and customer) show who carried it and who received it, with the time. A fully refunded order's history on the customer's page is listed plainly, like a cancelled one.
+- **Tracker:** D5 Done. New "Do last:" line in `docs/COMPLETENESS.md` (read by `prioritise()`): Nicholas asked for error alerts (I5) to be the last thing in the list.
+- **Migration:** apply after merge.
+- **Tested:** see the PR.
+
 ## 2026-12-26 — Claude — Error alerts (gap I5, partly closed)
 
 - **Why:** go-live blocker I5: nobody was told when the live site failed. Nicholas asked for the alerts by email.

@@ -41,7 +41,7 @@ export async function loadCustomerOrder(number: string) {
     address: order.shipping_address as { address_line1?: string; address_line2?: string; city?: string; county?: string; courier?: string } | null,
     hasInvoice: (order.invoices as { kind: string }[]).some((i) => i.kind === "invoice"),
     // Till sales start out completed, and cancelled orders don't follow the stages: list what happened instead.
-    plainHistory: order.status === "cancelled" || events[0]?.status === "completed",
+    plainHistory: order.status === "cancelled" || order.status === "refunded" || events[0]?.status === "completed",
   };
 }
 
