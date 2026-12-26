@@ -5,6 +5,7 @@
 - **Why:** go-live blocker C8 in `docs/COMPLETENESS.md`: money returned after an order left the shop had no record.
 - **What:** migration `20261226120000_order_refunds.sql` (table `order_refunds`, function `refund_order()`, admins only; several credit notes per order). Admin order page: a Refund card for admins on dispatched, delivered or completed paid orders (`app/admin/orders/[id]/refund-form.tsx`, action `refundOrder`): units per line, put back in stock or not, the delivery fee, how the money went back (an M-Pesa refund needs its code), and why. The Payment card lists refunds. `loadSalesBetween()` leaves out fully refunded orders and takes part refunds off totals and lines, so every figure follows. `OrderTimeline` lists a fully refunded order plainly, like a cancelled one. The system records refunds; it does not send money (staff send it, then record it).
 - **Also:** `/devCH` wording ("1 blocker", shorter "Waiting on" title). C8 is Done in the tracker.
+- **Follow-up:** the quantity box in the Refund card took the whole row on a phone and squeezed the product name; it is now a fixed 80px.
 - **Migration:** apply after merge.
 - **Tested:** see the PR.
 
