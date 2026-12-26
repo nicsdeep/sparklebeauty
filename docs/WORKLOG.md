@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-26 — Claude — Error alerts (gap I5, partly closed)
+
+- **Why:** go-live blocker I5: nobody was told when the live site failed. Nicholas asked for the alerts by email.
+- **What:** migration `20261226150000_error_log.sql` (`error_log`, `error_record()`, server only). `instrumentation.ts` reports every server error, and `/api/health` reports a failed database check, through `reportError()` (`lib/alerts.ts`): recorded always, emailed through Resend when `RESEND_API_KEY` and `ALERT_EMAIL` are set in Vercel, at most once an hour per failure. `/devCH` shows server errors in the last 24 hours and whether email is set up. `.env.example` lists the new names.
+- **Left:** Nicholas creates the Resend account and adds the two Vercel variables; then one test error proves the email. I5 stays Partial until then.
+- **Migration:** apply after merge.
+- **Tested:** see the PR.
+
 ## 2026-12-26 — Claude — Refunds and part refunds (gap C8 closed)
 
 - **Why:** go-live blocker C8 in `docs/COMPLETENESS.md`: money returned after an order left the shop had no record.

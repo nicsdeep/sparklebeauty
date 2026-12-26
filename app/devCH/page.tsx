@@ -6,7 +6,9 @@ import { requireStaff } from "@/lib/auth";
 import { loadCompleteness, prioritise, scoreOf, type Gap, type GapStatus } from "@/lib/completeness";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
+import { alertEmailReady } from "@/lib/alerts";
 import { AutoRefresh } from "./auto-refresh";
+import { TestAlert } from "./test-alert";
 
 export const metadata: Metadata = { title: "System health and completeness", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -19,18 +21,20 @@ async function healthChecks(): Promise<Check[]> {
   const supabase = await createClient();
   const started = Date.now();
   const count = (q: PromiseLike<{ count: number | null; error: unknown }>) => q.then((r) => (r.error ? null : r.count ?? 0));
-  const [active, stock, etims, unmatched, waiting, store] = await Promise.all([
+  const [active, stock, etims, unmatched, waiting, errors, store] = await Promise.all([
     count(supabase.from("products").select("id", { count: "exact", head: true }).eq("is_active", true)),
     supabase.rpc("admin_stock_alert_counts").single<{ out_of_stock: number; low_stock: number }>().then((r) => r.data),
     count(supabase.from("invoices").select("id", { count: "exact", head: true }).eq("etims_status", "pending").eq("is_test", false)),
     count(supabase.from("payment_transactions").select("id", { count: "exact", head: true }).eq("status", "unmatched")),
     count(supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending").eq("is_test", false)),
+    count(supabase.from("error_log").select("id", { count: "exact", head: true }).gte("last_seen_at", new Date(Date.now() - 86400000).toISOString())),
     getStoreSettings(),
   ]);
   const ms = Date.now() - started;
   const n = (v: number | null) => (v === null ? "Could not read" : v.toLocaleString("en-KE"));
   return [
     { label: "Database", value: active === null ? "Not answering" : "Answering", ok: active !== null, note: `${ms.toLocaleString("en-KE")} ms for these checks` },
+    { label: "Server errors, last 24 hours", value: n(errors), ok: errors === 0, note: alertEmailReady() ? "Emailed as they happen" : "Recorded here; email not set up yet" },
     { label: "M-Pesa at checkout", value: store.mpesa_live ? "Live" : "Test mode", ok: store.mpesa_live, note: store.mpesa_live ? "Real payments are taken" : "Payments are simulated; no money moves" },
     { label: "M-Pesa payments to match", value: n(unmatched), ok: unmatched === 0, note: "Admin, Payments" },
     { label: "New orders waiting", value: n(waiting), ok: waiting === 0, note: "Admin, Orders" },
@@ -121,7 +125,7 @@ export default async function CompletenessPage() {
 
       <CollapsibleCard title="Health now" subtitle={attention ? `${attention} to look at` : "All clear"} icon={Activity}
         badge={<Badge tone={attention ? "amber" : "mint"}>{checks.length - attention} of {checks.length} clear</Badge>}>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 sm:px-5 lg:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 sm:px-5 lg:grid-cols-4">
           {checks.map((c) => (
             <li key={c.label}>
               <p className="text-sm text-ink-muted">{c.label}</p>
@@ -132,18 +136,19 @@ export default async function CompletenessPage() {
             </li>
           ))}
         </ul>
+        <TestAlert />
       </CollapsibleCard>
 
       {later.length > 0 && (
         <CollapsibleCard title="Build queue" subtitle={`${later.length} to build, in order`} icon={Hammer}
-          badge={<Badge tone="rose">{plural(later.filter((g) => g.blocks).length, "blocker")}</Badge>}>
+          badge={later.some((g) => g.blocks) ? <Badge tone="rose">{plural(later.filter((g) => g.blocks).length, "blocker")}</Badge> : undefined}>
           <ol className="divide-y divide-line">{later.map((g, n) => <GapRow key={g.id} gap={g} place={n + 2} />)}</ol>
         </CollapsibleCard>
       )}
 
       {waiting.length > 0 && (
         <CollapsibleCard title="Waiting on" subtitle={`${waiting.length} for people to decide`} icon={Hourglass}
-          badge={<Badge tone="rose">{plural(waiting.filter((g) => g.blocks).length, "blocker")}</Badge>}>
+          badge={waiting.some((g) => g.blocks) ? <Badge tone="rose">{plural(waiting.filter((g) => g.blocks).length, "blocker")}</Badge> : undefined}>
           <ul className="divide-y divide-line">{waiting.map((g) => <GapRow key={g.id} gap={g} />)}</ul>
         </CollapsibleCard>
       )}

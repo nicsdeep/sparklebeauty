@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { reportError } from "@/lib/alerts";
 
 // Keep-alive / health check (docs/supabase-keep-alive.md). Vercel Cron calls this once a day with
 // "Authorization: Bearer <CRON_SECRET>". It runs one tiny read-only query (public.ping(), which
@@ -42,12 +43,14 @@ export async function GET(request: Request) {
     const ms = Date.now() - started;
     if (error) {
       log("failed", { ms, error: error.message.slice(0, 200) });
+      await reportError({ source: "health check", path: "/api/health", message: `Database check failed: ${error.message}` });
       return Response.json({ ok: false, error: "Database check failed" }, { status: 503 });
     }
     log("ok", { ms });
     return Response.json({ ok: true, database_time: data, ms }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     log("failed", { ms: Date.now() - started, error: (e instanceof Error ? e.message : String(e)).slice(0, 200) });
+    await reportError({ source: "health check", path: "/api/health", message: `Database check failed: ${e instanceof Error ? e.message : String(e)}` });
     return Response.json({ ok: false, error: "Database check failed" }, { status: 503 });
   }
 }
