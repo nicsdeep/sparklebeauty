@@ -6,15 +6,15 @@ export type OrderEvent = { status: OrderStatus; note: string | null; created_at:
 
 /**
  * Lifecycle tracker shared by the customer tracking page and the admin order page. Till sales
- * start out completed, so they (and cancelled orders) show a plain list of what happened.
+ * start out completed, so they (and cancelled or fully refunded orders) show a plain list of what happened.
  */
 export function OrderTimeline({ status, events }: { status: OrderStatus; events: OrderEvent[] }) {
-  if (status === "cancelled" || events[0]?.status === "completed") {
+  if (status === "cancelled" || status === "refunded" || events[0]?.status === "completed") {
     return (
       <ol className="space-y-3">
         {events.map((e, i) => (
           <li key={i} className="flex gap-3">
-            <span className={cx("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full", e.status === "cancelled" ? "bg-rose-bg text-rose-fg" : "bg-teal-bg text-teal-fg")}><Check className="size-3.5" /></span>
+            <span className={cx("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full", e.status === "cancelled" || e.status === "refunded" ? "bg-rose-bg text-rose-fg" : "bg-teal-bg text-teal-fg")}><Check className="size-3.5" /></span>
             <div><p className="font-semibold">{STATUS_META[e.status]?.label ?? e.status}</p>
               <p className="text-sm text-ink-muted">{formatDateTime(e.created_at)}{e.note ? ` · ${e.note}` : ""}</p></div>
           </li>

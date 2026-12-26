@@ -57,6 +57,8 @@ function GapRow({ gap, place }: { gap: Gap; place?: number }) {
   );
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 function Bar({ percent, tone }: { percent: number; tone: string }) {
   return <div className="h-2.5 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${percent}%`}><div className={cx("h-full rounded-full", tone)} style={{ width: `${percent}%` }} /></div>;
 }
@@ -134,14 +136,14 @@ export default async function CompletenessPage() {
 
       {later.length > 0 && (
         <CollapsibleCard title="Build queue" subtitle={`${later.length} to build, in order`} icon={Hammer}
-          badge={<Badge tone="rose">{later.filter((g) => g.blocks).length} blockers</Badge>}>
+          badge={<Badge tone="rose">{plural(later.filter((g) => g.blocks).length, "blocker")}</Badge>}>
           <ol className="divide-y divide-line">{later.map((g, n) => <GapRow key={g.id} gap={g} place={n + 2} />)}</ol>
         </CollapsibleCard>
       )}
 
       {waiting.length > 0 && (
-        <CollapsibleCard title="Waiting on people" subtitle={`${waiting.length} decisions or supplies`} icon={Hourglass}
-          badge={<Badge tone="rose">{waiting.filter((g) => g.blocks).length} blockers</Badge>}>
+        <CollapsibleCard title="Waiting on" subtitle={`${waiting.length} for people to decide`} icon={Hourglass}
+          badge={<Badge tone="rose">{plural(waiting.filter((g) => g.blocks).length, "blocker")}</Badge>}>
           <ul className="divide-y divide-line">{waiting.map((g) => <GapRow key={g.id} gap={g} />)}</ul>
         </CollapsibleCard>
       )}
