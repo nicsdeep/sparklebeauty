@@ -2,8 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 
 /**
  * Server-only Supabase client with the service-role key, for work that has no signed-in user:
- * Safaricom's M-Pesa callbacks (app/api/pay/…) and recording M-Pesa requests (lib/mpesa.ts).
- * It calls only the payment_* database functions granted to service_role; those re-check every
+ * Safaricom's M-Pesa callbacks (app/api/pay/…), recording M-Pesa requests (lib/mpesa.ts) and
+ * recording server errors (lib/alerts.ts). It calls only the payment_* and error_record database
+ * functions granted to service_role; those re-check every
  * rule themselves. Never import this from a client component: SUPABASE_SERVICE_ROLE_KEY has no
  * NEXT_PUBLIC_ prefix, so it is never sent to the browser.
  */

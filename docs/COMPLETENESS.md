@@ -105,7 +105,7 @@ This is the one list of what is done and what remains before Sparkle is 100% com
 | I2 | Automatic checks on every change and on the live site after each deploy | Both | 3 | Done | No | | |
 | I3 | One design system, approved fonts and logo, phone, tablet and computer layouts | FE | 4 | Done | No | | |
 | I4 | Custom domain | BE | 2 | Waiting | Yes | Nicholas | Buy and connect it |
-| I5 | Error alerts: someone is told when the live site fails | BE | 2 | Open | Yes | | Add error monitoring and an alert |
+| I5 | Error alerts: someone is told when the live site fails | BE | 2 | Partial | Yes | Nicholas | Errors are recorded and shown at /devCH. For the email: create a Resend account, add RESEND_API_KEY and ALERT_EMAIL in Vercel, then cause one test error |
 | I6 | Database backups confirmed and a restore tried once | BE | 2 | Open | Yes | Nicholas | Check the Supabase plan's backups; do one restore test |
 | I7 | Next.js upgrade, then remove the `NavNudge` safeguard | Both | 1 | Open | No | Nicholas | Upgrade to Next.js 16 in its own PR, retest everything |
 | I8 | Remaining navigation-doctrine gaps (hardcoded Back links, two large dialogs, paging on Customers and Inventory) | FE | 1 | Partial | No | | Close each as its page is next touched |
