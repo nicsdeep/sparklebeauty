@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-26 — Claude — /devCH shows what to do next, in priority order
+
+- **Why:** Nicholas wants to open the page and see readiness, the one change to make next (highlighted), and finished work moving to the bottom, updating by itself.
+- **What:** `/devCH` now shows two bars (complete, and go-live blockers closed), a glowing "Do this next" card, the numbered build queue, what waits on a decision, then Done (closed by default). The order comes from `prioritise()` in `lib/completeness.ts`: buildable items first, go-live blockers before others, bigger before smaller. The page re-reads itself every 20 seconds while showing (`app/devCH/auto-refresh.tsx`), so a deploy that closes a gap appears without a reload. `docs/COMPLETENESS.md` is unchanged.
+- **Tested:** see the PR.
+
 ## 2026-12-26 — Claude — Completeness tracker and /devCH
 
 - **Why:** Nicholas wants one list of what is done and what remains from order to cash, ticked off gap by gap, and a small health and completeness page.

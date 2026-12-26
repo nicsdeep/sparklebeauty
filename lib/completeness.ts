@@ -17,7 +17,7 @@ export function parseCompleteness(markdown: string): GapSection[] {
   for (const line of markdown.split("\n")) {
     const heading = /^## ([A-Z]\. .+)$/.exec(line);
     if (heading) { sections.push({ title: heading[1], gaps: [] }); continue; }
-    const cells = line.split("|").map((c) => c.trim());
+    const cells = line.split("|").map((c) => c.trim().replaceAll("`", ""));
     if (!sections.length || cells.length < 9 || !/^[A-Z]\d+$/.test(cells[1])) continue;
     const [, id, item, side, size, status, blocks, waitingOn, next] = cells;
     if (!STATUSES.includes(status as GapStatus)) throw new Error(`docs/COMPLETENESS.md: row ${id} has the status "${status}"`);
@@ -34,4 +34,18 @@ export function loadCompleteness() {
 export function scoreOf(gaps: Gap[]) {
   const all = gaps.reduce((n, g) => n + g.size, 0);
   return all ? Math.round((100 * gaps.reduce((n, g) => n + earned(g), 0)) / all) : 0;
+}
+
+/**
+ * The order to work in. Build queue: what can be built now, go-live blockers first, then the
+ * biggest items. Waiting: what a person must decide or supply, blockers first. Done goes last.
+ */
+export function prioritise(gaps: Gap[]) {
+  const rank = (a: Gap, b: Gap) => Number(b.blocks) - Number(a.blocks) || b.size - a.size;
+  const left = gaps.filter((g) => g.status !== "Done");
+  return {
+    queue: left.filter((g) => !g.waitingOn).sort(rank),
+    waiting: left.filter((g) => g.waitingOn).sort(rank),
+    done: gaps.filter((g) => g.status === "Done"),
+  };
 }
