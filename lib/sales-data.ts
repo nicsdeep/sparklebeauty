@@ -47,7 +47,7 @@ export function loadSales(days: number): Promise<Sale[]> {
   return loadSalesBetween(new Date(Date.now() - days * 86400000).toISOString());
 }
 
-/** Orders (not cancelled, not test orders) created from `since` (included) up to `until` (excluded; open-ended if null). */
+/** Orders (not cancelled, not refunded in full, not test orders; part refunds taken off) created from `since` (included) up to `until` (excluded; open-ended if null). */
 export async function loadSalesBetween(since: string, until: string | null = null): Promise<Sale[]> {
   const supabase = await createClient();
   // Paged: a long period can hold more than the 1,000 rows one request returns.
@@ -56,15 +56,26 @@ export async function loadSalesBetween(since: string, until: string | null = nul
       .from("orders")
       .select(`id, order_number, status, channel, payment_status, total_amount, created_at, customer_id, customer_name,
         tier:pricing_tiers(code), payments(method),
-        order_items(variant_id, product_id, product_name, quantity, line_total, product:products(category:categories(slug, parent:parent_id(slug))))`)
+        order_refunds(amount, items),
+        order_items(id, variant_id, product_id, product_name, quantity, line_total, product:products(category:categories(slug, parent:parent_id(slug))))`)
       .gte("created_at", since)
-      .neq("status", "cancelled")
+      .not("status", "in", "(cancelled,refunded)")
       .eq("is_test", false); // test orders and real-money payment tests are never sales
     if (until) query = query.lt("created_at", until);
     return query.order("created_at", { ascending: false }).order("id").range(from, to);
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((o: any) => ({
+  return (data ?? []).map((o: any) => {
+    // Part refunds come off the sale: the money off its total, the returned units off its lines.
+    const back = new Map<string, { quantity: number; amount: number }>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const r of o.order_refunds ?? []) for (const i of r.items as any[]) {
+      const b = back.get(i.order_item_id) ?? { quantity: 0, amount: 0 };
+      back.set(i.order_item_id, { quantity: b.quantity + i.quantity, amount: b.amount + Number(i.amount) });
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const refunded = (o.order_refunds ?? []).reduce((n: number, r: any) => n + Number(r.amount), 0);
+    return {
     id: o.id,
     order_number: o.order_number,
     status: o.status,
@@ -72,7 +83,7 @@ export async function loadSalesBetween(since: string, until: string | null = nul
     payment_status: o.payment_status,
     payment_method: o.payments?.[0]?.method ?? null,
     tier: o.tier?.code === "wholesale" ? "wholesale" : "retail",
-    total: Number(o.total_amount),
+    total: Number(o.total_amount) - refunded,
     created_at: o.created_at,
     customer_id: o.customer_id,
     customer_name: o.customer_name,
@@ -81,12 +92,13 @@ export async function loadSalesBetween(since: string, until: string | null = nul
       variant_id: i.variant_id,
       product_id: i.product_id,
       product_name: i.product_name,
-      quantity: i.quantity,
-      line_total: Number(i.line_total),
+      quantity: i.quantity - (back.get(i.id)?.quantity ?? 0),
+      line_total: Number(i.line_total) - (back.get(i.id)?.amount ?? 0),
       category: i.product?.category?.slug ?? "other",
       group: i.product?.category?.parent?.slug ?? i.product?.category?.slug ?? "other",
     })),
-  }));
+    };
+  });
 }
 
 export async function loadStock(): Promise<StockRow[]> {

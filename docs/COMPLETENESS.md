@@ -48,7 +48,7 @@ This is the one list of what is done and what remains before Sparkle is 100% com
 | C5 | Payments whose confirmation was lost are settled without anyone opening Admin | BE | 1 | Open | No | | Add a scheduled check of pending payments |
 | C6 | Real M-Pesa prompt at the till (today the cashier types the customer's M-Pesa code) | Both | 2 | Open | No | | Send the prompt from the POS and wait for Safaricom |
 | C7 | Card payments | Both | 2 | Waiting | No | Nicholas | Choose the provider after the domain |
-| C8 | Refunds and part refunds recorded against the order, with a credit note | Both | 3 | Open | Yes | | Build the refund action (statuses and credit notes already exist) |
+| C8 | Refunds and part refunds recorded against the order, with a credit note | Both | 3 | Done | Yes | | |
 
 ## D. Order fulfilment and delivery
 
@@ -59,7 +59,7 @@ This is the one list of what is done and what remains before Sparkle is 100% com
 | D3 | Customer order page and live tracking | Both | 3 | Done | No | | |
 | D4 | Customer messages: order received, payment received, out for delivery (SMS, WhatsApp or email) | BE | 3 | Open | Yes | Nicholas | Choose the channel and provider, then send on each step |
 | D5 | Rider or courier recorded on the order, with proof of delivery | Both | 2 | Open | No | | Add who delivered and a delivered confirmation |
-| D6 | Returns: customer asks, staff approve, stock and money follow | Both | 2 | Open | No | | Build after refunds (C8) |
+| D6 | Returns: customer asks, staff approve, stock and money follow | Both | 2 | Open | No | | Let the customer ask for a return on their order page; staff then refund it (C8 is built) |
 
 ## E. Documents and tax
 

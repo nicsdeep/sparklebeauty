@@ -46,6 +46,19 @@ export async function cancelOrder(orderId: string, reason: string, isTest = fals
   return { ok: true, data: undefined };
 }
 
+/** Admin: refund some or all of an order that has left the shop (refund_order works out the money and issues the credit note). */
+export async function refundOrder(orderId: string, input: {
+  items: { order_item_id: string; quantity: number; restock: boolean }[]; delivery: boolean; method: PaymentMethod; reference: string; reason: string;
+}): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("refund_order", {
+    p_order_id: orderId, p_items: input.items, p_delivery: input.delivery, p_method: input.method, p_reference: input.reference || null, p_reason: input.reason,
+  });
+  if (error) return fail(error);
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined };
+}
+
 export async function adjustStock(variantId: string, delta: number, reason: string): Promise<ActionResult<{ quantity: number }>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("adjust_stock", { p_variant_id: variantId, p_delta: Math.trunc(delta), p_reason: reason });

@@ -5,6 +5,8 @@ import { Mail, MessageCircle, Phone } from "lucide-react";
 import { Badge, Card, CardHeader, PaymentBadge, StatusBadge, buttonClass, cx } from "@/components/ui";
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { OrderActions } from "./order-actions";
+import { RefundForm, type RefundLine } from "./refund-form";
+import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { deliveryLabel, formatDateTime, kes, PAYMENT_LABEL, type OrderStatus, type PaymentMethod, channelMeta } from "@/lib/format";
 import { ETIMS_META, type EtimsStatus } from "@/lib/invoices";
@@ -15,7 +17,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const store = await getStoreSettings();
   const supabase = await createClient();
   const { data: order } = await supabase.from("orders")
-    .select("*, tier:pricing_tiers(name, code), order_items(*), payments(method, status, amount, provider_reference, paid_at), order_events(status, note, created_at, by:profiles(full_name)), invoices(id, kind, invoice_number, etims_status)")
+    .select("*, tier:pricing_tiers(name, code), order_items(*), payments(method, status, amount, provider_reference, paid_at), order_events(status, note, created_at, by:profiles(full_name)), invoices(id, kind, invoice_number, etims_status), order_refunds(amount, delivery_amount, method, reference, reason, items, created_at)")
     .eq("id", id).maybeSingle();
   if (!order) notFound();
 
@@ -28,6 +30,21 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const address = order.shipping_address as { address_line1?: string; address_line2?: string; city?: string; county?: string; courier?: string } | null;
   const status = order.status as OrderStatus;
   const reserved = ["pending", "confirmed", "paid", "processing", "packed"].includes(status);
+  // Refunds so far, and what is left to refund on each line (admins only; refund_order checks again).
+  const refunds = ([...order.order_refunds] as { amount: number; delivery_amount: number; method: PaymentMethod; reference: string | null; reason: string; items: { order_item_id: string; quantity: number }[]; created_at: string }[])
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const refundedQty = new Map<string, number>();
+  for (const r of refunds) for (const i of r.items) refundedQty.set(i.order_item_id, (refundedQty.get(i.order_item_id) ?? 0) + i.quantity);
+  const refundLines: RefundLine[] = (order.order_items as { id: string; variant_id: string | null; product_name: string; sku: string | null; quantity: number; line_total: number; discount_amount: number; tax_amount: number | null }[])
+    .map((i) => ({
+      id: i.id, name: i.product_name, sku: i.sku, left: i.quantity - (refundedQty.get(i.id) ?? 0), stocked: !!i.variant_id,
+      each: (Number(i.line_total) - Number(i.discount_amount) + (order.prices_include_vat ? 0 : Number(i.tax_amount ?? 0))) / i.quantity,
+    })).filter((l) => l.left > 0);
+  const itemTax = (order.order_items as { tax_amount: number | null }[]).reduce((n, i) => n + Number(i.tax_amount ?? 0), 0);
+  const deliveryLeft = Number(order.delivery_amount) > 0 && !refunds.some((r) => Number(r.delivery_amount) > 0)
+    ? Number(order.delivery_amount) + (order.prices_include_vat ? 0 : Number(order.tax_amount) - itemTax) : 0;
+  const canRefund = (await getProfile())?.role === "admin" && ["dispatched", "delivered", "completed"].includes(status)
+    && ["paid", "partially_refunded"].includes(order.payment_status) && (refundLines.length > 0 || deliveryLeft > 0);
   const wa = order.customer_phone && whatsappHref(order.customer_phone, `Hi ${order.customer_name?.split(" ")[0]}, this is Sparkle Beauty about your order ${order.order_number}.`);
 
   return (
@@ -68,7 +85,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           </Card>
 
           <Card>
-            <CardHeader title="Items" subtitle={reserved ? "Stock is reserved for this order and is deducted when it's dispatched." : status === "cancelled" ? "Reserved stock was released." : "Stock has been deducted."} />
+            <CardHeader title="Items" subtitle={reserved ? "Stock is reserved for this order and is deducted when it's dispatched." : status === "cancelled" ? "Reserved stock was released." : status === "refunded" ? "Refunded in full." : "Stock has been deducted."} />
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[15px]">
                 <thead className="text-sm text-ink-muted"><tr className="border-b border-line">
@@ -108,6 +125,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               <OrderActions orderId={order.id} status={status} paid={order.payment_status === "paid"} canCancel={reserved} delivery={order.delivery_method !== "pickup"} eta={order.estimated_delivery_at} />
             </div>
           </Card>
+          {canRefund && (
+            <Card>
+              <CardHeader title="Refund" subtitle="For goods returned or not received after the order left the shop." />
+              <div className="p-5"><RefundForm orderId={order.id} lines={refundLines} deliveryLeft={deliveryLeft} paidWith={payments[0]?.method ?? null} /></div>
+            </Card>
+          )}
           <Card>
             <CardHeader title="Payment" />
             <div className="space-y-1.5 p-5 text-[15px]">
@@ -119,6 +142,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   {p.paid_at && <p className="text-sm text-ink-muted">Paid {formatDateTime(p.paid_at)}</p>}
                 </div>
               )) : <p>{kes(order.total_amount)}</p>}
+              {refunds.map((r, i) => (
+                <div key={i} className="border-t border-line pt-1.5">
+                  <p className="flex justify-between gap-3 font-semibold text-rose-fg"><span>Refunded by {PAYMENT_LABEL[r.method]}</span><span>-{kes(r.amount)}</span></p>
+                  <p className="text-sm text-ink-muted">{formatDateTime(r.created_at)} · {r.reason}{r.reference ? <> · Ref <span className="font-mono font-semibold text-ink">{r.reference}</span></> : null}</p>
+                </div>
+              ))}
               {order.payment_status !== "pending" && <Link href={`/admin/orders/${order.id}/receipt`} className="block border-t border-line pt-1.5 font-semibold text-brand-700">Print receipt ›</Link>}
               {(order.invoices as { id: string; kind: string; invoice_number: string; etims_status: EtimsStatus }[]).map((inv) => (
                 <p key={inv.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-1.5">
