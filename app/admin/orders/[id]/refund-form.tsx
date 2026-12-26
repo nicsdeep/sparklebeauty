@@ -49,9 +49,11 @@ export function RefundForm({ orderId, lines, deliveryLeft, paidWith }: { orderId
         {lines.map((l) => (
           <li key={l.id} className="rounded-xl border border-line p-3">
             <div className="flex items-center justify-between gap-3">
-              <label htmlFor={`refund-${l.id}`} className="min-w-0 text-[15px]">{l.name}<span className="block text-sm text-ink-muted">{l.left} left to refund · {kes(l.each)} each</span></label>
-              <input id={`refund-${l.id}`} type="number" inputMode="numeric" min={0} max={l.left} className={`${inputClass} w-20 shrink-0 text-center`}
-                value={qty[l.id] ?? 0} onChange={(e) => setQty({ ...qty, [l.id]: Math.max(0, Math.min(l.left, Math.floor(Number(e.target.value) || 0))) })} />
+              <label htmlFor={`refund-${l.id}`} className="min-w-0 flex-1 text-[15px]">{l.name}<span className="block text-sm text-ink-muted">{l.left} left to refund · {kes(l.each)} each</span></label>
+              <div className="w-20 shrink-0">
+                <input id={`refund-${l.id}`} type="number" inputMode="numeric" min={0} max={l.left} className={`${inputClass} text-center`}
+                  value={qty[l.id] ?? 0} onChange={(e) => setQty({ ...qty, [l.id]: Math.max(0, Math.min(l.left, Math.floor(Number(e.target.value) || 0))) })} />
+              </div>
             </div>
             {l.stocked && (qty[l.id] ?? 0) > 0 && (
               <label className="mt-2 flex items-center gap-2 text-sm">
