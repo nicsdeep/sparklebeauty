@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-26 — Claude — /devCH fits one screen
+
+- **Why:** Nicholas asked that everything that can be closed by default is, so the page isn't long.
+- **What:** Health now, Build queue, Needs a decision and Done are each a `CollapsibleCard`, closed by default, with a count in the title and a badge that sums it up. Readiness and "Do this next" stay open at the top.
+- **Tested:** see the PR.
+
 ## 2026-12-26 — Claude — /devCH shows what to do next, in priority order
 
 - **Why:** Nicholas wants to open the page and see readiness, the one change to make next (highlighted), and finished work moving to the bottom, updating by itself.
