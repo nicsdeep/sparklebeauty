@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, CheckCircle2, ChevronLeft, CircleAlert, ClipboardCheck, Hourglass, ListTodo } from "lucide-react";
-import { Badge, Card, PageHeader, cx } from "@/components/ui";
-import { Stat, StatGrid } from "@/components/admin/charts";
+import { Activity, CheckCircle2, ChevronLeft, ClipboardCheck, Hammer, Hourglass, Target } from "lucide-react";
+import { Badge, Card, CollapsibleCard, PageHeader, cx } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
-import { loadCompleteness, scoreOf, type Gap, type GapStatus } from "@/lib/completeness";
+import { loadCompleteness, prioritise, scoreOf, type Gap, type GapStatus } from "@/lib/completeness";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
+import { AutoRefresh } from "./auto-refresh";
 
 export const metadata: Metadata = { title: "System health and completeness", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -39,10 +39,10 @@ async function healthChecks(): Promise<Check[]> {
   ];
 }
 
-function GapRow({ gap }: { gap: Gap }) {
+function GapRow({ gap, place }: { gap: Gap; place?: number }) {
   return (
     <li className="flex flex-col gap-1.5 px-3 py-3 sm:flex-row sm:items-start sm:gap-3 sm:px-4">
-      <span className="w-10 shrink-0 text-sm font-semibold tabular-nums text-ink-muted">{gap.id}</span>
+      <span className="w-14 shrink-0 text-sm font-semibold tabular-nums text-ink-muted">{place ? `${place}. ` : ""}{gap.id}</span>
       <div className="min-w-0 flex-1">
         <p className={cx("text-[15px]", gap.status === "Done" && "text-ink-muted")}>{gap.item}</p>
         {gap.next && <p className="mt-0.5 text-sm text-ink-muted"><span className="font-semibold">Next:</span> {gap.next}</p>}
@@ -57,33 +57,70 @@ function GapRow({ gap }: { gap: Gap }) {
   );
 }
 
+function Bar({ percent, tone }: { percent: number; tone: string }) {
+  return <div className="h-2.5 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${percent}%`}><div className={cx("h-full rounded-full", tone)} style={{ width: `${percent}%` }} /></div>;
+}
+
 export default async function CompletenessPage() {
   await requireStaff();
   const [sections, checks] = await Promise.all([Promise.resolve(loadCompleteness()), healthChecks()]);
   const gaps = sections.flatMap((s) => s.gaps);
-  const left = gaps.filter((g) => g.status !== "Done");
-  const blockers = left.filter((g) => g.blocks);
-  const waiting = left.filter((g) => g.waitingOn);
+  const { queue, waiting, done } = prioritise(gaps);
+  const [next, ...later] = queue;
+  const blockers = gaps.filter((g) => g.blocks);
+  const closed = blockers.filter((g) => g.status === "Done").length;
+  const score = scoreOf(gaps);
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
 
   return (
     <main className="mx-auto max-w-[1200px] space-y-4 px-4 py-5 lg:space-y-5 lg:px-8 lg:py-6">
+      <AutoRefresh seconds={20} />
       <PageHeader icon={ClipboardCheck} title="System health and completeness"
-        subtitle={<>Order to cash: what is done and what remains. This page shows <code>docs/COMPLETENESS.md</code>{commit ? <>, version {commit}</> : null}.</>}
+        subtitle={<>Order to cash, in the order to work. Updates by itself{commit ? <>; version {commit}</> : null}.</>}
         back={<Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"><ChevronLeft className="size-4" aria-hidden /> Back to Admin</Link>} />
 
-      <StatGrid>
-        <Stat label="Complete" value={`${scoreOf(gaps)}%`} note="by size of each item" icon={CheckCircle2} iconTone="bg-mint-bg text-mint-fg" />
-        <Stat label="Items done" value={`${gaps.length - left.length} of ${gaps.length}`} icon={ListTodo} />
-        <Stat label="Blocking go-live" value={String(blockers.length)} tone={blockers.length ? "rose" : undefined} icon={CircleAlert} iconTone="bg-rose-bg text-rose-fg" />
-        <Stat label="Waiting on a decision" value={String(waiting.length)} note="not on the software" icon={Hourglass} iconTone="bg-amber-bg text-amber-fg" />
-      </StatGrid>
+      <div className="grid gap-3 lg:grid-cols-[2fr_3fr] lg:gap-4">
+        <Card className="space-y-4 p-4 sm:p-5">
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-sm font-semibold text-ink-muted">Complete</p>
+              <p className="text-3xl font-semibold tabular-nums">{score}%</p>
+            </div>
+            <Bar percent={score} tone="bg-brand-500" />
+            <p className="mt-1.5 text-sm text-ink-muted">{done.length} of {gaps.length} items done</p>
+          </div>
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-sm font-semibold text-ink-muted">Ready to go live</p>
+              <p className="text-3xl font-semibold tabular-nums">{closed} of {blockers.length}</p>
+            </div>
+            <Bar percent={blockers.length ? Math.round((100 * closed) / blockers.length) : 100} tone="bg-mint-fg" />
+            <p className="mt-1.5 text-sm text-ink-muted">go-live blockers closed</p>
+          </div>
+        </Card>
+
+        {next ? (
+          <section aria-labelledby="next" className="sparkle-glow rounded-2xl border-2 border-brand-500 bg-brand-50 p-4 sm:p-5">
+            <p id="next" className="flex items-center gap-2 text-sm font-semibold text-brand-700"><Target className="size-5" aria-hidden /> Do this next</p>
+            <h2 className="mt-2 text-xl font-semibold sm:text-2xl">{next.id} · {next.item}</h2>
+            {next.next && <p className="mt-2 text-[15px]"><span className="font-semibold">Change to make:</span> {next.next}</p>}
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {next.blocks && <Badge tone="rose">Blocks go-live</Badge>}
+              <Badge tone="brand">{next.side}</Badge>
+              <Badge tone={TONE[next.status]}>{next.status}</Badge>
+            </div>
+            {later.length > 0 && <p className="mt-3 border-t border-brand-200 pt-3 text-sm text-ink-muted"><span className="font-semibold">Then:</span> {later.slice(0, 3).map((g) => g.id).join(", ")}{later.length > 3 ? `, and ${later.length - 3} more below` : ""}</p>}
+          </section>
+        ) : (
+          <Card className="grid place-items-center p-5 text-center"><p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-5 text-mint-fg" aria-hidden /> Nothing left to build. What remains is waiting on a decision.</p></Card>
+        )}
+      </div>
 
       <section aria-labelledby="health">
         <h2 id="health" className="mb-2.5 flex items-center gap-2 text-base font-semibold"><Activity className="size-5 text-brand-600" aria-hidden /> Health now</h2>
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6">
           {checks.map((c) => (
-            <Card key={c.label} className="p-3 sm:p-4">
+            <Card key={c.label} className="p-3">
               <p className="text-sm text-ink-muted">{c.label}</p>
               <p className="mt-1 flex items-center gap-2 font-semibold">
                 <span className={cx("size-2.5 shrink-0 rounded-full", c.ok ? "bg-mint-fg" : "bg-amber-fg")} aria-hidden />{c.value}
@@ -94,22 +131,23 @@ export default async function CompletenessPage() {
         </div>
       </section>
 
-      {blockers.length > 0 && (
-        <section aria-labelledby="blockers">
-          <h2 id="blockers" className="mb-2.5 text-base font-semibold">Must close before go-live ({blockers.length})</h2>
-          <Card className="p-0"><ul className="divide-y divide-line">{blockers.map((g) => <GapRow key={g.id} gap={g} />)}</ul></Card>
+      {later.length > 0 && (
+        <section aria-labelledby="queue">
+          <h2 id="queue" className="mb-2.5 flex items-center gap-2 text-base font-semibold"><Hammer className="size-5 text-brand-600" aria-hidden /> Build queue ({later.length})</h2>
+          <Card className="p-0"><ol className="divide-y divide-line">{later.map((g, i) => <GapRow key={g.id} gap={g} place={i + 2} />)}</ol></Card>
         </section>
       )}
 
-      {sections.map((s) => (
-        <section key={s.title} aria-label={s.title}>
-          <div className="mb-2.5 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold">{s.title}</h2>
-            <Badge tone={scoreOf(s.gaps) === 100 ? "mint" : "neutral"}>{scoreOf(s.gaps)}% · {s.gaps.filter((g) => g.status === "Done").length} of {s.gaps.length}</Badge>
-          </div>
-          <Card className="p-0"><ul className="divide-y divide-line">{s.gaps.map((g) => <GapRow key={g.id} gap={g} />)}</ul></Card>
+      {waiting.length > 0 && (
+        <section aria-labelledby="waiting">
+          <h2 id="waiting" className="mb-2.5 flex items-center gap-2 text-base font-semibold"><Hourglass className="size-5 text-amber-fg" aria-hidden /> Needs a decision or a supply ({waiting.length})</h2>
+          <Card className="p-0"><ul className="divide-y divide-line">{waiting.map((g) => <GapRow key={g.id} gap={g} />)}</ul></Card>
         </section>
-      ))}
+      )}
+
+      <CollapsibleCard title={`Done (${done.length})`} subtitle="Finished items move here" icon={CheckCircle2}>
+        <ul className="divide-y divide-line">{done.map((g) => <GapRow key={g.id} gap={g} />)}</ul>
+      </CollapsibleCard>
     </main>
   );
 }
