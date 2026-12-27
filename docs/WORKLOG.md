@@ -1,5 +1,9 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Role smoke tests allow for a menu badge
+
+- The new role tests failed for the Manager and Associate Manager only because "Orders" is named "Orders 1" when an order is waiting. The tests now accept a badge count after the label. No app change.
+
 ## 2026-12-28 — Claude — Order rules made fast again after the roles switch-over
 
 - **Why:** after the switch-over the live checks took 18 minutes instead of 4 and six timed out. The new read rule on `orders` called `has_permission()` inside a sub-select that also used a column, so Postgres ran it for every row, and every table that hangs off an order ran it again.
