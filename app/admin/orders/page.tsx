@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronRight, Clock3, Layers, Monitor, Package, Plus, Rot
 import { LiveSearch } from "@/components/live-search";
 import { Pagination } from "@/components/admin/list-controls";
 import { PeriodPicker } from "@/components/admin/period-picker";
-import { Badge, Card, EmptyState, PaymentBadge, StatusBadge, buttonClass, cx } from "@/components/ui";
+import { Badge, Card, EmptyState, PaymentMark, StatusBadge, buttonClass, cx } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, kes, channelMeta } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
@@ -162,6 +162,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="whitespace-nowrap font-bold">{kes(o.total_amount)}</span>
                       <StatusBadge status={o.status} />
+                      <PaymentMark status={o.payment_status} className="text-xs [&>svg]:size-3.5" />
                     </span>
                     <ChevronRight className="size-4 shrink-0 text-ink-muted" aria-hidden />
                   </Link>
@@ -173,9 +174,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-[15px]">
                 <thead className="bg-surface text-sm text-ink-muted"><tr>
-                  <th className="px-5 py-3 font-medium">Order #</th><th className="px-3 py-3 font-medium">Customer</th><th className="px-3 py-3 font-medium group-data-[preview]:max-2xl:hidden">Channel</th>
+                  <th className="px-5 py-3 font-medium">Number</th><th className="px-3 py-3 font-medium">Customer</th><th className="px-3 py-3 font-medium group-data-[preview]:max-2xl:hidden">Channel</th>
                   <th className="px-3 py-3 text-center font-medium group-data-[preview]:hidden">Items</th><th className="px-3 py-3 text-right font-medium">Amount</th>
-                  <th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium group-data-[preview]:hidden">Date and Time</th>
+                  <th className="px-3 py-3 font-medium">Order</th><th className="px-3 py-3 font-medium">Payment</th><th className="px-3 py-3 font-medium group-data-[preview]:hidden">Date and Time</th>
                   <th className="px-4 py-3 text-right font-medium"><span className="group-data-[preview]:max-2xl:sr-only">Actions</span></th></tr></thead>
                 <tbody>
                   {orders.map((o) => (
@@ -190,7 +191,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         {wholesaleTier(o) && o.channel !== "wholesale" && <Badge tone="info">Wholesale</Badge>}</div></td>
                       <td className="px-3 py-3 text-center group-data-[preview]:hidden">{items(o)}</td>
                       <td className="whitespace-nowrap px-3 py-3 text-right font-bold">{kes(o.total_amount)}</td>
-                      <td className="px-3 py-3"><div className="flex flex-wrap gap-1 2xl:flex-nowrap"><StatusBadge status={o.status} /><PaymentBadge status={o.payment_status} /></div></td>
+                      <td className="px-3 py-3"><StatusBadge status={o.status} /></td>
+                      <td className="px-3 py-3"><PaymentMark status={o.payment_status} /></td>
                       <td className="whitespace-nowrap px-3 py-3 text-sm text-ink-muted group-data-[preview]:hidden">{formatDateTime(o.created_at)}</td>
                       <td className="px-4 py-3"><div className="flex items-center justify-end gap-1">
                         <PreviewButton param="order" id={o.id} label={`Preview ${o.order_number}`} />
