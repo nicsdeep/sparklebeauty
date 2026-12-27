@@ -3,7 +3,9 @@
 import { homeFor, type Perms } from "@/lib/permissions";
 import { createServiceClient } from "@/lib/supabase/service";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { SESSION_ONLY } from "@/lib/supabase/session";
 
 const safeNext = (next: FormDataEntryValue | null, fallback: string) => {
   const n = typeof next === "string" ? next : "";
@@ -11,6 +13,11 @@ const safeNext = (next: FormDataEntryValue | null, fallback: string) => {
 };
 
 export async function signIn(formData: FormData) {
+  // "Remember me" unticked: the session ends when the browser closes (lib/supabase/session.ts).
+  // Set before signing in, so the very first session cookie already follows it.
+  const jar = await cookies();
+  if (formData.get("remember")) jar.delete(SESSION_ONLY);
+  else jar.set(SESSION_ONLY, "1", { path: "/", sameSite: "lax" });
   const supabase = await createClient();
   // A team member may type a username (no "@"): the server finds the email behind it.
   const login = String(formData.get("email") ?? "").trim();
@@ -35,5 +42,6 @@ export async function signIn(formData: FormData) {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(SESSION_ONLY);
   redirect("/");
 }
