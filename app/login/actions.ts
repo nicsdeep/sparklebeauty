@@ -1,5 +1,6 @@
 "use server";
 
+import { createServiceClient } from "@/lib/supabase/service";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { DEMO_ACCOUNTS } from "@/lib/auth";
@@ -23,10 +24,17 @@ export async function demoSignIn(formData: FormData) {
 
 export async function signIn(formData: FormData) {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: String(formData.get("email") ?? "").trim(),
-    password: String(formData.get("password") ?? ""),
-  });
+  // A team member may type a username (no "@"): the server finds the email behind it.
+  const login = String(formData.get("email") ?? "").trim();
+  let email = login;
+  if (login && !login.includes("@")) {
+    // An unknown username, or a lookup that fails, is answered like a wrong password.
+    const found = await Promise.resolve().then(() => createServiceClient().rpc("login_email", { p_username: login })).catch(() => null);
+    email = typeof found?.data === "string" ? found.data : "";
+  }
+  const { error } = email
+    ? await supabase.auth.signInWithPassword({ email, password: String(formData.get("password") ?? "") })
+    : { error: new Error("unknown username") };
   const asked = safeNext(formData.get("next"), "");
   if (error) redirect(`/login?error=credentials&next=${encodeURIComponent(asked || "/account")}`);
   if (asked) redirect(asked);

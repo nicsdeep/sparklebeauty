@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — Sign in by username; "Team"; first half of closing the public demo sign-in
+
+- **Why:** the audit for the roles work found that `/login` lets anyone sign in as the Admin or the cashier with one click. Nicholas approved closing it (Step 0) and asked for usernames (`admin`, `cashier`, later `mn` and `am`) sharing one password until the domain is bought, and for "Work Users" to be called "Team".
+- **What:** migration `20261227200000_profile_usernames.sql`. `/login` now leads with one form, "Username or email" and password; the demo buttons sit below it for now. Smoke tests sign in through `tests/sign-in.ts`: with `DEMO_PASSWORD` set (a GitHub secret) they use the form, otherwise the buttons. "Work Users" is "Team".
+- **Still open (blocking):** the demo buttons and `demoSignIn` are removed as soon as Nicholas adds the GitHub secret `DEMO_PASSWORD` (the same value as in Vercel). The shared password is never in the repo.
+- **Roles plan** (four roles, permission table, Team module) is approved in outline; nothing of it is built yet.
+- **Migration:** apply after merge.
+- **Tested:** see the PR.
+
 ## 2026-12-27 — Claude — Smoke test waits for the admin menu's slide before measuring width
 
 - **Why:** after #215 the live-site check failed, then was flaky, on the POS test ("page is wider than the screen"). Cause: the test shrinks a 1366px window to 390px, and the Admin content's `transition-[padding]` (`components/admin/shell.tsx`) takes 150 ms to slide the menu's space away; measured in that moment the page is too wide. Real phones never resize from desktop, and the till itself was not at fault.

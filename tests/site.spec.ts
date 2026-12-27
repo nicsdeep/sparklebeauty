@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from "@playwright/test";
+import { signInAs } from "./sign-in";
 
 // Smoke tests of the live site (BASE_URL, default production). Read-only: no orders are placed.
 // Counts use visible elements only: while Next.js streams a page, a hidden copy of the content can
@@ -41,7 +42,7 @@ for (const width of WIDTHS) {
 test("admin pages have no sideways scrolling on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/customers");
   const customer = await page.locator('a[href^="/admin/customers/"]').evaluateAll((a) =>
@@ -185,7 +186,7 @@ test("phone breadcrumb is a single link up to the category", async ({ page }) =>
 
 test("demo admin can sign in and reach the dashboard", async ({ page }) => {
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin/);
@@ -202,7 +203,7 @@ test("demo admin can sign in and reach the dashboard", async ({ page }) => {
 
 test("admin dashboard date picker changes the period and keeps it in the URL", async ({ page }) => {
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin");
   await page.getByRole("button", { name: /Last 14 days/ }).click();
@@ -218,7 +219,7 @@ test("admin dashboard date picker changes the period and keeps it in the URL", a
 test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the full menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin");
   // The four figures sit two to a row.
@@ -240,7 +241,7 @@ test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the ful
 test("admin lists show compact rows on a phone, not a table that scrolls sideways", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   for (const path of ["/admin/inventory", "/admin/customers", "/admin/wholesale", "/admin/invoices", "/admin/payments", "/admin/pos/sales", "/admin/pos/suspended", "/admin/settings"]) {
     await page.goto(path, { waitUntil: "networkidle" });
@@ -252,7 +253,7 @@ test("admin lists show compact rows on a phone, not a table that scrolls sideway
 
 test("admin orders, invoices and customers lists are paged", async ({ page }) => {
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   for (const [path, noun] of [["/admin/orders", "orders"], ["/admin/invoices", "documents"], ["/admin/customers", "customers"]]) {
     await page.goto(`${path}?size=10`);
@@ -266,7 +267,7 @@ test("admin orders, invoices and customers lists are paged", async ({ page }) =>
 test("admin orders: compact rows and a filter sheet on a phone, a preview drawer on a desktop", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/orders");
   // A phone gets rows, not the wide table, and nothing wider than the screen.
@@ -292,7 +293,7 @@ test("admin orders: compact rows and a filter sheet on a phone, a preview drawer
 test("admin lists open a preview drawer beside the list on a desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   for (const [path, param, full] of [["/admin/customers", "customer", /View full profile/], ["/admin/invoices", "invoice", /View full/],
     ["/admin/pos/sales", "sale", /View full sale/], ["/admin/pos/suspended?tab=history", "suspension", /View full suspended sale/]] as const) {
@@ -312,7 +313,7 @@ test("admin lists open a preview drawer beside the list on a desktop", async ({ 
 test("an invoice's page, PDF and DOCX are the same invoice", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/invoices");
   // The list shows rows on phones and a table on desktops, so take the address instead of clicking a hidden link.
@@ -341,7 +342,7 @@ test("an invoice's page, PDF and DOCX are the same invoice", async ({ page }) =>
 test("admin reports: tabs, filters and one Export menu; the CSV is the report on screen", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/reports?period=90d");
   for (const label of ["Revenue", "Orders", "Units sold", "Average order", "Unique customers"]) await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
@@ -376,7 +377,7 @@ test("admin reports: tabs, filters and one Export menu; the CSV is the report on
 test("admin suggestions: three sections, a view for each, and nothing changes without a click", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/insights");
   await expect(page.getByText("Nothing changes until you choose an action.")).toBeVisible();
@@ -403,14 +404,14 @@ test("admin suggestions: three sections, a view for each, and nothing changes wi
 test("admin settings: a summary first, closed sections, shortcuts that open them, and one Save Settings", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/settings", { waitUntil: "networkidle" });
   // Nothing is an open form until it is asked for.
   await expect(page.locator("main details[open]")).toHaveCount(0);
   await expect(page.locator("main input:visible")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save Settings" })).toHaveCount(1);
-  // On a phone Work Users comes before Save Settings.
+  // On a phone Team comes before Save Settings.
   const top = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!.y;
   expect(await top(page.locator("#users"))).toBeLessThan(await top(page.getByRole("button", { name: "Save Settings" })));
   const shortcuts = page.getByRole("navigation", { name: "Settings sections" }).getByRole("link");
@@ -424,7 +425,7 @@ test("admin settings: a summary first, closed sections, shortcuts that open them
   await page.locator("#shop").getByRole("button", { name: "Done" }).click();
   await expect(page.locator("#shop dl")).toContainText("Typed but not saved");
   await expect(page.getByText("You have unsaved changes.")).toBeVisible();
-  // Work users are edited in a sheet.
+  // Team members are edited in a sheet.
   await page.getByRole("button", { name: "Add Work User" }).click();
   await expect(page.getByRole("dialog", { name: "New work user" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -438,7 +439,7 @@ test("the report CSV is for staff only", async ({ request }) => {
 test("admin products: one Add Product action, photos and export under More, rows on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/products");
   // Photos belong to a product: no separate Add Photos button beside Add Product.
@@ -465,7 +466,7 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos");
   // Nothing is sold here: the cart is only built, priced and cleared.
@@ -497,7 +498,7 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
 
 test("POS customer picker works from the keyboard", async ({ page }) => {
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos");
   const picker = page.getByRole("button", { name: /Walk-in Customer/ }).filter({ visible: true }).first();
@@ -554,7 +555,7 @@ test("shop filters run in the database: a price filter holds on every card, and 
 test("every announcement bar message links to a page that exists", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/login");
-  await page.getByText("Shop as Grace Achieng").click();
+  await signInAs(page, "customer");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/");
   // The bar shows one message at a time; collect each message's link as it rotates.
@@ -574,7 +575,7 @@ test("every announcement bar message links to a page that exists", async ({ page
 
 test("a signed-in customer's account page loads, even with a hidden product on the wishlist", async ({ page }) => {
   await page.goto("/login");
-  await page.getByText("Shop as Grace Achieng").click();
+  await signInAs(page, "customer");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/account");
   await expect(page.getByText("Hello, Grace").filter({ visible: true })).toBeVisible();

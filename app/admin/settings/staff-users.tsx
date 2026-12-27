@@ -18,7 +18,7 @@ export type StaffUser = {
   last_sign_in_at: string | null;
 };
 
-/** Work users: add, edit role/phone/password, deactivate. Every action is checked in the database. */
+/** Team: add, edit role/phone/password, deactivate. Every action is checked in the database. */
 export function StaffUsers({ users, currentUserId }: { users: StaffUser[]; currentUserId: string }) {
   const [editing, setEditing] = useState<StaffUser | "new" | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -53,7 +53,7 @@ export function StaffUsers({ users, currentUserId }: { users: StaffUser[]; curre
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><Users className="size-5" aria-hidden /></span>
           <div className="min-w-0 flex-1 basis-40">
-            <h2 className="text-base font-semibold">Work Users <span className="font-normal text-ink-muted">({users.length})</span></h2>
+            <h2 className="text-base font-semibold">Team <span className="font-normal text-ink-muted">({users.length})</span></h2>
             <p className="text-sm text-ink-muted">Staff use the admin and POS; admins can also change settings and users.</p>
           </div>
           <Button size="sm" onClick={() => { setEditing("new"); setMsg(null); }}><UserPlus className="size-4" aria-hidden /> Add Work User</Button>

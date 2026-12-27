@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from "@playwright/test";
+import { signInAs } from "./sign-in";
 
 // End-to-end checkout on the live site (Nicholas, 2026-12-14). The demo customer Grace Achieng buys
 // one item, checks the order page, then the demo admin cancels it as a test order: stock goes back
@@ -13,7 +14,7 @@ export async function cancelAsTest(browser: Browser, orderNumber: string) {
   const admin = await browser.newContext();
   const page = await admin.newPage();
   await page.goto("/login");
-  await page.getByText("Sparkle Admin", { exact: true }).click();
+  await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto(`/admin/search?q=${orderNumber}`);
   await page.locator('a[href^="/admin/orders/"]', { hasText: orderNumber }).first().click();
@@ -39,7 +40,7 @@ test("checkout: place an order, pay (simulated M-Pesa, or pay at the shop when M
   let cancelled = false;
   try {
     await page.goto("/login");
-    await page.getByText("Shop as Grace Achieng").click();
+    await signInAs(page, "customer");
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
 
     await page.goto(PRODUCT);

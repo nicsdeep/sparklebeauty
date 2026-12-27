@@ -15,7 +15,7 @@ export const metadata = { title: "Settings" };
 
 const SHORTCUTS: Shortcut[] = [
   { id: "shop", title: "Shop Details", note: "Name, address, hours" },
-  { id: "users", title: "Work Users", note: "Staff and admin access" },
+  { id: "users", title: "Team", note: "Who can sign in to Admin" },
   { id: "delivery", title: "Delivery", note: "Fees and free areas" },
   { id: "tax", title: "Tax and KRA", note: "KRA PIN and VAT" },
   { id: "prices", title: "Price Lists", note: "Retail and wholesale" },
@@ -43,7 +43,7 @@ export default async function SettingsPage() {
       </div>
 
       {/* Two columns on desktops: the shop's own settings (one form, one Save) beside users, prices and the storefront.
-          Below that the columns dissolve into one list, ordered: shop sections, Work Users, Save Settings, the rest. */}
+          Below that the columns dissolve into one list, ordered: shop sections, Team, Save Settings, the rest. */}
       <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5">
         <div className="contents min-w-0 xl:block xl:space-y-3">
           <StoreSettingsForm settings={store} canEdit={isAdmin} />

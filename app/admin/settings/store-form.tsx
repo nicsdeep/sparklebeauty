@@ -119,7 +119,7 @@ export function StoreSettingsForm({ settings, canEdit }: { settings: StoreSettin
         </CollapsibleCard>
       </fieldset>
     </form>
-    {/* Outside the form's block so that, on phones, Work Users can sit between the sections and Save. */}
+    {/* Outside the form's block so that, on phones, Team can sit between the sections and Save. */}
     <div className="max-xl:order-3">
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-3 pt-1">
