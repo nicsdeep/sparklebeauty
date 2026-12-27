@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LayoutGrid, LogOut, Menu, Package,
+  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, History, LayoutDashboard, LayoutGrid, LogOut, Menu, Package,
   Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, Wallet, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
@@ -66,6 +66,8 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  // The audit trail is for admins only (the page itself refuses anyone else).
+  const sections = user.role === "admin" ? [...SECTIONS.slice(0, -1), { links: [{ href: "/admin/activity", label: "Activity", Icon: History }, ...SECTIONS[SECTIONS.length - 1].links] }] : SECTIONS;
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   // The POS till fills the screen below the header, without the page's width limit.
@@ -112,7 +114,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   // fits a laptop screen without scrolling.
   const nav = (mini: boolean, roomy = false) => (
     <nav aria-label="Admin">
-      {SECTIONS.map(({ title, links }, si) => (
+      {sections.map(({ title, links }, si) => (
         <div key={si} className={cx("space-y-0.5", si > 0 && (mini || !title ? "mt-2 border-t border-line pt-2" : "mt-3"))}>
           {title && !mini && <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted/80">{title}</p>}
           {links.map(({ href, label, Icon }) => {

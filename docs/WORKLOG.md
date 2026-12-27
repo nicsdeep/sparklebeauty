@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — Staff audit trail shown in Admin (gap F4 closed)
+
+- **Why:** `activity_log` recorded who cancelled, refunded, sold, adjusted stock and so on, but no screen showed it.
+- **What:** new page `/admin/activity` (Activity, in the menu for admins only): who, when, what, in plain words, with views for Orders, Money, Products and Stock, People and Settings; rows link to the record. Wording is `describeActivity()` in `lib/activity.ts`; a new action gets its wording there. Cancellations of automatic test orders are left out. Migration `20261227180000_settings_audit.sql` records shop-settings changes, the one action that was not logged.
+- **Migration:** apply after merge.
+- **Tested:** see the PR.
+
 ## 2026-12-27 — Claude — Lost M-Pesa confirmations settle by themselves (gap C5 closed)
 
 - **Why:** a paid order whose Safaricom callback was lost stayed unpaid until an admin opened Admin → Payments.
