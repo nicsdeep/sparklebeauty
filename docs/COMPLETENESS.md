@@ -48,7 +48,7 @@ Do last: I5
 | C2 | M-Pesa live: Safaricom answered "wrong credentials" on the KES 1 tests | BE | 3 | Waiting | Yes | Nicholas, Safaricom | Check shortcode, Passkey and till pairing on the Daraja portal; rerun the KES 1 test; switch live |
 | C3 | M-Pesa paybill/till confirmation addresses registered with Safaricom | BE | 1 | Waiting | Yes | Nicholas | Register from Admin, Payments once the domain is settled |
 | C4 | Unmatched payments: staff match or resolve them | Both | 2 | Done | No | | |
-| C5 | Payments whose confirmation was lost are settled without anyone opening Admin | BE | 1 | Open | No | | Add a scheduled check of pending payments |
+| C5 | Payments whose confirmation was lost are settled without anyone opening Admin | BE | 1 | Done | No | | |
 | C6 | Real M-Pesa prompt at the till (today the cashier types the customer's M-Pesa code) | Both | 2 | Open | No | | Send the prompt from the POS and wait for Safaricom |
 | C7 | Card payments | Both | 2 | Waiting | No | Nicholas | Choose the provider after the domain |
 | C8 | Refunds and part refunds recorded against the order, with a credit note | Both | 3 | Done | Yes | | |

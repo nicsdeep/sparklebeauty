@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — Lost M-Pesa confirmations settle by themselves (gap C5 closed)
+
+- **Why:** a paid order whose Safaricom callback was lost stayed unpaid until an admin opened Admin → Payments.
+- **What:** migration `20261227150000_mpesa_sweep.sql` and route `app/api/pay/sweep/route.ts`. Every minute the database checks for prompts waiting over a minute; only then it calls the route with a one-time ticket, and the route asks Safaricom (`verifyStk`) and records the answer through `payment_stk_result()`. No new secret and no new payment path: rule 9 is unchanged.
+- **Remember:** `site_url()` in the database holds the site address; update it in a migration at the domain change.
+- **Migration:** apply after merge.
+- **Tested:** see the PR.
+
 ## 2026-12-27 — Claude — End-of-day till close (gap F3 closed)
 
 - **Why:** Nicholas chose F3 next: nothing compared the cash in the drawer with the cash sales.
