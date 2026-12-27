@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } f
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Info, Plus, Search, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Field, cx, inputClass } from "@/components/ui";
 import { PhotoManager } from "@/components/admin/photo-manager";
+import { useCan } from "@/components/admin/perms";
 import { Combobox } from "@/components/combobox";
 import { stockText } from "@/components/product-result-row";
 import { ProductImage } from "@/components/shop/product-image";
@@ -294,6 +295,9 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   const stockTotal = rows.reduce((t, r) => t + (r.id ? r.onHand ?? 0 : Math.max(0, num(r.stock) || 0)), 0);
 
   /** A number field with its message underneath. */
+  // A saved option's price changes only with the price permission (the database refuses it too).
+  const can = useCan();
+  const priceLocked = (r: ProductRow) => !!r.id && !can("products.price");
   const numberField = (key: string, fieldLabel: string, value: string, onChange: (v: string) => void, opts: { whole?: boolean; disabled?: boolean } = {}) => (
     <div>
       <Field label={fieldLabel}>
@@ -534,14 +538,15 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
             )}
 
             <label className="flex items-center gap-2.5 text-sm font-semibold">
-              <input type="checkbox" checked={same} onChange={(e) => toggleSame(e.target.checked)} className="size-5 accent-brand-600" /> Wholesale price is the same as retail
+              <input type="checkbox" checked={same} onChange={(e) => toggleSame(e.target.checked)} disabled={rows.some(priceLocked)} className="size-5 accent-brand-600" /> Wholesale price is the same as retail
             </label>
+            {rows.some(priceLocked) && <p className="rounded-xl bg-surface px-3 py-2 text-sm text-ink-muted">Prices of saved options can be changed by a manager. You can still edit everything else.</p>}
 
             {!hasOptions && rows[0] && (
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {numberField("price.0.retail", "Retail price (KES)", rows[0].retail, (v) => setRetail(0, v))}
-                  {!same && numberField("price.0.wholesale", "Wholesale price (KES)", rows[0].wholesale, (v) => setRow(0, { wholesale: v }))}
+                  {numberField("price.0.retail", "Retail price (KES)", rows[0].retail, (v) => setRetail(0, v), { disabled: priceLocked(rows[0]) })}
+                  {!same && numberField("price.0.wholesale", "Wholesale price (KES)", rows[0].wholesale, (v) => setRow(0, { wholesale: v }), { disabled: priceLocked(rows[0]) })}
                   {stockField(rows[0], 0)}
                 </div>
                 {rowMore(rows[0], 0)}
@@ -576,8 +581,8 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
                         <Combobox variant="form" label={SECOND[p.option_type].label} value={r.option2 ?? ""} onChange={(v) => setRow(i, { option2: v })} allowCustom allLabel="Choose or type"
                           options={(optionValues[SECOND[p.option_type].values] ?? []).map((v) => ({ value: v, label: v }))} error={err(`price.${i}.option2`)} />
                       )}
-                      {numberField(`price.${i}.retail`, "Retail price (KES)", r.retail, (v) => setRetail(i, v))}
-                      {!same && numberField(`price.${i}.wholesale`, "Wholesale price (KES)", r.wholesale, (v) => setRow(i, { wholesale: v }))}
+                      {numberField(`price.${i}.retail`, "Retail price (KES)", r.retail, (v) => setRetail(i, v), { disabled: priceLocked(r) })}
+                      {!same && numberField(`price.${i}.wholesale`, "Wholesale price (KES)", r.wholesale, (v) => setRow(i, { wholesale: v }), { disabled: priceLocked(r) })}
                       {stockField(r, i)}
                     </div>
                     {rowMore(r, i)}

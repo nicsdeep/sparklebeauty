@@ -1,5 +1,6 @@
 import { Percent, Plus } from "lucide-react";
 import { Badge, ButtonLink, Card, PageHeader } from "@/components/ui";
+import { can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, kes } from "@/lib/format";
 
@@ -22,7 +23,7 @@ export default async function PromotionsPage() {
   return (
     <div>
       <PageHeader icon={Percent} title="Promotions" subtitle="Codes customers can use at checkout."
-        action={<ButtonLink href="/admin/promotions/new" className="h-11 flex-1 sm:flex-none"><Plus className="size-4" /> Create Promotion</ButtonLink>} />
+        action={(await can("promotions.manage")) && <ButtonLink href="/admin/promotions/new" className="h-11 flex-1 sm:flex-none"><Plus className="size-4" /> Create Promotion</ButtonLink>} />
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {(promos ?? []).map((p) => {
           const live = p.is_active && p.starts_at <= now && (!p.ends_at || p.ends_at > now);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useCan } from "@/components/admin/perms";
 import { Button, Field, cx, inputClass } from "@/components/ui";
 import { MpesaModal } from "@/components/shop/mpesa-modal";
 import { kes } from "@/lib/format";
@@ -118,6 +119,7 @@ export function RegisterC2b({ ready }: { ready: boolean }) {
 
 /** An unmatched payment: link it to its order, or record how it was settled. */
 export function Reconcile({ id, canLink }: { id: string; canLink: boolean }) {
+  const can = useCan();
   const [mode, setMode] = useState<"link" | "resolve" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -132,7 +134,8 @@ export function Reconcile({ id, canLink }: { id: string; canLink: boolean }) {
     });
   });
   if (!mode) {
-    return (
+    if (!can("payments.match")) return null;
+  return (
       <div className="mt-2 flex flex-wrap gap-2">
         {canLink && <Button size="sm" variant="secondary" onClick={() => setMode("link")}>Link to order</Button>}
         <Button size="sm" variant="ghost" onClick={() => setMode("resolve")}>Mark settled</Button>

@@ -35,6 +35,14 @@ for (const width of WIDTHS) {
     for (const path of ["/", "/shop", "/shop?category=skincare", PRODUCT, "/cart", "/policies"]) {
       await page.goto(path);
       await noSidewaysScroll(page);
+    } else {
+      // Buttons follow the same permissions as the pages: a Manager may create a promotion, an Associate Manager may not.
+      await page.goto("/admin/promotions", { waitUntil: "networkidle" });
+      await expect(page.getByRole("link", { name: "Create Promotion" })).toHaveCount(who === "mn" ? 1 : 0);
+      await page.goto("/admin/promotions/new");
+      expect(new URL(page.url()).pathname).toBe(who === "mn" ? "/admin/promotions/new" : home);
+      await page.goto("/admin/products", { waitUntil: "networkidle" });
+      await expect(page.getByRole("link", { name: "Add Product" })).toBeVisible();
     }
   });
 }

@@ -21,8 +21,8 @@ const SHORTCUTS: Shortcut[] = [
 ];
 
 export default async function SettingsPage() {
-  const profile = await requireStaff();
-  const isAdmin = profile.role === "admin";
+  await requireStaff();
+  const canShop = await can("settings.shop");
   const canContent = await can("settings.content");
   const supabase = await createClient();
   const [store, hero, announcements, { data: tiers }] = await Promise.all([
@@ -35,7 +35,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-4 lg:space-y-5">
       <div>
-        <PageHeader icon={Settings} title="Settings" subtitle={isAdmin ? "Manage your shop details, delivery, taxes and more." : "Shop details and price lists. Ask an admin to make changes."} />
+        <PageHeader icon={Settings} title="Settings" subtitle={canShop ? "Manage your shop details, delivery, taxes and more." : "Shop details and price lists. Ask an admin to make changes."} />
         <Shortcuts items={SHORTCUTS} />
       </div>
 
@@ -43,7 +43,7 @@ export default async function SettingsPage() {
           Below that the columns dissolve into one list, ordered: shop sections, Save Settings, the rest. */}
       <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5">
         <div className="contents min-w-0 xl:block xl:space-y-3">
-          <StoreSettingsForm settings={store} canEdit={isAdmin} />
+          <StoreSettingsForm settings={store} canEdit={canShop} />
         </div>
 
         <div className="contents min-w-0 xl:block xl:space-y-3">

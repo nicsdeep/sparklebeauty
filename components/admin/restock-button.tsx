@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Truck } from "lucide-react";
 import { Button } from "@/components/ui";
 import { adjustStock } from "@/app/admin/actions";
+import { useCan } from "@/components/admin/perms";
 import { safeAction } from "@/lib/safe-action";
 
 /** Receive or remove stock for one variant. Used on the inventory page and by the restock suggestions. */
@@ -12,6 +13,7 @@ export function RestockButton({ variantId, suggested, label }: { variantId: stri
   const [qty, setQty] = useState(String(suggested ?? 10));
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const can = useCan();
 
   function save(sign: 1 | -1) {
     start(async () => {
@@ -21,6 +23,7 @@ export function RestockButton({ variantId, suggested, label }: { variantId: stri
     });
   }
 
+  if (!can("inventory.adjust")) return null;
   if (!open) {
     return (
       <span className="inline-flex flex-wrap items-center gap-2">

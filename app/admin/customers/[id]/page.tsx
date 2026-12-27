@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cake, Lightbulb, Mail, MessageCircle, Phone, Tag, PackageCheck } from "lucide-react";
 import { SuggestionCard, Badge, Card, CardHeader, StatusBadge, buttonClass } from "@/components/ui";
+import { can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, kes, channelMeta } from "@/lib/format";
 import { whatsappHref } from "@/lib/store";
@@ -14,6 +15,7 @@ import { SpecialPrices, type SpecialPrice } from "./special-prices";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const [canManage, canPrices] = await Promise.all([can("customers.manage"), can("wholesale.manage")]);
   const supabase = await createClient();
   const [{ data: c }, { data: orders }, { data: addresses }, { data: notes }, { data: biz }, sales] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
@@ -118,9 +120,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               ))}
             </div>
           </Card>
-          {c.role === "customer" && <OnlineAccess customerId={c.id} email={c.email} firstName={first} />}
-          {c.role === "customer" && <KraPin customerId={c.id} pin={c.kra_pin ?? null} />}
-          {c.role === "customer" && <SpecialPrices customerId={c.id} prices={(special ?? []).map((sp) => {
+          {c.role === "customer" && canManage && <OnlineAccess customerId={c.id} email={c.email} firstName={first} />}
+          {c.role === "customer" && <KraPin customerId={c.id} pin={c.kra_pin ?? null} canEdit={canManage} />}
+          {c.role === "customer" && <SpecialPrices canEdit={canPrices} customerId={c.id} prices={(special ?? []).map((sp) => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const v = sp.variant as any;
             return { variantId: sp.variant_id, sku: v?.sku ?? "", name: `${v?.product?.name ?? ""}${v?.name ? ` – ${v.name}` : ""}`, amount: Number(sp.amount),

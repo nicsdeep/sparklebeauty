@@ -4,7 +4,7 @@ import { LiveSearch } from "@/components/live-search";
 import { Pagination } from "@/components/admin/list-controls";
 import { Badge, Card, CollapsibleCard, EmptyState, PageHeader, cx } from "@/components/ui";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
-import { requireStaff } from "@/lib/auth";
+import { can, requireStaff } from "@/lib/auth";
 import { formatDateTime, kes } from "@/lib/format";
 import { callbackUrls, mpesaSetup, verifyStk } from "@/lib/mpesa";
 import { pageParams } from "@/lib/pagination";
@@ -42,7 +42,7 @@ type Tx = {
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; page?: string; size?: string }> }) {
   const sp = await searchParams;
   const profile = await requireStaff();
-  const isAdmin = profile.role === "admin";
+  const canMpesa = await can("settings.mpesa");
   const supabase = await createClient();
   const setup = mpesaSetup();
   // Prompts still waiting after a minute (callback lost, or Safaricom was still finishing): ask
@@ -155,17 +155,17 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             <dt>Shortcode</dt><dd className="text-ink">{setup.shortcode ?? "-"}{setup.partyB && setup.partyB !== setup.shortcode ? ` (pays till ${setup.partyB})` : ""}</dd>
             <dt>Type</dt><dd className="text-ink">{setup.transactionType === "CustomerBuyGoodsOnline" ? "Buy Goods (till)" : "Paybill"}</dd>
           </dl>
-          {isAdmin && <LiveSwitch live={store.mpesa_live} ready={setup.ready} />}
+          {canMpesa && <LiveSwitch live={store.mpesa_live} ready={setup.ready} />}
         </div>
       </CollapsibleCard>
 
-      {isAdmin && (
+      {canMpesa && (
         <CollapsibleCard title="Real-money test" subtitle="Pays KES 1 or KES 10 to the shop from a phone, through the same path as checkout. The test order stays out of order lists and reports.">
           <div className="p-4 sm:p-5"><PaymentTest ready={setup.ready} merchant={store.name} defaultPhone={profile.phone ?? ""} /></div>
         </CollapsibleCard>
       )}
 
-      {isAdmin && (
+      {canMpesa && (
         <CollapsibleCard title="Safaricom callback URLs" subtitle="Where Safaricom reports payments. The secret token (MPESA_CALLBACK_TOKEN) replaces <MPESA_CALLBACK_TOKEN>.">
           <div className="space-y-3 p-4 text-[15px] sm:p-5">
             <dl className="space-y-2">
