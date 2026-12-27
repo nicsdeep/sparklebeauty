@@ -6,9 +6,10 @@ import { Badge, Card, CardHeader, PaymentBadge, StatusBadge, buttonClass, cx } f
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { OrderActions } from "./order-actions";
 import { RefundForm, type RefundLine } from "./refund-form";
+import { ReturnDecision } from "./return-decision";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { deliveryLabel, formatDateTime, kes, PAYMENT_LABEL, type OrderStatus, type PaymentMethod, channelMeta } from "@/lib/format";
+import { deliveryLabel, formatDateTime, kes, PAYMENT_LABEL, type OrderStatus, type PaymentMethod, channelMeta, RETURN_STATUS_META, type ReturnRequestRow } from "@/lib/format";
 import { ETIMS_META, type EtimsStatus } from "@/lib/invoices";
 import { getStoreSettings, whatsappHref } from "@/lib/store";
 
@@ -17,7 +18,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const store = await getStoreSettings();
   const supabase = await createClient();
   const { data: order } = await supabase.from("orders")
-    .select("*, tier:pricing_tiers(name, code), order_items(*), payments(method, status, amount, provider_reference, paid_at), order_events(status, note, created_at, by:profiles(full_name)), invoices(id, kind, invoice_number, etims_status), order_refunds(amount, delivery_amount, method, reference, reason, items, created_at)")
+    .select("*, tier:pricing_tiers(name, code), order_items(*), payments(method, status, amount, provider_reference, paid_at), order_events(status, note, created_at, by:profiles(full_name)), invoices(id, kind, invoice_number, etims_status), order_refunds(amount, delivery_amount, method, reference, reason, items, created_at), return_requests(id, status, reason, staff_note, items, created_at)")
     .eq("id", id).maybeSingle();
   if (!order) notFound();
 
@@ -45,6 +46,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
     ? Number(order.delivery_amount) + (order.prices_include_vat ? 0 : Number(order.tax_amount) - itemTax) : 0;
   const canRefund = (await getProfile())?.role === "admin" && ["dispatched", "delivered", "completed"].includes(status)
     && ["paid", "partially_refunded"].includes(order.payment_status) && (refundLines.length > 0 || deliveryLeft > 0);
+  const returns = ([...order.return_requests] as ReturnRequestRow[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  // An approved return fills in the refund form: the units the customer is sending back.
+  const approved = returns.find((r) => r.status === "approved");
   const wa = order.customer_phone && whatsappHref(order.customer_phone, `Hi ${order.customer_name?.split(" ")[0]}, this is Sparkle Beauty about your order ${order.order_number}.`);
 
   return (
@@ -128,10 +132,28 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 carrier={order.delivered_by ?? address?.courier ?? ""} carrierRef={order.delivery_reference ?? ""} />
             </div>
           </Card>
+          {returns.length > 0 && (
+            <Card>
+              <CardHeader title="Returns" subtitle="Asked for by the customer on their order page." />
+              <div className="space-y-4 p-5 text-[15px]">
+                {returns.map((r) => (
+                  <div key={r.id} className="space-y-2">
+                    <p className="flex flex-wrap items-center justify-between gap-2"><Badge tone={RETURN_STATUS_META[r.status].tone}>{RETURN_STATUS_META[r.status].label}</Badge><span className="text-sm text-ink-muted">{formatDateTime(r.created_at)}</span></p>
+                    <p>{r.items.map((i) => `${i.quantity} × ${i.product_name}`).join(", ")}</p>
+                    <p className="text-ink-muted">Reason: {r.reason}</p>
+                    {r.staff_note && <p className="text-ink-muted">Reply: {r.staff_note}</p>}
+                    {r.status === "requested" && <ReturnDecision returnId={r.id} />}
+                    {r.status === "approved" && <p className="rounded-xl bg-surface px-3 py-2 text-sm">Approved. When the items are back, an admin records the refund below; that closes this return.</p>}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
           {canRefund && (
             <Card>
               <CardHeader title="Refund" subtitle="For goods returned or not received after the order left the shop." />
-              <div className="p-5"><RefundForm orderId={order.id} lines={refundLines} deliveryLeft={deliveryLeft} paidWith={payments[0]?.method ?? null} /></div>
+              <div className="p-5"><RefundForm key={approved?.id ?? "refund"} orderId={order.id} lines={refundLines} deliveryLeft={deliveryLeft} paidWith={payments[0]?.method ?? null}
+                initialQty={approved ? Object.fromEntries(approved.items.map((i) => [i.order_item_id, i.quantity])) : undefined} initialReason={approved ? `Return: ${approved.reason}` : undefined} /></div>
             </Card>
           )}
           <Card>

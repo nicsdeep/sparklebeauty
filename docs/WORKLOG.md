@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — Customer returns (gap D6 closed)
+
+- **Why:** Nicholas chose D6 next: a customer had no way to ask for a return, and staff no record of one.
+- **What:** migration `20261227090000_return_requests.sql` (`return_requests`, `request_return()`, `decide_return()`, a trigger that closes the return when its refund is recorded). Customer order page: a Returns panel on a delivered, paid order (items, units, reason; `return-request.tsx`, action `requestReturn`), showing each request's status and the shop's reply. Admin order page: a Returns card with Approve and Decline (`return-decision.tsx`, action `decideReturn`); an approved return opens the Refund card already filled in with the units and the reason. Every staff member gets a bell notification that opens the order. `/devCH` Health now counts returns waiting for a decision. Labels: `RETURN_STATUS_META` in `lib/format.ts`.
+- **Not decided here:** no return window or non-returnable list is enforced, because Sparkle has not confirmed them (gap B4); staff decide each request.
+- **Migration:** apply after merge.
+- **Tested:** see the PR.
+
 ## 2026-12-26 — Claude — Rider or courier and proof of delivery (gap D5 closed)
 
 - **Why:** Nicholas chose D5 next: when a customer says an order never arrived, there was nothing to check.

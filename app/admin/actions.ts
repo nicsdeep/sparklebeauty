@@ -57,6 +57,15 @@ export async function setDeliveryDetails(orderId: string, input: { deliveredBy?:
   return { ok: true, data: undefined };
 }
 
+/** Staff: approve or decline a customer's return request; the customer is told. An approved return is then refunded. */
+export async function decideReturn(returnId: string, approve: boolean, note: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("decide_return", { p_return_id: returnId, p_approve: approve, p_note: note || null });
+  if (error) return fail(error);
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined };
+}
+
 /** Admin: refund some or all of an order that has left the shop (refund_order works out the money and issues the credit note). */
 export async function refundOrder(orderId: string, input: {
   items: { order_item_id: string; quantity: number; restock: boolean }[]; delivery: boolean; method: PaymentMethod; reference: string; reason: string;

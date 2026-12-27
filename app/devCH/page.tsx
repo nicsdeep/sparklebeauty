@@ -21,13 +21,14 @@ async function healthChecks(): Promise<Check[]> {
   const supabase = await createClient();
   const started = Date.now();
   const count = (q: PromiseLike<{ count: number | null; error: unknown }>) => q.then((r) => (r.error ? null : r.count ?? 0));
-  const [active, stock, etims, unmatched, waiting, errors, store] = await Promise.all([
+  const [active, stock, etims, unmatched, waiting, errors, returns, store] = await Promise.all([
     count(supabase.from("products").select("id", { count: "exact", head: true }).eq("is_active", true)),
     supabase.rpc("admin_stock_alert_counts").single<{ out_of_stock: number; low_stock: number }>().then((r) => r.data),
     count(supabase.from("invoices").select("id", { count: "exact", head: true }).eq("etims_status", "pending").eq("is_test", false)),
     count(supabase.from("payment_transactions").select("id", { count: "exact", head: true }).eq("status", "unmatched")),
     count(supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending").eq("is_test", false)),
     count(supabase.from("error_log").select("id", { count: "exact", head: true }).gte("last_seen_at", new Date(Date.now() - 86400000).toISOString())),
+    count(supabase.from("return_requests").select("id", { count: "exact", head: true }).eq("status", "requested")),
     getStoreSettings(),
   ]);
   const ms = Date.now() - started;
@@ -38,6 +39,7 @@ async function healthChecks(): Promise<Check[]> {
     { label: "M-Pesa at checkout", value: store.mpesa_live ? "Live" : "Test mode", ok: store.mpesa_live, note: store.mpesa_live ? "Real payments are taken" : "Payments are simulated; no money moves" },
     { label: "M-Pesa payments to match", value: n(unmatched), ok: unmatched === 0, note: "Admin, Payments" },
     { label: "New orders waiting", value: n(waiting), ok: waiting === 0, note: "Admin, Orders" },
+    { label: "Returns to decide", value: n(returns), ok: returns === 0, note: "On each order's page" },
     { label: "Invoices not yet sent to KRA", value: n(etims), ok: etims === 0, note: "eTIMS is not connected" },
     { label: "Out of stock or running low", value: stock ? `${n(stock.out_of_stock)} out, ${n(stock.low_stock)} low` : "Could not read", ok: !!stock && stock.out_of_stock + stock.low_stock === 0, note: `Of ${n(active)} products on sale` },
   ];
