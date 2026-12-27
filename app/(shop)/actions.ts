@@ -128,6 +128,16 @@ export async function checkMpesaPayment(orderId: string): Promise<ActionResult<M
   return { ok: true, data: mpesaState(order, tx) };
 }
 
+/** The customer asks to return items from their delivered order (request_return checks it is theirs and what can still go back). */
+export async function requestReturn(orderId: string, items: { order_item_id: string; quantity: number }[], reason: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_return", { p_order_id: orderId, p_items: items, p_reason: reason });
+  if (error) return fail(error);
+  revalidatePath("/order", "layout");
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined };
+}
+
 export async function toggleWishlist(productId: string): Promise<ActionResult<{ saved: boolean }>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

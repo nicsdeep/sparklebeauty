@@ -62,7 +62,7 @@ Do last: I5
 | D3 | Customer order page and live tracking | Both | 3 | Done | No | | |
 | D4 | Customer messages: order received, payment received, out for delivery (SMS, WhatsApp or email) | BE | 3 | Open | Yes | Nicholas | Choose the channel and provider, then send on each step |
 | D5 | Rider or courier recorded on the order, with proof of delivery | Both | 2 | Done | No | | |
-| D6 | Returns: customer asks, staff approve, stock and money follow | Both | 2 | Open | No | | Let the customer ask for a return on their order page; staff then refund it (C8 is built) |
+| D6 | Returns: customer asks, staff approve, stock and money follow | Both | 2 | Done | No | | |
 
 ## E. Documents and tax
 

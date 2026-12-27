@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { OrderEvent } from "@/components/order-timeline";
 import { cx } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { STATUS_META, type OrderStatus, type PaymentMethod } from "@/lib/format";
+import { STATUS_META, type OrderStatus, type PaymentMethod, type ReturnRequestRow } from "@/lib/format";
 
 // Shared by the customer order pages: details (/order/<n>) and tracking (/order/<n>/track).
 
@@ -21,7 +21,8 @@ export async function loadCustomerOrder(number: string) {
   const { data: order } = await supabase.from("orders")
     .select(`*, order_items(id, product_name, sku, quantity, unit_price, line_total, tax_rate,
       variant:product_variants(color, shade, size, hair_length, image_url, product:products(slug, image_urls, category:categories(slug)))),
-      payments(method, status, amount, provider_reference, paid_at, created_at), order_events(status, note, created_at), invoices(id, kind)`)
+      payments(method, status, amount, provider_reference, paid_at, created_at), order_events(status, note, created_at), invoices(id, kind),
+      order_refunds(items), return_requests(id, status, reason, staff_note, items, created_at)`)
     .eq("order_number", number).maybeSingle();
   if (!order) notFound();
 
@@ -29,8 +30,19 @@ export async function loadCustomerOrder(number: string) {
   const payments = (order.payments as { method: PaymentMethod; status: string; amount: number; provider_reference: string | null; paid_at: string | null; created_at: string }[])
     .filter((p) => p.status !== "failed").sort((a, b) => a.created_at.localeCompare(b.created_at));
   const paid = ["paid", "refunded", "partially_refunded"].includes(order.payment_status);
+  // What can still be returned: units bought, less units already refunded.
+  const refunded = new Map<string, number>();
+  for (const r of order.order_refunds as { items: { order_item_id: string; quantity: number }[] }[])
+    for (const i of r.items) refunded.set(i.order_item_id, (refunded.get(i.order_item_id) ?? 0) + i.quantity);
+  const returns = ([...order.return_requests] as ReturnRequestRow[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
   return {
     order,
+    returns,
+    returnable: ["delivered", "completed"].includes(order.status) && ["paid", "partially_refunded"].includes(order.payment_status)
+      && !returns.some((r) => r.status === "requested" || r.status === "approved")
+      ? (order.order_items as { id: string; product_name: string; quantity: number }[])
+          .map((i) => ({ id: i.id, name: i.product_name, left: i.quantity - (refunded.get(i.id) ?? 0) })).filter((l) => l.left > 0)
+      : [],
     items: order.order_items as unknown as OrderItem[],
     events,
     payments,

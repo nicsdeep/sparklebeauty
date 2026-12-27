@@ -19,14 +19,18 @@ export type RefundLine = {
 const METHODS: PaymentMethod[] = ["mpesa", "cash", "card", "bank_transfer", "other"];
 
 /** Admin: refund some or all of an order that has left the shop. The database works out the money. */
-export function RefundForm({ orderId, lines, deliveryLeft, paidWith }: { orderId: string; lines: RefundLine[]; deliveryLeft: number; paidWith: PaymentMethod | null }) {
-  const [open, setOpen] = useState(false);
-  const [qty, setQty] = useState<Record<string, number>>({});
+export function RefundForm({ orderId, lines, deliveryLeft, paidWith, initialQty, initialReason }: {
+  orderId: string; lines: RefundLine[]; deliveryLeft: number; paidWith: PaymentMethod | null;
+  /** From an approved return: the units coming back, and why. The form then starts open. */
+  initialQty?: Record<string, number>; initialReason?: string;
+}) {
+  const [open, setOpen] = useState(!!initialQty);
+  const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(lines.map((l) => [l.id, Math.min(l.left, initialQty?.[l.id] ?? 0)])));
   const [restock, setRestock] = useState<Record<string, boolean>>({});
   const [delivery, setDelivery] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>(paidWith ?? "mpesa");
   const [reference, setReference] = useState("");
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(initialReason ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   // An estimate for the button; the refund itself is the database's figure.

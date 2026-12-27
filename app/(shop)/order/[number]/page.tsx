@@ -6,12 +6,13 @@ import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { CopyButton } from "@/components/copy-button";
 import { ProductImage } from "@/components/shop/product-image";
 import { SubmitButton } from "@/components/submit-button";
-import { cx } from "@/components/ui";
+import { Badge, cx } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/store";
 import { vatHeading, vatIncludedLabel } from "@/lib/invoices";
-import { deliveryLabel, formatDateTimeFull, kes, PAYMENT_LABEL, PAYMENT_STATUS_META, type OrderStatus } from "@/lib/format";
+import { deliveryLabel, formatDateTimeFull, kes, PAYMENT_LABEL, PAYMENT_STATUS_META, type OrderStatus, RETURN_STATUS_META } from "@/lib/format";
 import { signOut } from "@/app/login/actions";
+import { ReturnRequest } from "./return-request";
 import { customerStages, InfoRow, loadCustomerOrder, NAVY, Panel, PINK, stageTimes, statusLabel, statusTone, variantTags } from "./order-data";
 import { ActionForm } from "@/components/action-form";
 
@@ -64,7 +65,7 @@ export default async function OrderPage({ params }: Params) {
   const { number } = await params;
   const profile = await requireUser(`/order/${number}`);
   const store = await getStoreSettings();
-  const { order, items, events, payments, paid, pickup, status, address, hasInvoice, plainHistory } = await loadCustomerOrder(number);
+  const { order, items, events, payments, paid, pickup, status, address, hasInvoice, plainHistory, returns, returnable } = await loadCustomerOrder(number);
   const paidAt = payments.find((p) => p.paid_at)?.paid_at;
 
   return (
@@ -198,6 +199,28 @@ export default async function OrderPage({ params }: Params) {
                 </Panel>
               );
             })()}
+
+            {/* Returns: the customer asks here; the shop approves or declines, then refunds. */}
+            {(returns.length > 0 || (returnable.length > 0 && profile.id === order.customer_id)) && (
+              <Panel id="returns" className="scroll-mt-36 p-4 sm:p-5">
+                <h2 className="px-1 text-[20px] font-bold" style={{ color: NAVY }}>Returns</h2>
+                {returns.map((r) => (
+                  <div key={r.id} className="mt-3 rounded-xl border border-line p-3 text-[15px]">
+                    <p className="flex flex-wrap items-center justify-between gap-2"><Badge tone={RETURN_STATUS_META[r.status].tone}>{RETURN_STATUS_META[r.status].label}</Badge><span className="text-sm text-ink-muted">{formatDateTimeFull(r.created_at)}</span></p>
+                    <p className="mt-2">{r.items.map((i) => `${i.quantity} × ${i.product_name}`).join(", ")}</p>
+                    <p className="text-ink-muted">Your reason: {r.reason}</p>
+                    {r.staff_note && <p className="mt-1">Sparkle: {r.staff_note}</p>}
+                    {r.status === "approved" && <p className="mt-1 text-ink-muted">We will refund you once the items are back with us.</p>}
+                  </div>
+                ))}
+                {returnable.length > 0 && profile.id === order.customer_id && (
+                  <div className="mt-3 px-1">
+                    <p className="mb-3 text-[15px] text-ink-muted">Something not right? Tell us what you want to return and why. See our <Link href="/returns" className="font-semibold" style={{ color: PINK }}>return policy</Link>.</p>
+                    <ReturnRequest orderId={order.id} lines={returnable} />
+                  </div>
+                )}
+              </Panel>
+            )}
 
             <Panel className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex items-center gap-4">

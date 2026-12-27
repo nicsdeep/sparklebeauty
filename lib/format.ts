@@ -94,6 +94,16 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   other: "Other",
 };
 
+export type ReturnStatus = "requested" | "approved" | "declined" | "refunded";
+export type ReturnRequestRow = { id: string; status: ReturnStatus; reason: string; staff_note: string | null; created_at: string; items: { order_item_id: string; product_name: string; quantity: number }[] };
+/** A customer's return request (public.return_requests). */
+export const RETURN_STATUS_META: Record<ReturnStatus, { label: string; tone: Tone }> = {
+  requested: { label: "Return requested", tone: "amber" },
+  approved: { label: "Return approved", tone: "info" },
+  declined: { label: "Return declined", tone: "rose" },
+  refunded: { label: "Returned and refunded", tone: "teal" },
+};
+
 export const PAYMENT_STATUS_META: Record<string, { label: string; tone: Tone }> = {
   paid: { label: "Paid", tone: "teal" },
   pending: { label: "Awaiting payment", tone: "amber" },
