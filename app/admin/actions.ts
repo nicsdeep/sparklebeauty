@@ -1,5 +1,6 @@
 "use server";
 
+import { TEAM_ROLES } from "@/lib/team";
 import type { ProductDetails } from "@/lib/product-details";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -310,7 +311,7 @@ export async function saveStaffUser(formData: FormData): Promise<ActionResult<st
     p_email: text(formData, "email"),
     p_full_name: text(formData, "full_name"),
     p_phone: text(formData, "phone") || null,
-    p_role: text(formData, "role") === "admin" ? "admin" : "staff",
+    p_role: TEAM_ROLES.some((r) => r.key === text(formData, "role")) ? text(formData, "role") : "cashier",
     p_password: String(formData.get("password") ?? "") || null,
     p_username: text(formData, "username") || null,
   });

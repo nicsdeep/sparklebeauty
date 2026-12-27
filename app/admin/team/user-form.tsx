@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Card, Field, inputClass } from "@/components/ui";
 import { keepValues, safeAction } from "@/lib/safe-action";
-import { roleLabel, type TeamUser } from "@/lib/team";
+import { TEAM_ROLES, roleLabel, type TeamUser } from "@/lib/team";
 import { saveStaffUser, setUserActive } from "../actions";
 
 /** One team member: details, role, sign-in and status. Every action is checked again in the database. */
@@ -47,10 +47,9 @@ export function UserForm({ user, isSelf, lastSignIn }: { user: TeamUser | null; 
         </Field>
         <Field label="Email"><input name="email" type="email" defaultValue={user?.email ?? ""} readOnly={!!user} className={inputClass} required /></Field>
         <Field label="Mobile number"><input name="phone" defaultValue={user?.phone ?? ""} className={inputClass} inputMode="tel" placeholder="07xx xxx xxx" /></Field>
-        <Field label="Role" hint="One role per person. Manager, Associate Manager and Cashier can be given once the four roles are switched on.">
-          <select name="role" defaultValue={user?.role === "admin" ? "admin" : "staff"} className={inputClass} disabled={isSelf}>
-            <option value="staff">Staff</option>
-            <option value="admin">Admin</option>
+        <Field label="Role" hint="One role per person. What each role may do is set under Roles and Permissions.">
+          <select name="role" defaultValue={user?.role ?? "cashier"} className={inputClass} disabled={isSelf}>
+            {TEAM_ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
           </select>
           {isSelf && <input type="hidden" name="role" value="admin" />}
         </Field>

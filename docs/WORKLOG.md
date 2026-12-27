@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Roles switched on: four roles, access by permission everywhere
+
+- **What:** migration `20261228150000_roles_switch_over.sql` (PROJECT_STATE 72) and the app side: `lib/permissions.ts` (page → permission, `allowedPath`, `homeFor`), `getPermissions()` / `can()` in `lib/auth.ts`, `useCan()` in `components/admin/perms.tsx`; the middleware turns a signed-in person away from pages their role may not open; sign-in lands each role on its own start page; menu, bottom bar, header search and alerts show only what the role may use; someone who only sells gets a POS-only frame (POS, My Sales, Suspended, End of Day). POS hides Discount and Suspend without the permission. Team's role list is the four roles.
+- **New rule:** AGENTS.md section 10 rule 17 and section 6's access rules.
+- **Accounts:** the demo `staff` account becomes a cashier. Demo accounts `mn` (Manager) and `am` (Associate Manager) are created through `admin_save_staff_user` after the migration (data, not a migration).
+- **Left:** hiding the remaining buttons a role may not use (Known issues); the owner's review of the default ticks.
+- **Migration:** apply straight after merge, then create `mn` and `am`.
+
 ## 2026-12-28 — Claude — Public demo sign-in removed
 
 - **Why:** `/login` let anyone become the Admin or the cashier with one click (audit, 2026-12-27). Nicholas added the GitHub secret `DEMO_PASSWORD`, so the checks no longer need the buttons.

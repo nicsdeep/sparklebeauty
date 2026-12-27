@@ -1,5 +1,6 @@
 "use server";
 
+import { homeFor, type Perms } from "@/lib/permissions";
 import { createServiceClient } from "@/lib/supabase/service";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -25,10 +26,10 @@ export async function signIn(formData: FormData) {
   const asked = safeNext(formData.get("next"), "");
   if (error) redirect(`/login?error=credentials&next=${encodeURIComponent(asked || "/account")}`);
   if (asked) redirect(asked);
-  // No page asked for (e.g. the shop menu's Sign In): staff and admins land on the dashboard, customers on their account.
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = user ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle() : { data: null };
-  redirect(profile && profile.role !== "customer" ? "/admin" : "/account");
+  // No page asked for (e.g. the shop menu's Sign In): a team member lands on their own start page
+  // (Admin on the dashboard, a cashier straight in POS), a customer on their account.
+  const { data: perms } = await supabase.rpc("my_permissions");
+  redirect(homeFor((perms ?? {}) as Perms) ?? "/account");
 }
 
 export async function signOut() {

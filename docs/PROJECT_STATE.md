@@ -318,6 +318,7 @@ Migrations, in order:
 69. `20261228080000_app_role_values.sql`: adds `manager`, `associate_manager` and `cashier` to the `app_role` enum (unused until the permission tables; `staff` stays until its accounts are moved).
 70. `20261228090000_role_permissions.sql`: the one permission framework. `permissions` (31 keys in 11 areas; `admin_only`, `cashier_allowed`, `has_limit`), `role_permissions` (Manager, Associate Manager, Cashier; proposed defaults; discounts off with no limit assumed), `has_permission(key)`, `permission_limit(key)`, `my_permissions()`, and `set_role_permission()` (admin only; logs `role.permission_changed` with before and after). Not used by any policy or function yet.
 71. `20261228110000_team_users.sql`: `admin_list_users()` returns `username` and every non-customer; `admin_save_staff_user()` takes `p_username`, logs before and after, and no longer reactivates a deactivated person; `active_admin_exists()` guards the last active Admin in save and in `admin_set_user_active()`; three permission labels reworded (no "till").
+72. `20261228150000_roles_switch_over.sql`: the switch-over. `is_admin()` = any team member; `has_any_permission()`; `staff` accounts become `cashier`; every "any staff" policy and function guard rewritten to its permission; write policies on `orders`, `order_items`, `payments` dropped; read policies for `inventory_levels`, `inventory_locations`, `stock_movements`, `customer_notes`; a cashier reads only orders they rang up (`orders.created_by`); triggers `guard_order_discount` (`pos.discount` and its limit) and `guard_price_change` (`products.price`).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -463,7 +464,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
-- **Staff access is too wide (security audit, 2026-12-27).** RLS lets any `staff` account write `orders`, `order_items`, `payments`, `products`, prices and stock directly; the roles work (COMPLETENESS H-rows) replaces "any staff" rules with per-role permissions and locks completed sales.
+- **Some buttons still show for a role that may not use them** (2026-12-28): order actions (cancel, advance, returns), product and stock forms and promotions are refused by the database with a message, but only POS discount and suspend, refunds, the menu, search and alerts are hidden by permission so far. Hide the rest with `can()` / `useCan()`.
 
 - **Error alerts (2026-12-26):** `instrumentation.ts` (`onRequestError`) and the daily health check call `reportError()` (`lib/alerts.ts`), which records the failure in `error_log` and emails it through Resend when the server variables `RESEND_API_KEY` and `ALERT_EMAIL` are set in Vercel (optional `ALERT_FROM`; without a verified domain Resend delivers only to the account owner's own address, which is enough for alerts). Until Nicholas sets them, failures are recorded and shown at `/devCH` but not emailed. Not covered: crashes in the browser only, and the whole site being down (nothing runs to send the email). Resend is called over HTTPS; no package was added.
 

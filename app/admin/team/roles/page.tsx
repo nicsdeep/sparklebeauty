@@ -38,9 +38,6 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
     <div className="space-y-4 lg:space-y-5">
       <PageHeader icon={UserCog} title="Team" subtitle="What each role may do. A change is saved as soon as you tick it, and recorded." />
       <TeamTabs current="roles" />
-      <p className="rounded-xl bg-amber-bg px-4 py-3 text-sm text-amber-fg">
-        Your choices are saved now. They start deciding what each person can do when the four roles are switched on, which is the next step.
-      </p>
       {error && <Card className="p-5 text-rose-fg">The roles could not be loaded. Try again.</Card>}
       <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Roles" className={cx("min-w-0", picked && "max-lg:hidden")}>

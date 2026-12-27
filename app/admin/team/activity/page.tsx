@@ -7,7 +7,8 @@ import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin
 import { TeamTabs } from "@/components/admin/team-tabs";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { ACTIVITY_GROUPS, describeActivity, type ActivityRow } from "@/lib/activity";
-import { requireStaff } from "@/lib/auth";
+import { getPermissions, requireStaff } from "@/lib/auth";
+import { homeFor } from "@/lib/permissions";
 import { formatDateTime } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
 import { createClient } from "@/lib/supabase/server";
@@ -21,8 +22,9 @@ export const metadata: Metadata = { title: "Activity and Audit Logs" };
  */
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string; size?: string }> }) {
   const sp = await searchParams;
-  const profile = await requireStaff("/admin/team/activity");
-  if (profile.role !== "admin") redirect("/admin");
+  await requireStaff("/admin/team/activity");
+  const perms = await getPermissions();
+  if (!perms["settings.audit"]) redirect(homeFor(perms) ?? "/account");
   const supabase = await createClient();
   const group = ACTIVITY_GROUPS.find((g) => g.key === sp.tab);
   const { page, size, from, to } = pageParams(sp);
@@ -38,8 +40,8 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={UserCog} title="Team" subtitle="Who did what, and when. Recorded automatically; it cannot be edited." />
-      <TeamTabs current="activity" />
+      <PageHeader icon={UserCog} title={perms["settings.users"] ? "Team" : "Activity"} subtitle="Who did what, and when. Recorded automatically; it cannot be edited." />
+      {perms["settings.users"] && <TeamTabs current="activity" />}
       <ViewTabs label="Activity views" current={group?.key ?? ""} tabs={tabs} />
       <Card>
         {error ? <p className="p-5 text-rose-fg">The activity could not be loaded. Try again.</p>

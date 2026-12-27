@@ -4,7 +4,7 @@ import { BackLink } from "@/components/admin/back-link";
 import { Stat, StatGrid } from "@/components/admin/charts";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
 import { Badge, Card, CardHeader, CollapsibleCard, PageHeader } from "@/components/ui";
-import { requireStaff } from "@/lib/auth";
+import { can, requireStaff } from "@/lib/auth";
 import { formatDateTime, kes } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { CloseForm } from "./close-form";
@@ -50,7 +50,7 @@ export default async function CloseTillPage() {
         <CloseForm cashSales={Number(t.cash)} cashRefunds={cashRefunds} />
       </Card>
 
-      <CollapsibleCard title="Past closes" subtitle={profile.role === "admin" ? "Every cashier, newest first" : "Yours, newest first"} badge={<Badge>{closes.length}</Badge>}>
+      <CollapsibleCard title="Past closes" subtitle={(await can("pos.view_all")) ? "Every cashier, newest first" : "Yours, newest first"} badge={<Badge>{closes.length}</Badge>}>
         {closes.length === 0 ? <p className="p-5 text-ink-muted">No end-of-day cash count has been saved yet.</p> : (
           <>
             <div className="p-3"><PhoneRows>

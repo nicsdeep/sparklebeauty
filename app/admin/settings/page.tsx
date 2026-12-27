@@ -1,6 +1,6 @@
 import { Settings, Tag } from "lucide-react";
 import { CollapsibleCard, PageHeader } from "@/components/ui";
-import { requireStaff } from "@/lib/auth";
+import { can, requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
 import { StoreSettingsForm } from "./store-form";
@@ -23,6 +23,7 @@ const SHORTCUTS: Shortcut[] = [
 export default async function SettingsPage() {
   const profile = await requireStaff();
   const isAdmin = profile.role === "admin";
+  const canContent = await can("settings.content");
   const supabase = await createClient();
   const [store, hero, announcements, { data: tiers }] = await Promise.all([
     getStoreSettings(),
@@ -58,7 +59,7 @@ export default async function SettingsPage() {
             <p className="border-t border-line px-4 py-3 text-sm text-ink-muted sm:px-5">Each product&apos;s own retail and wholesale prices are set on the product.</p>
           </CollapsibleCard>
 
-          {isAdmin && (
+          {canContent && (
             <>
               <h2 className="px-1 pt-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">Storefront</h2>
               <AnnouncementsForm items={announcements} />

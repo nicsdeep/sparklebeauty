@@ -5,10 +5,10 @@ import type { Page } from "@playwright/test";
  * The password of the test accounts is the DEMO_PASSWORD secret (GitHub Actions, or your shell);
  * it is never in the repository. There is no sign-in without it.
  */
-export async function signInAs(page: Page, who: "admin" | "customer") {
+export async function signInAs(page: Page, who: "admin" | "mn" | "am" | "cashier" | "customer") {
   const password = process.env.DEMO_PASSWORD;
   if (!password) throw new Error("Set DEMO_PASSWORD to run tests that sign in.");
-  await page.getByLabel("Username or email").fill(who === "admin" ? "admin" : "grace.achieng@example.com");
+  await page.getByLabel("Username or email").fill(who === "customer" ? "grace.achieng@example.com" : who);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
   // Say why, rather than timing out later: the secret and the account's password must be the same.

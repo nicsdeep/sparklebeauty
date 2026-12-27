@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import type { Perms } from "@/lib/permissions";
 
 export type Profile = {
   id: string;
-  role: "customer" | "staff" | "admin";
+  role: "customer" | "admin" | "manager" | "associate_manager" | "cashier";
   full_name: string | null;
   phone: string | null;
   email: string | null;
@@ -37,10 +38,23 @@ export async function requireUser(next: string) {
   return profile;
 }
 
-/** Staff and admins only. `next` is where sign-in returns to (the page that asked). */
+/** Team members only (any internal role; what they may open is decided by their permissions). `next` is where sign-in returns to (the page that asked). */
 export async function requireStaff(next = "/admin") {
   const profile = await getProfile();
   if (!profile) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (profile.role === "customer") redirect("/account");
   return profile;
+}
+
+/** What the signed-in person may do (`my_permissions()`), once per request. Empty for customers and visitors. */
+export const getPermissions = cache(async (): Promise<Perms> => {
+  if (!(await getUser())) return {};
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_permissions");
+  return (data ?? {}) as Perms;
+});
+
+/** Whether the signed-in person has this permission. */
+export async function can(key: string) {
+  return !!(await getPermissions())[key];
 }

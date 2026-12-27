@@ -100,7 +100,7 @@ Do last: I5
 | H3 | Forgotten password by email (today staff set a temporary password) | BE | 1 | Open | No | Nicholas | Add an email service, then the reset |
 | H4 | Shop email, TikTok and YouTube links | BE | 1 | Waiting | No | Sparkle | Enter them in Admin, Settings |
 | H5 | Public one-click sign-in as Admin and cashier removed from the sign-in page | Both | 1 | Done | Yes | | |
-| H6 | Four internal roles (Admin, Manager, Associate Manager, Cashier) with permissions set per role and enforced in the database | Both | 5 | Partial | Yes | | Team module (Users, Roles and Permissions), then switch every rule to the permissions |
+| H6 | Four internal roles (Admin, Manager, Associate Manager, Cashier) with permissions set per role and enforced in the database | Both | 5 | Partial | Yes | Hide the remaining buttons a role may not use; owner reviews the default ticks |
 
 ## I. Platform, security and quality
 

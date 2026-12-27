@@ -463,6 +463,37 @@ test("Team: users, roles and the audit trail, on a phone and a desktop, without 
   await noSidewaysScroll(page);
 });
 
+// Each role sees only its own pages (reads only; nothing is saved or sold).
+for (const [who, home, sees, hidden, blocked] of [
+  ["cashier", "/admin/pos", ["POS", "My Sales", "End of Day"], ["Dashboard", "Orders", "Products", "Inventory", "Reports", "Team", "Settings"], ["/admin", "/admin/orders", "/admin/products", "/admin/reports", "/admin/team", "/admin/settings", "/devCH"]],
+  ["am", "/admin/orders", ["Orders", "POS", "Products", "Inventory", "Customers", "Payments", "Invoices"], ["Dashboard", "Reports", "Suggestions", "Team", "Settings", "Activity"], ["/admin", "/admin/reports", "/admin/team", "/admin/team/activity", "/admin/settings"]],
+  ["mn", "/admin", ["Dashboard", "Orders", "POS", "Reports", "Activity", "Settings"], ["Team"], ["/admin/team", "/admin/team/roles"]],
+] as const) {
+  test(`role ${who}: lands on ${home}, sees only its own menu, and is turned away from the rest`, async ({ page }) => {
+    await page.goto("/login");
+    await signInAs(page, who);
+    await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+    expect(new URL(page.url()).pathname).toBe(home);
+    const menu = page.getByRole("navigation", { name: "Admin" }).filter({ visible: true }).first();
+    for (const label of sees) await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
+    for (const label of hidden) await expect(menu.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+    for (const path of blocked) {
+      await page.goto(path);
+      expect(new URL(page.url()).pathname, `${who} opening ${path}`).toBe(home);
+    }
+    if (who === "cashier") {
+      // POS without what a cashier may not do: no discount, no holding a sale, no search of the whole business.
+      await expect(page.getByRole("button", { name: "Discount" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Suspend" })).toHaveCount(0);
+      await expect(page.getByPlaceholder("Search orders, products, customers…")).toHaveCount(0);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/admin/pos/sales", { waitUntil: "networkidle" });
+      await expect(page.getByRole("navigation", { name: "Quick menu" }).getByRole("link")).toHaveCount(3);
+      await noSidewaysScroll(page);
+    }
+  });
+}
+
 test("the report CSV is for staff only", async ({ request }) => {
   expect((await request.get("/admin/reports/export", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
 });
