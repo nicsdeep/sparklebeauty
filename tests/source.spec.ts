@@ -123,7 +123,7 @@ test("the report PDF and DOCX only lay out the page's report (AGENTS §10 rule 1
 
 test("one approved logo, used as supplied (AGENTS §10 rule 13)", () => {
   // The approved file itself, unchanged since Nicholas supplied it.
-  expect(createHash("sha256").update(readFileSync("public/brand/sparkle-logo.svg")).digest("hex")).toBe("b60c202c4195d6d436c4f8112106fce8d57fbfba4cc94d03fa63d38861c5764d");
+  expect(createHash("sha256").update(readFileSync("public/brand/sparkle-logo.svg")).digest("hex")).toBe("832a9ac96c8d71233bf7e507524dbcffd128e19a70cf4f05a0e8db9349612f3d");
   expect(readdirSync("public/brand").filter((f) => f.includes("logo")).sort()).toEqual(["sparkle-logo-dark.svg", "sparkle-logo.png", "sparkle-logo.svg"]);
   // Screens show the SVG; only PDF and DOCX builders (lib/) use the PNG; only the footer uses the white one.
   const uses = sources.flatMap((f) => [...f.text.matchAll(/\/brand\/(sparkle-logo[\w-]*\.\w+)/g)].map((m) => `${f.path} ${m[1]}`));

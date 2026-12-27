@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — The logo is now a true vector (rule 13 changed)
+
+- **What:** `public/brand/sparkle-logo.svg` was one picture inside an SVG with a white background, so it showed a white box on any coloured background and went soft when enlarged. Nicholas asked for a trace and approved it on 2026-12-27. The file is now 33 outline shapes in three flat colours (measured from the picture) with a transparent background; `sparkle-logo.png` (PDF, DOCX) is drawn from it at 1466 × 1073, also transparent.
+- **Rule 13 (AGENTS section 10) now names this file as the approved logo.** Same proportions, so no screen changed its code. The footer's `sparkle-logo-dark.svg` is unchanged.
+- **Tested:** laid over the supplied picture, 99.8% of pixels match (the rest are edge softness). Checked on the shop header, Admin, an invoice, a receipt and the PDF invoice.
+
 ## 2026-12-28 — Claude — Buttons follow the role's permissions; cashier Quick Picks
 
 - **What:** every action in Admin is now shown only to a person whose permissions allow it (the database already refused the rest). Orders: next step and delivery fields need `orders.fulfil`, Cancel needs `orders.cancel`, return decisions `orders.returns`. Stock buttons `inventory.adjust`. Products: Add, Edit, Bulk photos need `products.edit` (`/admin/products/new` and `/photos` are in `ROUTES`; the edit page redirects without it); a saved option's price is locked without `products.price`, with a note. Promotions: Create needs `promotions.manage` (`/admin/promotions/new` in `ROUTES`). Customers: New Customer, online access and KRA PIN follow `customers.lookup`/`customers.manage`; special prices `wholesale.manage`. Payments: matching needs `payments.match`; the M-Pesa switch and tests `settings.mpesa`. Settings: the shop form `settings.shop`.
