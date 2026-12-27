@@ -70,7 +70,7 @@ function Bar({ percent, tone }: { percent: number; tone: string }) {
 }
 
 export default async function CompletenessPage() {
-  await requireStaff();
+  await requireStaff("/devCH");
   const [sections, checks] = await Promise.all([Promise.resolve(loadCompleteness()), healthChecks()]);
   const gaps = sections.flatMap((s) => s.gaps);
   const { queue, waiting, done } = prioritise(gaps);

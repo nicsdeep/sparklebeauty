@@ -37,9 +37,10 @@ export async function requireUser(next: string) {
   return profile;
 }
 
-export async function requireStaff() {
+/** Staff and admins only. `next` is where sign-in returns to (the page that asked). */
+export async function requireStaff(next = "/admin") {
   const profile = await getProfile();
-  if (!profile) redirect("/login?next=/admin");
+  if (!profile) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (profile.role === "customer") redirect("/account");
   return profile;
 }

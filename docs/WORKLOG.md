@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — Cash notes at the till; /devCH link fixes
+
+- **Why:** Nicholas asked for the cash buttons to be the notes 50, 100, 200, 500 and 1,000, and reported the `/devCH` link as broken.
+- **What:** the till's cash buttons are Exact and the five notes; a note adds to the cash received (500 then 100 gives 600). `/devCH` worked only with that exact spelling and, signed out, returned to Admin after sign-in: `middleware.ts` now sends `/devch` in any spelling to `/devCH`, and `requireStaff(next)` returns to the page that asked.
+- **Tested:** see the PR.
+
 ## 2026-12-27 — Claude — A simpler till: no scanner, quick cash amounts, less clutter
 
 - **Why:** Nicholas asked for a simple, seamless till, and to drop the scanner for good: Sparkle finds products by search alone.
