@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Team" };
 
 /**
  * Team, Users: everyone who can sign in to Admin. Admins only (`admin_list_users` refuses anyone else).
- * On a desktop the chosen person opens beside the list; on a phone the same `?user=` shows that
+ * On a wide screen the chosen person opens beside the list; on a phone or tablet the same `?user=` shows that
  * person alone, with Back to the list.
  */
 export default async function TeamUsersPage({ searchParams }: { searchParams: Promise<{ user?: string }> }) {
@@ -33,12 +33,12 @@ export default async function TeamUsersPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={UserCog} title="Team" subtitle="Everyone who can sign in to Admin and the till. One account and one role each."
+      <PageHeader icon={UserCog} title="Team" subtitle="Everyone who can sign in to Admin and POS. One account and one role each."
         action={<Link href="/admin/team?user=new" scroll={false} className={buttonClass()}><UserPlus className="size-4" aria-hidden /> Add User</Link>} />
       <TeamTabs current="users" />
       {error && <Card className="p-5 text-rose-fg">The team could not be loaded. Try again.</Card>}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start">
-        <div className={cx("min-w-0", open && "max-lg:hidden")}>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start">
+        <div className={cx("min-w-0", open && "max-xl:hidden")}>
           <PhoneRows>
             {users.map((u) => (
               <PhoneRow key={u.id} href={`/admin/team?user=${u.id}`} title={<>{u.full_name}{u.id === profile.id && <span className="font-normal text-ink-muted"> (you)</span>}</>}
@@ -69,10 +69,10 @@ export default async function TeamUsersPage({ searchParams }: { searchParams: Pr
             </table>
           </Card>
         </div>
-        <div className={cx("min-w-0", !open && "max-lg:hidden")}>
+        <div className={cx("min-w-0", !open && "max-xl:hidden")}>
           {open ? (
             <>
-              <Link href="/admin/team" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 lg:hidden"><ChevronLeft className="size-4" aria-hidden /> Team</Link>
+              <Link href="/admin/team" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 xl:hidden"><ChevronLeft className="size-4" aria-hidden /> Team</Link>
               <UserForm key={chosen?.id ?? "new"} user={chosen} isSelf={chosen?.id === profile.id} lastSignIn={chosen ? last(chosen) : null} />
             </>
           ) : (

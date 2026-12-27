@@ -5,7 +5,7 @@ export const TEAM_ROLES: { key: TeamRole; label: string; note: string }[] = [
   { key: "admin", label: "Admin", note: "Everything, including users, roles and settings" },
   { key: "manager", label: "Manager", note: "Runs the shop day to day" },
   { key: "associate_manager", label: "Associate Manager", note: "Orders, stock and the shop floor" },
-  { key: "cashier", label: "Cashier", note: "Sells at the till" },
+  { key: "cashier", label: "Cashier", note: "Sells in POS" },
 ];
 
 /** A role's name as shown to people. `staff` is the role every team member has until the four roles are switched on. */

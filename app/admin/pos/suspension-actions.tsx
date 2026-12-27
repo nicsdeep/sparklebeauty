@@ -96,7 +96,7 @@ export function SuspensionActions({ id, reference, expiresAt, compact }: { id: s
       )}
       {dialog === "release" && (
         <SmallDialog title={`Release ${reference}?`} onClose={close}>
-          <p className="text-sm text-ink-muted">The sale is cancelled and its items go back on sale on the website and every till.</p>
+          <p className="text-sm text-ink-muted">The sale is cancelled and its items go back on sale on the website and in the shop.</p>
           {error && <p className="mt-2 text-sm text-rose-fg" role="alert">{error}</p>}
           <div className="mt-4 flex gap-2">
             <Button variant="danger" disabled={busy} onClick={() => run(() => releaseSuspension(id))}>{busy ? "Releasing…" : "Yes, Release"}</Button>

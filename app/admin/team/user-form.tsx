@@ -40,7 +40,7 @@ export function UserForm({ user, isSelf, lastSignIn }: { user: TeamUser | null; 
         {user && (user.active ? <Badge tone="mint">Active</Badge> : <Badge tone="rose">Deactivated</Badge>)}
       </div>
       {user && <p className="mb-4 text-sm text-ink-muted">Last sign-in: {lastSignIn}</p>}
-      <form onSubmit={keepValues(save)} className="grid gap-4">
+      <form onSubmit={keepValues(save)} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
         <Field label="Full name"><input name="full_name" defaultValue={user?.full_name ?? ""} className={inputClass} required /></Field>
         <Field label="Username" hint="What they type to sign in. Small letters and numbers.">
           <input name="username" defaultValue={user?.username ?? ""} className={inputClass} autoCapitalize="none" spellCheck={false} pattern="[a-z][a-z0-9._\-]{1,29}" required />
@@ -57,8 +57,8 @@ export function UserForm({ user, isSelf, lastSignIn }: { user: TeamUser | null; 
         <Field label={user ? "New password (optional)" : "Temporary password"} hint="At least 8 characters. Give it to the person privately.">
           <input name="password" type="password" autoComplete="new-password" minLength={8} required={!user} className={inputClass} />
         </Field>
-        {msg && <p className={msg.ok ? "text-mint-fg" : "text-rose-fg"} role="status">{msg.text}</p>}
-        <div className="flex flex-wrap gap-2">
+        {msg && <p className={`sm:col-span-2 xl:col-span-1 ${msg.ok ? "text-mint-fg" : "text-rose-fg"}`} role="status">{msg.text}</p>}
+        <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1">
           <Button disabled={pending}>{pending ? "Saving…" : user ? "Save Changes" : "Create User"}</Button>
           {user && !isSelf && <Button type="button" variant={user.active ? "danger" : "secondary"} disabled={pending} onClick={toggle}>{user.active ? "Deactivate" : "Reactivate"}</Button>}
         </div>

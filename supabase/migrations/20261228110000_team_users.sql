@@ -143,3 +143,8 @@ begin
           jsonb_build_object('name', v_name, 'before', jsonb_build_object('active', v_was), 'after', jsonb_build_object('active', p_active)));
 end;
 $function$;
+
+-- Words the shop's team uses: "POS" and "end-of-day cash count", not "till".
+update public.permissions set label = 'Sell in POS and print receipts' where key = 'pos.sell';
+update public.permissions set label = 'Do own end-of-day cash count' where key = 'pos.close_till';
+update public.permissions set label = 'See other cashiers'' sales and cash counts' where key = 'pos.view_all';

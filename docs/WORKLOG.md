@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — The Team module (Users, Roles and Permissions, Activity and Audit Logs)
+
+- **What:** `/admin/team` (Users), `/admin/team/roles`, `/admin/team/activity` (the Activity page, moved from `/admin/activity`), admins only, one "Team" menu item. Team left Settings (`staff-users.tsx` deleted). Shared pieces: `lib/team.ts`, `components/admin/team-tabs.tsx`. A chosen person or role is a `?user=` / `?role=` in the address: beside the list on a wide screen, alone with a back link on a phone or tablet. Ticks save one at a time through `setRolePermission` → `set_role_permission()`.
+- **Words (Nicholas, 2026-12-28):** the team does not say "till". Screens say "POS", "POS sale", "End of Day" and "Save Cash Count"; code names (`close_till`, `till_closes`) are unchanged. Use these words in new screens.
+- **Not yet:** the role list in the user form is still Admin or Staff, and the ticks do not control access until the switch-over (next PR), which also gives each role its own menu and puts a cashier straight into POS.
+- **Migration:** `20261228110000_team_users.sql`, apply after merge.
+
 ## 2026-12-28 — Claude — Roles step 1b: the permission table and the one check
 
 - **What:** migration `20261228090000_role_permissions.sql`: `permissions`, `role_permissions`, `has_permission()`, `permission_limit()`, `my_permissions()`, `set_role_permission()`. The Admin always has everything and is not stored. Defaults are proposals for the owner (Nicholas: "do as you recommend, she will later decide"): Manager everything grantable except discounts; Associate Manager without cancel, refund, prices, wholesale and promotion changes, reports, banner content and audit logs; Cashier only sell, close own till and find or add a customer. Discounts are off for every role and carry no assumed percentage.

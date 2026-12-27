@@ -34,10 +34,10 @@ export function describeActivity(r: ActivityRow): { text: string; note: string |
     return { text: `Refunded ${kes(Number(d.amount) || 0)} on order ${order ?? ""}`, note: [str(d.method) && words(String(d.method)), str(d.reference), str(d.reason), str(d.credit_note)].filter(Boolean).join(" · ") || null, href: orderHref, tone: "rose" };
   if (area === "order") return { text: `${ORDER_STEP[verb] ?? `Order ${words(verb)}:`} ${order ?? ""}`, note: null, href: orderHref, tone: "neutral" };
   if (area === "return") return { text: `Return ${words(verb)} on order ${order ?? ""}`, note: str(d.note) ?? str(d.reason), href: orderHref, tone: verb === "declined" ? "rose" : "amber" };
-  if (r.action === "pos.sale") return { text: `Till sale ${order ?? ""} for ${kes(Number(d.total) || 0)}`, note: d.offline ? "Made offline" : null, href: orderHref, tone: "mint" };
+  if (r.action === "pos.sale") return { text: `POS sale ${order ?? ""} for ${kes(Number(d.total) || 0)}`, note: d.offline ? "Made offline" : null, href: orderHref, tone: "mint" };
   if (r.action === "till.closed") {
     const diff = (Number(d.counted) || 0) - (Number(d.expected) || 0);
-    return { text: `Closed the till: counted ${kes(Number(d.counted) || 0)}, expected ${kes(Number(d.expected) || 0)}`,
+    return { text: `End-of-day cash count: counted ${kes(Number(d.counted) || 0)}, expected ${kes(Number(d.expected) || 0)}`,
       note: [diff === 0 ? "Matched" : `${diff < 0 ? "Short" : "Over"} by ${kes(Math.abs(diff))}`, str(d.note)].filter(Boolean).join(" · "), href: "/admin/pos/close", tone: diff === 0 ? "mint" : "rose" };
   }
   if (r.action === "payment.linked") return { text: "Linked an M-Pesa payment to an order", note: order, href: "/admin/payments", tone: "neutral" };
