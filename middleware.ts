@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the Supabase session cookie on every request so server code sees the current user.
 export async function middleware(request: NextRequest) {
+  // The health page's address has capitals (/devCH); any other spelling of it lands there too.
+  const path = request.nextUrl.pathname;
+  if (path !== "/devCH" && path.toLowerCase() === "/devch") return NextResponse.redirect(new URL("/devCH", request.url));
   let response = NextResponse.next({ request });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {

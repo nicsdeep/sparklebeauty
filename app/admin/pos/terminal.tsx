@@ -790,11 +790,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   );
 }
 
-/** The notes a customer is likely to hand over for this total: the next 100, 500 and 1,000 above it. */
-function quickCash(total: number) {
-  const up = (step: number) => Math.ceil((total + 1) / step) * step;
-  return [...new Set([up(100), up(500), up(1000), up(1000) + 1000])].slice(0, 3);
-}
+/** The notes a customer hands over (Nicholas, 2026-12-27). Tapping one adds it to the cash received. */
+const CASH_NOTES = [50, 100, 200, 500, 1000];
 
 function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, onRemove, onBack }: {
   tenders: Tender[]; pay: ReturnType<typeof settle>; online: boolean; total: number; hasItems: boolean;
@@ -839,12 +836,12 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, 
                 aria-label={t.method === "cash" ? `Cash received, payment ${i + 1}` : `Amount, payment ${i + 1}`} />
             )}
             {t.method === "cash" && !split && hasItems && (
-              <div className="grid grid-cols-4 gap-2" role="group" aria-label="Cash received, quick amounts">
-                {[["Exact", total] as const, ...quickCash(total).map((n) => [n.toLocaleString("en-KE"), n] as const)].map(([label, n]) => (
-                  <button key={label} type="button" onClick={() => onUpdate(t.id, { amount: String(n) })}
-                    className={cx("h-10 rounded-xl border text-sm font-semibold transition", Number(t.amount) === n ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-white hover:border-brand-200")}>
-                    {label}
-                  </button>
+              <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Cash received, quick amounts">
+                <button type="button" onClick={() => onUpdate(t.id, { amount: String(total) })}
+                  className={cx("h-10 rounded-xl border text-sm font-semibold transition", Number(t.amount) === total ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-white hover:border-brand-200")}>Exact</button>
+                {CASH_NOTES.map((n) => (
+                  <button key={n} type="button" onClick={() => onUpdate(t.id, { amount: String((Number(t.amount) || 0) + n) })} aria-label={`Add ${n} shillings`}
+                    className="h-10 rounded-xl border border-line bg-white text-sm font-semibold transition hover:border-brand-200 active:bg-brand-50">{n.toLocaleString("en-KE")}</button>
                 ))}
               </div>
             )}
