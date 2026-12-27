@@ -6,9 +6,9 @@ const FILE = { brand: "/brand/sparkle-logo.svg", dark: "/brand/sparkle-logo-dark
 const SIZE = { brand: { width: 1466, height: 1073 }, dark: { width: 1313, height: 1116 } };
 
 /**
- * The Sparkle Beauty and Cosmetics logo. `brand` is the approved full-colour logo, the file Nicholas
- * supplied on 2026-12-22, used exactly as given everywhere the normal logo is shown (AGENTS §10
- * rule 13). `dark` is the all-white version for the navy shop footer, kept until Nicholas supplies
+ * The Sparkle Beauty and Cosmetics logo. `brand` is the approved full-colour logo: a true vector with a
+ * transparent background, traced from the picture Nicholas supplied and approved by him on
+ * 2026-12-27, used exactly as it is everywhere the normal logo is shown (AGENTS §10 rule 13). `dark` is the all-white version for the navy shop footer, kept until Nicholas supplies
  * the approved black-and-white logo. Never redraw, crop, recolour, stretch or restyle either.
  */
 export function Logo({ href = "/", subtitle, size = "md", tone = "brand" }: {
