@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { allowedPath, homeFor, type Perms } from "@/lib/permissions";
 
 // Refreshes the Supabase session cookie on every request so server code sees the current user.
 export async function middleware(request: NextRequest) {
@@ -17,7 +18,19 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  // Admin pages: a signed-in person opens only what their role allows; anything else sends them
+  // to their own start page. (Signed out, the page itself sends them to sign in.) The database
+  // refuses the data as well; this keeps a typed address from showing an empty or broken page.
+  if (user && (path === "/admin" || path.startsWith("/admin/") || path === "/devCH")) {
+    const { data } = await supabase.rpc("my_permissions");
+    const perms = (data ?? {}) as Perms;
+    if (!allowedPath(path, perms)) {
+      const redirect = NextResponse.redirect(new URL(homeFor(perms) ?? "/account", request.url));
+      response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+      return redirect;
+    }
+  }
   return response;
 }
 

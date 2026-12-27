@@ -8,8 +8,8 @@ export const TEAM_ROLES: { key: TeamRole; label: string; note: string }[] = [
   { key: "cashier", label: "Cashier", note: "Sells in POS" },
 ];
 
-/** A role's name as shown to people. `staff` is the role every team member has until the four roles are switched on. */
-export const roleLabel = (role: string) => TEAM_ROLES.find((r) => r.key === role)?.label ?? (role === "staff" ? "Staff" : role);
+/** A role's name as shown to people. */
+export const roleLabel = (role: string) => TEAM_ROLES.find((r) => r.key === role)?.label ?? role;
 
 export type TeamUser = {
   id: string; full_name: string | null; username: string | null; email: string | null; phone: string | null;

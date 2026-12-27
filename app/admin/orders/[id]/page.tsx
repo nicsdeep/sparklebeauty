@@ -7,7 +7,7 @@ import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { OrderActions } from "./order-actions";
 import { RefundForm, type RefundLine } from "./refund-form";
 import { ReturnDecision } from "./return-decision";
-import { getProfile } from "@/lib/auth";
+import { can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { deliveryLabel, formatDateTime, kes, PAYMENT_LABEL, type OrderStatus, type PaymentMethod, channelMeta, RETURN_STATUS_META, type ReturnRequestRow } from "@/lib/format";
 import { ETIMS_META, type EtimsStatus } from "@/lib/invoices";
@@ -44,7 +44,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const itemTax = (order.order_items as { tax_amount: number | null }[]).reduce((n, i) => n + Number(i.tax_amount ?? 0), 0);
   const deliveryLeft = Number(order.delivery_amount) > 0 && !refunds.some((r) => Number(r.delivery_amount) > 0)
     ? Number(order.delivery_amount) + (order.prices_include_vat ? 0 : Number(order.tax_amount) - itemTax) : 0;
-  const canRefund = (await getProfile())?.role === "admin" && ["dispatched", "delivered", "completed"].includes(status)
+  const canRefund = (await can("orders.refund")) && ["dispatched", "delivered", "completed"].includes(status)
     && ["paid", "partially_refunded"].includes(order.payment_status) && (refundLines.length > 0 || deliveryLeft > 0);
   const returns = ([...order.return_requests] as ReturnRequestRow[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
   // An approved return fills in the refund form: the units the customer is sending back.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/admin/perms";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -116,6 +117,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   // Sale being built
   const [lines, setLines] = useState<Line[]>([]);
   const [customer, setCustomer] = useState<PosCustomer | null>(null);
+  const can = useCan();
   const [discountPct, setDiscountPct] = useState("");
   const [tenders, setTenders] = useState<Tender[]>(() => [newTender("mpesa")]);
   const [mpesaSent, setMpesaSent] = useState(false);
@@ -480,10 +482,10 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const actions = {
     F2: () => searchRef.current?.focus(),
     F3: () => setPanel("manual"),
-    F4: () => { setShowDiscount(true); setTimeout(() => discountRef.current?.focus(), 0); },
-    F5: () => window.open("/admin/customers/new", "_blank"),
-    F6: () => lines.length && setPanel("suspend"),
-    F7: () => router.push("/admin/pos/suspended"),
+    F4: () => { if (!can("pos.discount")) return; setShowDiscount(true); setTimeout(() => discountRef.current?.focus(), 0); },
+    F5: () => (can("customers.lookup") || can("customers.manage")) && window.open("/admin/customers/new", "_blank"),
+    F6: () => can("pos.suspend") && lines.length && setPanel("suspend"),
+    F7: () => can("pos.suspend") && router.push("/admin/pos/suspended"),
   } as Record<string, () => void>;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (actions[e.key]) { e.preventDefault(); actions[e.key](); } };
@@ -589,16 +591,19 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           <div className="flex gap-1.5 sm:gap-2 [&>*]:whitespace-nowrap max-sm:[&>*]:gap-1.5 max-sm:[&>*]:px-2.5 max-[419px]:[&>a>svg]:hidden">
             <Button size="sm" onClick={newSale} className="shrink-0" aria-label="New Sale"><Plus className="size-4" /><span>New<span className="max-[359px]:hidden"> Sale</span></span></Button>
             <Link href="/admin/pos/sales" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border border-line bg-white")}><History className="size-4 shrink-0" /><span>Recent<span className="max-sm:hidden"> Sales</span></span></Link>
+            {can("pos.suspend") && (
             <Link href="/admin/pos/suspended" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border bg-white", suspensions.length ? "border-brand-200 text-brand-700" : "border-line")}>
               <PauseCircle className="size-4 shrink-0" /><span>Suspended<span className="max-sm:hidden"> Sales</span> ({suspensions.length})</span>
             </Link>
+            )}
           </div>
 
           <ProductFinder items={items} categories={categories} sheet={sheet} activity={activity} online={online} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
 
           {/* The buttons these keys press are in the sale panel; this only reminds a keyboard user. */}
           <p className="hidden border-t border-line pt-3 text-xs text-ink-muted lg:block">
-            Shortcuts: {([["F2", "Search"], ["F3", "Add by code"], ["F4", "Discount"], ["F5", "New customer"], ["F6", "Suspend"], ["F7", "Suspended sales"]] as const).map(([key, label]) => (
+            Shortcuts: {([["F2", "Search"], ["F3", "Add by code"], ["F4", "Discount"], ["F5", "New customer"], ["F6", "Suspend"], ["F7", "Suspended sales"]] as const)
+              .filter(([key]) => (key !== "F4" || can("pos.discount")) && (key !== "F6" && key !== "F7" || can("pos.suspend"))).map(([key, label]) => (
               <span key={key} className="mr-3 whitespace-nowrap"><kbd className="rounded bg-white px-1 py-0.5 font-sans text-[11px] font-semibold text-ink ring-1 ring-line">{key}</kbd> {label}</span>
             ))}
           </p>
@@ -688,10 +693,10 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 
             {step === "cart" ? (
               <>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid auto-cols-fr grid-flow-col gap-2">
                   {([["Discount", BadgePercent, () => actions.F4(), false, "Apply discount (F4)"],
                      ["Customer", UserPlus, () => { setCustomerOpen(true); setCustomerActive(0); }, false, "Add customer"],
-                     ["Suspend", PauseCircle, () => setPanel("suspend"), !lines.length || pending || !online, online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"]] as const).map(([label, Icon, run, off, title]) => (
+                     ["Suspend", PauseCircle, () => setPanel("suspend"), !lines.length || pending || !online, online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"]] as const).filter(([label]) => (label !== "Discount" || can("pos.discount")) && (label !== "Suspend" || can("pos.suspend"))).map(([label, Icon, run, off, title]) => (
                     <button key={label} type="button" onClick={run} disabled={off} title={title}
                       className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-40">
                       <Icon className="size-4 shrink-0" strokeWidth={1.75} /><span className="truncate">{label === "Suspend" ? "Suspend" : label === "Discount" ? "Discount" : customer ? "Change" : "Customer"}</span>

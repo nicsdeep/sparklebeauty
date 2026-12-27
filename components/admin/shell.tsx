@@ -7,12 +7,15 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LayoutGrid, LogOut, Menu, Package,
   Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, UserCog, Users, Wallet, X,
+  PauseCircle,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
 import { NavNudge } from "@/components/admin/nav-nudge";
 import { NavTrail } from "@/components/admin/back-link";
 import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
+import { PermsProvider } from "@/components/admin/perms";
+import { allowedPath, homeFor, type Perms } from "@/lib/permissions";
 import { cx } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
 import { ActionForm } from "@/components/action-form";
@@ -57,8 +60,9 @@ export type AdminAlert = { text: string; href: string; tone: "brand" | "amber" |
  * Admin frame: sidebar (collapsible on desktop, a drawer on phones) and the top bar with search,
  * View Store, alerts and the user menu. Badge counts and alerts come from the layout (database).
  */
-export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, children }: {
+export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHref, children }: {
   user: { name: string; role: string };
+  perms: Perms;
   newOrders: number;
   lowStock: number;
   alerts: AdminAlert[];
@@ -66,8 +70,18 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  // Team (users, roles, the audit trail) is for admins only; the pages themselves refuse anyone else.
-  const sections = user.role === "admin" ? [...SECTIONS.slice(0, -1), { links: [{ href: "/admin/team", label: "Team", Icon: UserCog }, ...SECTIONS[SECTIONS.length - 1].links] }] : SECTIONS;
+  // Each person's menu holds only the pages their role may open (the pages and the database refuse the rest).
+  const extra = perms["settings.users"] ? [{ href: "/admin/team", label: "Team", Icon: UserCog }]
+    : perms["settings.audit"] ? [{ href: "/admin/team/activity", label: "Activity", Icon: UserCog }] : [];
+  const full = [...SECTIONS.slice(0, -1), { links: [...extra, ...SECTIONS[SECTIONS.length - 1].links] }]
+    .map((sec) => ({ ...sec, links: sec.links.filter((l) => allowedPath(l.href, perms)) })).filter((sec) => sec.links.length > 0);
+  // Someone who only sells (a cashier) gets POS and its own pages, nothing of the Admin around it.
+  const posOnly = full.every((sec) => sec.links.every((l) => l.href === "/admin/pos"));
+  const POS_LINKS = [{ href: "/admin/pos", label: "POS", Icon: Store }, { href: "/admin/pos/sales", label: "My Sales", Icon: ReceiptText },
+    { href: "/admin/pos/suspended", label: "Suspended", Icon: PauseCircle }, { href: "/admin/pos/close", label: "End of Day", Icon: Wallet }].filter((l) => allowedPath(l.href, perms));
+  const sections: typeof SECTIONS = posOnly ? [{ links: POS_LINKS }] : full;
+  const bottom = posOnly ? POS_LINKS : BOTTOM.filter((l) => allowedPath(l.href, perms));
+  const canSearch = allowedPath("/admin/search", perms);
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   // The POS till fills the screen below the header, without the page's width limit.
@@ -106,7 +120,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   // The product form has its own Save bar at the bottom of a phone screen, so no bottom menu there
   // (the menu button opens the drawer). The POS till's cart bar sits just above the bottom menu.
   const bottomBar = !/^\/admin\/products\/(new|[^/]+\/edit)$/.test(pathname);
-  const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  const active = (href: string) => (href === "/admin" || (posOnly && href === "/admin/pos") ? pathname === href : pathname.startsWith(href));
   const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "S";
   const badge = (href: string) => (href === "/admin/orders" && newOrders > 0 ? { n: newOrders, tone: "brand" } : href === "/admin/inventory" && lowStock > 0 ? { n: lowStock, tone: "amber" } : null);
 
@@ -153,7 +167,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
     <div className="min-h-screen bg-surface">
       <aside className={cx("no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] lg:flex", mini ? "w-20 px-2.5 py-3" : "w-60 px-3 py-3")}>
         <div className={cx("mb-3 shrink-0", mini ? "flex justify-center" : "px-2")}>
-          <Logo href="/admin" size="sm" />
+          <Logo href={homeFor(perms) ?? "/admin"} size="sm" />
         </div>
         <div className="-mx-1 flex-1 overflow-y-auto px-1">{nav(mini)}</div>
         {support(mini)}
@@ -163,7 +177,7 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
           <div className="absolute inset-0 bg-ink/30 fade-in" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 left-0 flex w-[17rem] max-w-[85vw] flex-col bg-white shadow-xl drawer-in">
-            <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2.5"><Logo href="/admin" size="sm" />
+            <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2.5"><Logo href={homeFor(perms) ?? "/admin"} size="sm" />
               <button onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button></div>
             <div ref={drawerScroll} onScroll={(e) => { drawerTop.current = e.currentTarget.scrollTop; }} className="flex-1 overflow-y-auto px-3 py-3">{nav(false, true)}{support(false)}</div>
           </div>
@@ -173,9 +187,11 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
       <div className={cx("transition-[padding]", mini ? "lg:pl-20" : "lg:pl-60")}>
         <header className="no-print sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:px-8">
           <button onClick={toggleMenu} className="rounded-full p-2 hover:bg-surface" aria-label={mini ? "Expand menu" : "Menu"}><Menu className="size-6" /></button>
+          {canSearch && <>
           <SearchSuggest scope="admin" placeholder="Search orders, products, customers…" className="hidden max-w-md flex-1 sm:block"
             inputClassName="h-11 rounded-xl border border-line bg-surface text-[15px] focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100" />
           <Link href="/admin/search" className="rounded-full p-2 hover:bg-surface sm:hidden" aria-label="Search"><Search className="size-5" /></Link>
+          </>}
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <Link href="/" className="hidden items-center gap-2 rounded-xl border border-brand-600 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 md:flex">
@@ -206,14 +222,14 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
                 <span className="grid size-10 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{initials}</span>
                 <span className="hidden text-left sm:block">
                   <span className="block text-sm font-semibold leading-tight">{user.name}</span>
-                  <span className="block text-xs capitalize text-ink-muted">{user.role}</span>
+                  <span className="block text-xs text-ink-muted">{user.role}</span>
                 </span>
                 <ChevronDown className="hidden size-4 text-ink-muted sm:block" />
               </button>
               {menu && (
                 <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-lg">
                   <Link href="/" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><ExternalLink className="size-4" /> View Store</Link>
-                  <Link href="/admin/settings" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><Settings className="size-4" /> Settings</Link>
+                  {allowedPath("/admin/settings", perms) && <Link href="/admin/settings" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><Settings className="size-4" /> Settings</Link>}
                   <ActionForm action={signOut}><SubmitButton unstyled className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[15px] text-rose-fg hover:bg-surface"><LogOut className="size-4" /> Sign out</SubmitButton></ActionForm>
                 </div>
               )}
@@ -226,14 +242,14 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
         {/* The Suspense around the page lets a page that is still waiting for its script during
             hydration pause on its own. Without it React resumed hydrating at the wrong place and
             rebuilt the whole admin page in the browser (React error #418), often on live. */}
-        <main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
-          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}><Suspense>{children}</Suspense></main>
+        <PermsProvider perms={perms}><main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
+          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}><Suspense>{children}</Suspense></main></PermsProvider>
       </div>
 
       {bottomBar && (
         <nav aria-label="Quick menu" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-          <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-2 py-1.5">
-            {BOTTOM.map(({ href, label, Icon }) => {
+          <div className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col gap-1 px-2 py-1.5">
+            {bottom.map(({ href, label, Icon }) => {
               const on = active(href);
               return (
                 <Link key={href} href={href} aria-current={on ? "page" : undefined}
@@ -244,11 +260,13 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
                 </Link>
               );
             })}
+            {!posOnly && (
             <button onClick={() => setDrawer(true)} aria-label="More: open the full menu" aria-expanded={drawer}
               className={cx("flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium",
-                !BOTTOM.some((b) => active(b.href)) ? "bg-brand-50 font-semibold text-brand-700" : "text-ink-muted")}>
+                !bottom.some((b) => active(b.href)) ? "bg-brand-50 font-semibold text-brand-700" : "text-ink-muted")}>
               <LayoutGrid className="size-[22px]" strokeWidth={1.75} />More
             </button>
+            )}
           </div>
         </nav>
       )}
