@@ -1,5 +1,9 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Live checks say why a sign-in failed
+
+- The live-site check failed after PR #220 with no readable reason. Playwright's `github` reporter is added in CI, so failures appear as annotations on the check, and `tests/sign-in.ts` fails at once with a plain message when the form refuses the password.
+
 ## 2026-12-28 — Claude — The Team module (Users, Roles and Permissions, Activity and Audit Logs)
 
 - **What:** `/admin/team` (Users), `/admin/team/roles`, `/admin/team/activity` (the Activity page, moved from `/admin/activity`), admins only, one "Team" menu item. Team left Settings (`staff-users.tsx` deleted). Shared pieces: `lib/team.ts`, `components/admin/team-tabs.tsx`. A chosen person or role is a `?user=` / `?role=` in the address: beside the list on a wide screen, alone with a back link on a phone or tablet. Ticks save one at a time through `setRolePermission` → `set_role_permission()`.
