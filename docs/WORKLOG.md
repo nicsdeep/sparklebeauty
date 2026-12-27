@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Roles step 1a: the three new role names
+
+- **Why:** the owner confirmed four internal roles (Admin, Manager, Associate Manager, Cashier), one per person, access set per role; Nicholas approved building with recommended defaults.
+- **What:** migration `20261228080000_app_role_values.sql` adds the three names to `app_role`. Nothing uses them yet; the permission tables follow in the next PR (an enum value cannot be used in the transaction that adds it).
+- **Migration:** apply after merge.
+
 ## 2026-12-27 — Claude — Sign in by username; "Team"; first half of closing the public demo sign-in
 
 - **Why:** the audit for the roles work found that `/login` lets anyone sign in as the Admin or the cashier with one click. Nicholas approved closing it (Step 0) and asked for usernames (`admin`, `cashier`, later `mn` and `am`) sharing one password until the domain is bought, and for "Work Users" to be called "Team".

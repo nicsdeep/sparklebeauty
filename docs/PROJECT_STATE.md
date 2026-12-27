@@ -315,6 +315,7 @@ Migrations, in order:
 66. `20261227150000_mpesa_sweep.sql`: lost M-Pesa confirmations. Extension `pg_net`; table `payment_sweep_tickets` (RLS on, no policies); `site_url()`; `payment_sweep_pending()` and `payment_sweep_ticket_use(p_ticket)` (server only, `service_role`); `payment_sweep_tick()` (run every minute by the `pg_cron` job `mpesa-sweep`: when a prompt has waited more than a minute it calls `/api/pay/sweep?ticket=…` with a one-time ticket good for two minutes).
 67. `20261227180000_settings_audit.sql`: trigger `store_settings_audit` writes `settings.updated` (with the names of the changed columns) to `activity_log`; index `activity_log_created_idx`. The audit trail is shown at `/admin/activity` (admins only), worded by `describeActivity()` in `lib/activity.ts`: a new `activity_log` action gets its wording there.
 68. `20261227200000_profile_usernames.sql`: `profiles.username` (unique, lower-case; only an admin changes it: trigger `guard_profile_username`), set to `admin` and `cashier` for the two internal accounts; `login_email(p_username)` (service role only) for the sign-in form.
+69. `20261228080000_app_role_values.sql`: adds `manager`, `associate_manager` and `cashier` to the `app_role` enum (unused until the permission tables; `staff` stays until its accounts are moved).
 
 Tables in `public`, all with RLS on:
 - **People:**
