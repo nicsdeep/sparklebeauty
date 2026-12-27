@@ -39,6 +39,11 @@ customers who pay the shortcode directly. Added 2026-12-21 (migration `202612211
    - If 25 s pass without an answer, it asks the server instead, at most every 15 s
      (`checkMpesaPayment`). The server queries Safaricom itself when no callback has come for 20 s.
    - Opening Admin → Payments also re-checks prompts still waiting after a minute.
+   - With nobody looking: every minute the database (`pg_cron` job `mpesa-sweep`, `payment_sweep_tick()`)
+     checks for prompts waiting more than a minute and, only if there is one, calls
+     `/api/pay/sweep` with a one-time ticket. The route asks Safaricom about each (`verifyStk`) and
+     records the answer through `payment_stk_result()`. `site_url()` in the database holds the
+     site address: change it in a migration when the domain changes.
    - An attempt Safaricom can't answer for a day becomes `timeout`.
 4. **C2B.** A payment made straight to the shortcode posts to `/api/pay/c2b/confirmation/<token>`,
    which runs `payment_c2b_record`. The payment is matched only when it's safe:
