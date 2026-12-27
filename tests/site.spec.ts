@@ -462,13 +462,15 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
   await sale.getByRole("button", { name: /^Cart$/ }).click();
   await sale.getByRole("button", { name: "Clear sale" }).click();
-  await expect(sale.getByText("Tap a product or scan a barcode to start a sale.")).toBeVisible();
-  // A phone: the cart bar sits above the bottom menu, and colour, size and stock are under More.
+  await expect(sale.getByText("Tap a product or search to start a sale.")).toBeVisible();
+  // A phone: the cart bar sits above the bottom menu, and every filter is under Filters, beside the search box.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("navigation", { name: "Quick menu" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Open Cart/ })).toBeVisible();
-  await page.getByRole("button", { name: /^More filters/ }).click();
-  await expect(page.getByRole("dialog", { name: "More filters" }).getByText("Size / Length")).toBeVisible();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const tillFilters = page.getByRole("dialog", { name: "Filters" });
+  await expect(tillFilters.getByText("Category")).toBeVisible();
+  await expect(tillFilters.getByText("Size / Length")).toBeVisible();
   await noSidewaysScroll(page);
   // A small phone too: the top row of buttons fits (the wider font once pushed it off the screen).
   await page.keyboard.press("Escape");

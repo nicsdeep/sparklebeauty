@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Banknote, BadgePercent, CheckCircle2, ChevronDown, CircleAlert, Clock, CreditCard, History, Mail, Minus, PackagePlus, PauseCircle, Plus,
-  Landmark, Printer, RefreshCw, ScanBarcode, Search, ShoppingCart, Smartphone, Trash2, UserPlus, UserRound, WifiOff, X,
+  Banknote, BadgePercent, CheckCircle2, ChevronDown, CircleAlert, Clock, CreditCard, History, Minus, PauseCircle, Plus,
+  Landmark, Printer, RefreshCw, Search, ShoppingCart, Smartphone, Trash2, UserPlus, UserRound, WifiOff, X,
   ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { Badge, Button, buttonClass, cx, inputClass } from "@/components/ui";
@@ -560,12 +560,12 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       <div className="grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Products */}
         <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
-          <div className="flex items-start justify-between gap-x-4 gap-y-1 max-sm:flex-col">
+          <div className="flex items-start justify-between gap-x-4 gap-y-1 max-sm:items-center">
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight">POS <span className="font-semibold text-ink-muted max-[359px]:hidden">(Point of Sale)</span></h1>
-              <p className="text-sm text-ink-muted">Create in-store sales, add products, apply discounts and take payment.</p>
+              <h1 className="text-2xl font-bold tracking-tight">POS <span className="font-semibold text-ink-muted max-sm:hidden">(Point of Sale)</span></h1>
+              <p className="text-sm text-ink-muted max-sm:hidden">Create in-store sales, add products, apply discounts and take payment.</p>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-1 max-sm:order-first max-sm:items-start">
+            <div className="flex shrink-0 flex-col items-end gap-1">
               <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold" aria-label="Till connection">
                 {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
                 {online ? "Online" : "Offline"}
@@ -596,21 +596,12 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 
           <ProductFinder items={items} categories={categories} sheet={sheet} activity={activity} online={online} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
 
-          <div className="flex flex-wrap gap-1.5 border-t border-line pt-3">
-            {([["F2", "Scan Barcode", ScanBarcode], ["F3", "Manual Product", PackagePlus], ["F4", "Apply Discount", BadgePercent],
-               ["F5", "Add Customer", UserPlus], ["F6", "Suspend Sale", PauseCircle], ["F7", "Suspended Sales", History]] as const).map(([key, label, Icon]) => (
-              <button key={key} onClick={actions[key]} disabled={key === "F6" && !lines.length}
-                className={cx("items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1 text-xs font-medium text-ink transition hover:border-ink/30 disabled:opacity-40", key === "F3" ? "flex" : "hidden lg:flex")}>
-                <Icon className="size-4" strokeWidth={1.7} />{label}<kbd className="hidden rounded bg-surface px-1 text-[10px] text-ink-muted lg:inline">{key}</kbd>
-              </button>
+          {/* The buttons these keys press are in the sale panel; this only reminds a keyboard user. */}
+          <p className="hidden border-t border-line pt-3 text-xs text-ink-muted lg:block">
+            Shortcuts: {([["F2", "Search"], ["F3", "Add by code"], ["F4", "Discount"], ["F5", "New customer"], ["F6", "Suspend"], ["F7", "Suspended sales"]] as const).map(([key, label]) => (
+              <span key={key} className="mr-3 whitespace-nowrap"><kbd className="rounded bg-white px-1 py-0.5 font-sans text-[11px] font-semibold text-ink ring-1 ring-line">{key}</kbd> {label}</span>
             ))}
-            {([["Reprint Last Receipt", Printer], ["Resend Last Receipt", Mail]] as const).map(([label, Icon]) => (
-              <button key={label} onClick={() => lastReceipt && setReceipt(lastReceipt)} disabled={!lastReceipt}
-                className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1 text-xs font-medium text-ink transition hover:border-ink/30 disabled:opacity-40">
-                <Icon className="size-4" strokeWidth={1.7} />{label}
-              </button>
-            ))}
-          </div>
+          </p>
         </section>
 
         {/* Current sale */}
@@ -659,7 +650,12 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             })}
             {!lines.length && (
               <li className="flex h-full flex-col items-center justify-center gap-2 py-8 text-center text-sm text-ink-muted">
-                <ShoppingCart className="size-8 text-ink-muted/50" strokeWidth={1.5} />Tap a product or scan a barcode to start a sale.
+                <ShoppingCart className="size-8 text-ink-muted/50" strokeWidth={1.5} />Tap a product or search to start a sale.
+                {lastReceipt && (
+                  <button type="button" onClick={() => setReceipt(lastReceipt)} className="mt-2 flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:border-brand-200 hover:text-brand-700">
+                    <Printer className="size-4" strokeWidth={1.75} /> Last Receipt
+                  </button>
+                )}
               </li>
             )}
           </ul>
@@ -794,6 +790,12 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   );
 }
 
+/** The notes a customer is likely to hand over for this total: the next 100, 500 and 1,000 above it. */
+function quickCash(total: number) {
+  const up = (step: number) => Math.ceil((total + 1) / step) * step;
+  return [...new Set([up(100), up(500), up(1000), up(1000) + 1000])].slice(0, 3);
+}
+
 function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, onRemove, onBack }: {
   tenders: Tender[]; pay: ReturnType<typeof settle>; online: boolean; total: number; hasItems: boolean;
   onUpdate: (id: string, patch: Partial<Tender>) => void; onAdd: (m: PosPaymentMethod) => void; onRemove: (id: string) => void;
@@ -826,7 +828,7 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, 
                     title={disabled ? "Needs a connection" : undefined}
                     className={cx("flex flex-col items-center gap-1 rounded-xl border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 lg:flex-row lg:justify-center lg:gap-1.5 lg:py-2.5", split ? "py-2" : "py-3",
                       t.method === m ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line hover:border-brand-200")}>
-                    <Icon className={split ? "size-5" : "size-6 lg:size-5"} strokeWidth={1.7} /> {SHORT_LABEL[m]}
+                    <Icon className={cx("lg:max-2xl:hidden", split ? "size-5" : "size-6 lg:size-5")} strokeWidth={1.7} /> {SHORT_LABEL[m]}
                   </button>
                 );
               })}
@@ -835,6 +837,16 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, 
               <input value={t.amount} onChange={(e) => onUpdate(t.id, { amount: e.target.value.replace(/[^\d]/g, "") })} className={inputClass} inputMode="numeric"
                 placeholder={t.method === "cash" ? "Cash received (KES)" : `Amount (KES), blank = balance ${kes(pay.amounts[i])}`}
                 aria-label={t.method === "cash" ? `Cash received, payment ${i + 1}` : `Amount, payment ${i + 1}`} />
+            )}
+            {t.method === "cash" && !split && hasItems && (
+              <div className="grid grid-cols-4 gap-2" role="group" aria-label="Cash received, quick amounts">
+                {[["Exact", total] as const, ...quickCash(total).map((n) => [n.toLocaleString("en-KE"), n] as const)].map(([label, n]) => (
+                  <button key={label} type="button" onClick={() => onUpdate(t.id, { amount: String(n) })}
+                    className={cx("h-10 rounded-xl border text-sm font-semibold transition", Number(t.amount) === n ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-white hover:border-brand-200")}>
+                    {label}
+                  </button>
+                ))}
+              </div>
             )}
             {t.method === "mpesa" && (
               <div className="grid grid-cols-2 gap-2">
