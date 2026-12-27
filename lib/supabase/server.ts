@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { SESSION_ONLY, sessionCookie } from "./session";
 
 /** Supabase client for Server Components, Server Actions and Route Handlers (acts as the signed-in user). */
 export async function createClient() {
@@ -9,7 +10,8 @@ export async function createClient() {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet) => {
         try {
-          toSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+          const sessionOnly = cookieStore.get(SESSION_ONLY)?.value === "1";
+          toSet.forEach(({ name, value, options }) => cookieStore.set(name, value, sessionCookie(options, sessionOnly)));
         } catch {
           // Called from a Server Component: the middleware refreshes the session instead.
         }

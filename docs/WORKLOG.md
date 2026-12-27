@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Sign-in screen in the approved look
+
+- **What:** `/login` is rebuilt to the look Nicholas approved: the shop's own banner picture across the screen (`app/login/frame.tsx`; mirrored from tablets up so the model sits beside the panel and the banner's lettering stays off screen), a white panel with the logo, show or hide password, Remember me, Forgot password and Back to Shop. Still one sign-in: no role choice, no account creation; the account decides where the person lands.
+- **Remember me** (`lib/supabase/session.ts`): ticked keeps the session cookie; unticked sets the marker cookie `sparkle-session-only`, and the three places that write the session cookie (`lib/supabase/server.ts`, `middleware.ts`, `lib/supabase/client.ts`) leave out its lifetime, so the browser forgets it on closing. **A new place that writes the Supabase session cookie must pass its options through `sessionCookie()`.**
+- **Forgot password** (`/login/forgot`): a customer messages the shop on WhatsApp (the one number), a team member asks the Admin. A reset link by email still waits for an email service (H3, now Partial).
+- **Back to Shop** returns a shopper to the shop page they came from, as they left it; otherwise the home page.
+- **Tested:** local build at 1600, 2560, 1024 and 390 wide (no sideways scroll); sign-in ticked (cookie lasts 400 days) and unticked (session cookie, still so after a reload and a token renewal by the browser); show/hide; Back to Shop. Smoke test added.
+- **Not tested:** closing a real browser to see the session end.
+
 ## 2026-12-28 — Claude — The logo is now a true vector (rule 13 changed)
 
 - **What:** `public/brand/sparkle-logo.svg` was one picture inside an SVG with a white background, so it showed a white box on any coloured background and went soft when enlarged. Nicholas asked for a trace and approved it on 2026-12-27. The file is now 33 outline shapes in three flat colours (measured from the picture) with a transparent background; `sparkle-logo.png` (PDF, DOCX) is drawn from it at 1466 × 1073, also transparent.

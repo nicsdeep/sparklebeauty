@@ -504,6 +504,24 @@ for (const [who, home, sees, hidden, blocked] of [
   });
 }
 
+test("sign-in page: one form for everyone, with its helpers", async ({ page }) => {
+  await page.goto("/login", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Sign In" })).toBeVisible();
+  await expect(page.getByLabel("Remember me")).toBeChecked();
+  // Nobody picks a role or creates an account here.
+  await expect(page.getByText(/create account|sign up|register/i)).toHaveCount(0);
+  await page.getByLabel("Password").fill("abc");
+  await page.getByRole("button", { name: "Show what is typed" }).click();
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "text");
+  await expect(page.getByRole("link", { name: "Back to Shop" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noSidewaysScroll(page);
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Message Sparkle on WhatsApp" })).toHaveAttribute("href", /wa\.me\/254702388724/);
+  await noSidewaysScroll(page);
+});
+
 test("the report CSV is for staff only", async ({ request }) => {
   expect((await request.get("/admin/reports/export", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
 });

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { allowedPath, homeFor, type Perms } from "@/lib/permissions";
+import { SESSION_ONLY, sessionCookie } from "@/lib/supabase/session";
 
 // Refreshes the Supabase session cookie on every request so server code sees the current user.
 export async function middleware(request: NextRequest) {
@@ -14,7 +15,8 @@ export async function middleware(request: NextRequest) {
       setAll: (toSet) => {
         toSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        const sessionOnly = request.cookies.get(SESSION_ONLY)?.value === "1";
+        toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, sessionCookie(options, sessionOnly)));
       },
     },
   });

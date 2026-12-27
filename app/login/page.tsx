@@ -1,37 +1,46 @@
 import Link from "next/link";
-import { SubmitButton } from "@/components/submit-button";
 import type { Metadata } from "next";
-import { ChevronLeft } from "lucide-react";
-import { Logo } from "@/components/logo";
-import { Card, Field, inputClass } from "@/components/ui";
-import { signIn } from "./actions";
+import { LogIn, Mail } from "lucide-react";
+import { SubmitButton } from "@/components/submit-button";
 import { ActionForm } from "@/components/action-form";
+import { signIn } from "./actions";
+import { BackToShop } from "./back-to-shop";
+import { LoginFrame } from "./frame";
+import { PasswordField } from "./password-field";
 
 export const metadata: Metadata = { title: "Sign in" };
 
+// One sign-in for everyone. Nobody picks a role and nobody creates an account here: the account
+// decides where the person lands (a customer on their account, each team member on their own
+// start page), and team accounts are made by the Admin in Team.
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
   return (
-    <div className="min-h-screen bg-surface px-4 py-10">
-      <div className="mx-auto max-w-md">
-        <div className="mb-8 flex justify-center"><Logo size="lg" /></div>
-        <Card className="p-6">
-          <h1 className="text-2xl font-bold">Sign in</h1>
-          <p className="mt-1 text-ink-muted">Customers use their email. Team members use their username.</p>
-          {error && (
-            <p className="mt-4 rounded-xl bg-rose-bg px-4 py-3 text-sm text-rose-fg" role="alert">
-              That sign-in didn&apos;t match. Check the username or email, and the password.
-            </p>
-          )}
-          <ActionForm action={signIn} className="mt-5 space-y-4">
-            {next && <input type="hidden" name="next" value={next} />}
-            <Field label="Username or email"><input name="email" type="text" required className={inputClass} autoComplete="username" autoCapitalize="none" spellCheck={false} /></Field>
-            <Field label="Password"><input name="password" type="password" required className={inputClass} autoComplete="current-password" /></Field>
-            <SubmitButton className="w-full">Sign In</SubmitButton>
-          </ActionForm>
-        </Card>
-        <p className="mt-6 text-center"><Link href="/" className="font-semibold text-brand-700 inline-flex items-center gap-1"><ChevronLeft className="size-4" aria-hidden />Back to the shop</Link></p>
-      </div>
-    </div>
+    <LoginFrame>
+      <h1 className="text-center text-[2rem] leading-tight sm:text-4xl">Sign In</h1>
+      <p className="mt-1.5 text-center text-ink-muted">Access your Sparkle Beauty and Cosmetics account</p>
+      {error && (
+        <p className="mt-4 rounded-xl bg-rose-bg px-4 py-3 text-sm text-rose-fg" role="alert">
+          That sign-in didn&apos;t match. Check the username or email, and the password.
+        </p>
+      )}
+      <ActionForm action={signIn} className="mt-5 space-y-3.5">
+        {next && <input type="hidden" name="next" value={next} />}
+        <div className="relative">
+          <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" strokeWidth={1.75} aria-hidden />
+          <input name="email" type="text" required aria-label="Username or email" placeholder="Email or username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+            className="h-13 w-full rounded-xl border border-line bg-white pl-12 pr-4 text-base outline-none transition placeholder:text-ink-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
+        </div>
+        <PasswordField />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-0.5 pb-1.5">
+          <label className="flex items-center gap-2.5 text-[15px]" title="Stay signed in on this device. On a shared shop computer, leave this unticked.">
+            <input type="checkbox" name="remember" defaultChecked className="size-5 rounded accent-brand-600" /> Remember me
+          </label>
+          <Link href="/login/forgot" className="text-[15px] font-semibold text-brand-700 underline-offset-4 hover:underline">Forgot password?</Link>
+        </div>
+        <SubmitButton className="h-14 w-full rounded-full text-lg"><LogIn className="size-5" aria-hidden /> Sign In</SubmitButton>
+      </ActionForm>
+      <div className="mt-4"><BackToShop /></div>
+    </LoginFrame>
   );
 }
