@@ -22,7 +22,7 @@ const PINK = "var(--color-brand-600)";
 const NAVY = "var(--color-navy)";
 
 export default function CartPage() {
-  const { items, ready, setQuantity, remove, subtotal, priceOf, pricing, taxFor, count } = useCart();
+  const { items, ready, setQuantity, remove, subtotal, priceOf, taxFor, count } = useCart();
   const [checkout, update] = useCheckoutState();
   const store = useStore();
   const [code, setCode] = useState(checkout.promoCode ?? "");
@@ -97,7 +97,7 @@ export default function CartPage() {
                     <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                       <Link href={`/product/${item.slug}`} className="text-[17px] font-bold leading-snug hover:text-brand-700 sm:text-[19px]" style={{ color: NAVY }}>{item.name}</Link>
                       <div className="text-right">
-                        <p className={cx("text-[18px] font-extrabold tabular-nums transition-opacity sm:text-[22px]", p.confirmed ? "" : "opacity-60")} style={{ color: PINK }}>{kes(p.unit * item.quantity)}</p>
+                        <p className="text-[18px] font-extrabold tabular-nums sm:text-[22px]" style={{ color: PINK }}>{kes(p.unit * item.quantity)}</p>
                         {item.quantity > 1 && <p className="text-[13px] text-ink-muted">{kes(p.unit)} each{p.unit < p.retail && <span className="ml-1 line-through">{kes(p.retail)}</span>}</p>}
                       </div>
                     </div>
@@ -143,7 +143,7 @@ export default function CartPage() {
             </p>
           )}
           <dl className="space-y-2.5 text-[16px] text-ink">
-            <div className="flex justify-between"><dt>Subtotal</dt><dd className={cx("tabular-nums", pricing && "opacity-60")}>{kes(subtotal)}</dd></div>
+            <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{kes(subtotal)}</dd></div>
             {discount > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount</dt><dd className="tabular-nums">-{kes(discount)}</dd></div>}
             <div className="flex justify-between"><dt>Delivery <span className="text-ink-muted">({city})</span></dt><dd className="tabular-nums">{deliveryLabel("delivery", address, fee)}</dd></div>
           </dl>
@@ -151,7 +151,7 @@ export default function CartPage() {
             <span className="text-[20px] font-extrabold" style={{ color: NAVY }}>Total</span>
             <span className="text-[22px] font-extrabold tabular-nums" style={{ color: PINK }}>{kes(vat.total)}</span>
           </div>
-          {store.vat_registered && vat.tax > 0 && <p className={cx("-mt-2 text-right text-sm text-ink-muted tabular-nums", pricing && "opacity-60")}>Includes VAT (16%): {kes(vat.tax)}</p>}
+          {store.vat_registered && vat.tax > 0 && <p className="-mt-2 text-right text-sm text-ink-muted tabular-nums">Includes VAT (16%): {kes(vat.tax)}</p>}
           <SavingsNudge value={nudges} />
           <ButtonLink href="/checkout" size="lg" className={cx("h-14 w-full gap-3 text-[17px]", problems.length > 0 && "pointer-events-none opacity-50")} aria-disabled={problems.length > 0}>
             <Lock className="size-5" /> Proceed to Checkout <ChevronRight className="size-5" aria-hidden />

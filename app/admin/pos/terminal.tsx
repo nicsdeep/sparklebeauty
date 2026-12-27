@@ -28,6 +28,7 @@ import {
 import { newClientRef } from "@/lib/client-ref";
 import { loadQueue, saveQueue, type QueuedSale } from "./offline-queue";
 import { ProductFinder } from "./product-finder";
+import { readCatalog, writeCatalog } from "./catalog-cache";
 
 export type PosItem = {
   variantId: string; productId: string; sku: string; barcode: string | null; name: string; variantName: string | null; image: string | null;
@@ -81,20 +82,28 @@ export type PosCatalog = {
  * update or a finished sale gives a new `version`). While a reload runs, the till keeps working
  * with what it has.
  */
-export function PosTerminal({ store, cashier, version }: { store: StoreSettings; cashier: string | null; version: number }) {
+export function PosTerminal({ store, cashier, userId, version }: { store: StoreSettings; cashier: string | null; userId: string; version: number }) {
   const [catalog, setCatalog] = useState<PosCatalog | null>(null);
+  // True while the screen shows the list kept on this device and the fresh one is still on its way.
+  const [fromDevice, setFromDevice] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let stop = false;
+    readCatalog(userId).then((kept) => { if (kept && !stop) setCatalog((c) => { if (c) return c; setFromDevice(true); return kept; }); });
+    return () => { stop = true; };
+  }, [userId]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch("/admin/pos/catalog", { cache: "no-store", signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((c: PosCatalog) => { setCatalog(c); setFailed(false); })
+      .then((c: PosCatalog) => { setCatalog(c); setFromDevice(false); setFailed(false); if (userId) writeCatalog(userId, c); })
       .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
     return () => ctrl.abort();
-  }, [version, attempt]);
+  }, [version, attempt, userId]);
 
-  if (catalog) return <Till {...catalog} store={store} cashier={cashier} />;
+  if (catalog) return <Till {...catalog} store={store} cashier={cashier} refreshing={fromDevice} />;
   return (
     <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
       {failed ? (
@@ -110,8 +119,8 @@ export function PosTerminal({ store, cashier, version }: { store: StoreSettings;
   );
 }
 
-function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, activity }: PosCatalog & {
-  store: StoreSettings; cashier: string | null;
+function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, activity, refreshing }: PosCatalog & {
+  store: StoreSettings; cashier: string | null; refreshing: boolean;
 }) {
   const router = useRouter();
   const itemsBy = useMemo(() => new Map(items.map((i) => [i.variantId, i])), [items]);
@@ -610,8 +619,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               <button onClick={() => setPanel("sync")} className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-semibold" aria-label="Connection">
                 {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
                 <span className="max-sm:sr-only lg:max-xl:sr-only">{online ? "Online" : "Offline"}</span>
-                <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-                  {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
+                <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && refreshing ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
+                  {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
                 </span>
               </button>
               {clock && (
@@ -741,7 +750,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               <div className="flex justify-between"><dt className="text-ink-muted">Subtotal</dt><dd className="tabular-nums">{kes(subtotal)}</dd></div>
               {discount > 0 && <div className="flex justify-between"><dt className="text-ink-muted">Discount ({pct}%)</dt><dd className="text-rose-fg tabular-nums">−{kes(discount)}</dd></div>}
               <div className="flex items-end justify-between pt-0.5"><dt className="text-lg font-bold">Total{store.vat_registered && vat.tax > 0 && <span className="block text-xs font-normal text-ink-muted">Includes VAT {kes(vat.tax)}</span>}</dt>
-                <dd className={cx("text-2xl font-extrabold text-brand-600 tabular-nums transition-opacity", allConfirmed ? "" : "opacity-60")}>{kes(total)}</dd></div>
+                <dd className="text-2xl font-extrabold text-brand-600 tabular-nums">{kes(total)}</dd></div>
             </dl>
             {(nudges.wholesale || nudges.wholesaleUnlocked.length > 0) && (
               <div className="space-y-1 text-xs" aria-live="polite">
@@ -785,7 +794,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                 </Button>
               </>
             )}
-            {!allConfirmed && priced.length > 0 && <p className="text-center text-xs text-ink-muted">Confirming prices and stock…</p>}
+            {/* The total shows at once from the price list; the server confirms it before payment can be taken. */}
+            {step === "pay" && !allConfirmed && priced.length > 0 && <p className="text-center text-xs text-ink-muted">Confirming prices and stock…</p>}
           </div>
         </section>
       </div>
