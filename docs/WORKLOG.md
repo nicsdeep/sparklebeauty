@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Roles step 1b: the permission table and the one check
+
+- **What:** migration `20261228090000_role_permissions.sql`: `permissions`, `role_permissions`, `has_permission()`, `permission_limit()`, `my_permissions()`, `set_role_permission()`. The Admin always has everything and is not stored. Defaults are proposals for the owner (Nicholas: "do as you recommend, she will later decide"): Manager everything grantable except discounts; Associate Manager without cancel, refund, prices, wholesale and promotion changes, reports, banner content and audit logs; Cashier only sell, close own till and find or add a customer. Discounts are off for every role and carry no assumed percentage.
+- **Nothing is switched over yet:** no policy, function, page or menu calls `has_permission()`. `is_admin()` still decides everything, and the one `staff` account is unchanged. The switch-over (and moving `staff` to `cashier`) is the next step and needs every `is_admin()` policy and function reviewed.
+- **For the next agent:** new access checks use `has_permission('<key>')`, never a role name. A rule for section 10 is added when the switch-over lands.
+- **Migration:** apply after merge.
+
 ## 2026-12-28 — Claude — Roles step 1a: the three new role names
 
 - **Why:** the owner confirmed four internal roles (Admin, Manager, Associate Manager, Cashier), one per person, access set per role; Nicholas approved building with recommended defaults.
