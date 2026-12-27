@@ -4,7 +4,7 @@ import { BackLink } from "@/components/admin/back-link";
 import { FilterInput, FilterSelect, Pagination } from "@/components/admin/list-controls";
 import { LiveSearch } from "@/components/live-search";
 import { ChevronDown, ChevronRight, Receipt, SlidersHorizontal } from "lucide-react";
-import { Badge, Card, PageHeader, PaymentBadge, cx } from "@/components/ui";
+import { Badge, ButtonLink, Card, PageHeader, PaymentBadge, cx } from "@/components/ui";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
 import { PreviewButton, PreviewRow, PreviewSpace } from "@/components/admin/preview";
 import { OrderPreview } from "../../orders/order-preview";
@@ -62,7 +62,8 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
 
   return (
     <PreviewSpace param="sale"><div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={Receipt} title="Recent Sales" subtitle="View and manage completed POS transactions." back={<BackLink fallback="/admin/pos" label="POS" />} />
+      <PageHeader icon={Receipt} title="Recent Sales" subtitle="View and manage completed POS transactions." back={<BackLink fallback="/admin/pos" label="POS" />}
+        action={<ButtonLink href="/admin/pos/close" variant="secondary">Close Till</ButtonLink>} />
 
       <LiveSearch placeholder="Search order, customer, payment reference…" className="w-full lg:max-w-md" />
       {/* The seven filters stay closed until wanted, and open by themselves when one is in use. */}

@@ -78,7 +78,7 @@ Do last: I5
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F1 | Dashboard, Reports with CSV, PDF, DOCX and print, one source for every sales figure | Both | 4 | Done | No | | |
 | F2 | Test and cancelled orders left out of every figure | BE | 2 | Done | No | | |
-| F3 | End-of-day till close: cash counted against cash sales, per cashier | Both | 2 | Open | No | | Build a till close with expected and counted cash |
+| F3 | End-of-day till close: cash counted against cash sales, per cashier | Both | 2 | Done | No | | |
 | F4 | Audit trail of staff actions on orders, payments and settings | BE | 1 | Partial | No | | Show it in Admin (it is recorded for orders and payments) |
 
 ## G. POS and inventory
