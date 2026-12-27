@@ -468,7 +468,7 @@ test("Team: users, roles and the audit trail, on a phone and a desktop, without 
 
 // Each role sees only its own pages (reads only; nothing is saved or sold).
 for (const [who, home, sees, hidden, blocked] of [
-  ["cashier", "/admin/pos", ["POS", "My Sales", "Close Shift"], ["Dashboard", "Orders", "Products", "Inventory", "Reports", "Team", "Settings"], ["/admin", "/admin/orders", "/admin/products", "/admin/reports", "/admin/team", "/admin/settings", "/devCH"]],
+  ["cashier", "/admin/pos", ["Point of Sale", "My Sales", "Close Shift"], ["Dashboard", "Orders", "Products", "Inventory", "Reports", "Team", "Settings"], ["/admin", "/admin/orders", "/admin/products", "/admin/reports", "/admin/team", "/admin/settings", "/devCH"]],
   ["am", "/admin/orders", ["Orders", "POS", "Products", "Inventory", "Customers", "Payments", "Invoices"], ["Dashboard", "Reports", "Suggestions", "Team", "Settings", "Activity"], ["/admin", "/admin/reports", "/admin/team", "/admin/team/activity", "/admin/settings"]],
   ["mn", "/admin", ["Dashboard", "Orders", "POS", "Reports", "Activity", "Settings"], ["Team"], ["/admin/team", "/admin/team/roles"]],
 ] as const) {
@@ -509,7 +509,9 @@ for (const [who, home, sees, hidden, blocked] of [
 
 test("sign-in page: one form for everyone, with its helpers", async ({ page }) => {
   await page.goto("/login", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "Sign In" })).toBeVisible();
+  // One "Sign In" on the page: the button. No second, large title repeating it.
+  await expect(page.getByText("Sign In", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Access your Sparkle Beauty and Cosmetics account" })).toBeVisible();
   await expect(page.getByLabel("Remember me")).toBeChecked();
   // Nobody picks a role or creates an account here.
   await expect(page.getByText(/create account|sign up|register/i)).toHaveCount(0);

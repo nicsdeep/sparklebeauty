@@ -94,9 +94,28 @@ body {
 .announce-in { animation: announce-in 450ms ease-out both; }
 /* Sign-in screens (app/login/frame.tsx): the panel rises in once; the picture drifts very slowly. */
 @keyframes login-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes login-drift { from { translate: 0 -50%; scale: 1.03; } to { translate: -1.2% -50%; scale: 1.03; } }
 .login-rise { animation: login-rise 500ms ease-out both; }
-.login-drift { animation: login-drift 22s ease-in-out infinite alternate; }
+/* Sign-in picture. The page takes the banner's own pink, and the picture's edges fade into it, so
+   nothing looks cut. Phones and tablets: a band above the panel, the model's head whole. */
+.login-page { background: linear-gradient(to bottom, #fce1e8, #fcd3de); }
+.login-art { position: absolute; inset: 0 0 auto 0; height: 40dvh; overflow: hidden; }
+.login-art img {
+  position: absolute; left: 50%; bottom: 0; height: 88%; width: auto; max-width: none; translate: -59.6% 0;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 80%, transparent 100%), linear-gradient(to right, transparent 30%, #000 42%, #000 70%, transparent 76%);
+  mask-composite: intersect;
+}
+.login-panel { margin-top: 26dvh; }
+@media (min-width: 640px) { .login-art { height: 300px; } .login-panel { margin-top: 150px; } }
+/* A wide screen: the picture stands at the left, mirrored so the model faces the panel, never
+   taller than leaves room above her head. The right-hand fade ends before the banner's lettering. */
+@media (min-width: 900px) and (min-aspect-ratio: 3/2) {
+  .login-art { inset: 0; height: auto; transform: scaleX(-1); }
+  .login-art img {
+    --h: min(84dvh, 46vw); left: auto; right: calc(var(--h) * -0.53); height: var(--h); translate: none;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 9%), linear-gradient(to right, transparent 8%, #000 36%, #000 68%, transparent 75%);
+  }
+  .login-panel { margin-top: 0; }
+}
 /* Admin phone menu (components/admin/shell.tsx): the drawer slides in over a softly dimmed page. */
 @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -109,7 +128,7 @@ body {
   .sparkle-twinkle { animation: none; opacity: 0.9; }
   .sparkle-glow { animation: none; }
   .announce-in { animation: none; }
-  .login-rise, .login-drift { animation: none; }
+  .login-rise { animation: none; }
   .drawer-in, .fade-in, .drawer-up { animation: none; }
 }
 

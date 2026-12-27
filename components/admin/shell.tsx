@@ -75,12 +75,15 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
     : perms["settings.audit"] ? [{ href: "/admin/team/activity", label: "Activity", Icon: UserCog }] : [];
   const full = [...SECTIONS.slice(0, -1), { links: [...extra, ...SECTIONS[SECTIONS.length - 1].links] }]
     .map((sec) => ({ ...sec, links: sec.links.filter((l) => allowedPath(l.href, perms)) })).filter((sec) => sec.links.length > 0);
-  // Someone who only sells (a cashier) gets POS and its own pages, nothing of the Admin around it.
-  const posOnly = full.every((sec) => sec.links.every((l) => l.href === "/admin/pos"));
-  const POS_LINKS = [{ href: "/admin/pos", label: "POS", Icon: Store }, { href: "/admin/pos/sales", label: "My Sales", Icon: ReceiptText },
-    { href: "/admin/pos/suspended", label: "Suspended", Icon: PauseCircle }, { href: "/admin/pos/close", label: "Close Shift", Icon: Wallet }].filter((l) => allowedPath(l.href, perms));
-  const sections: typeof SECTIONS = posOnly ? [{ links: POS_LINKS }] : full;
-  const bottom = posOnly ? POS_LINKS : BOTTOM.filter((l) => allowedPath(l.href, perms));
+  // Someone whose work starts at the POS (a cashier) gets the POS and its own pages first. Whatever
+  // else the Admin ticks for their role in Team appears below by itself, like every other menu here:
+  // Suspended Sales with "hold a sale", Customers with "look up customers", and so on.
+  const posOnly = homeFor(perms) === "/admin/pos";
+  const POS_LINKS = [{ href: "/admin/pos", label: "Point of Sale", short: "POS", Icon: Store }, { href: "/admin/pos/suspended", label: "Suspended Sales", short: "Suspended", Icon: PauseCircle },
+    { href: "/admin/pos/sales", label: "My Sales", short: "My Sales", Icon: ReceiptText }, { href: "/admin/pos/close", label: "Close Shift", short: "Close Shift", Icon: Wallet }].filter((l) => allowedPath(l.href, perms));
+  const others = full.map((sec) => ({ ...sec, links: sec.links.filter((l) => l.href !== "/admin/pos") })).filter((sec) => sec.links.length > 0);
+  const sections: typeof SECTIONS = posOnly ? [{ links: POS_LINKS }, ...others] : full;
+  const bottom: { href: string; label: string; Icon: typeof Store }[] = posOnly ? POS_LINKS.map(({ href, short, Icon }) => ({ href, label: short, Icon })) : BOTTOM.filter((l) => allowedPath(l.href, perms));
   const canSearch = allowedPath("/admin/search", perms);
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -274,7 +277,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
                 </Link>
               );
             })}
-            {!posOnly && (
+            {(!posOnly || others.length > 0) && (
             <button onClick={() => setDrawer(true)} aria-label="More: open the full menu" aria-expanded={drawer}
               className={cx("flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium",
                 !bottom.some((b) => active(b.href)) ? "bg-brand-50 font-semibold text-brand-700" : "text-ink-muted")}>

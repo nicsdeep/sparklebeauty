@@ -17,8 +17,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next, error } = await searchParams;
   return (
     <LoginFrame>
-      <h1 className="text-center text-[2rem] leading-tight sm:text-4xl">Sign In</h1>
-      <p className="mt-1.5 text-center text-ink-muted">Access your Sparkle Beauty and Cosmetics account</p>
+      {/* The button says "Sign In"; a second, large "Sign In" above the form only repeated it. */}
+      <h1 className="text-center font-sans text-base font-normal text-ink-muted">Access your Sparkle Beauty and Cosmetics account</h1>
       {error && (
         <p className="mt-4 rounded-xl bg-rose-bg px-4 py-3 text-sm text-rose-fg" role="alert">
           That sign-in didn&apos;t match. Check the username or email, and the password.

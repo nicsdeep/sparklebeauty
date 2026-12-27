@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Sign-in picture shows the whole head; one "Sign In"; the cashier's menu grows with the ticks
+
+- **Sign-in picture** (Nicholas: "that woman head is cut"): the banner is now placed by `.login-art` in `app/globals.css`. The page takes the banner's own pink and the picture's edges fade into it, so the model's whole head shows with room above it: a band above the panel on phones and tablets, beside the panel (mirrored) on a wide screen. The fade also keeps the banner's lettering out of the mirrored view. The slow drift is gone.
+- **One "Sign In":** the large title above the form repeated the button and is removed; the page's heading is now the line "Access your Sparkle Beauty and Cosmetics account".
+- **Cashier's menu** (`components/admin/shell.tsx`): Point of Sale, Suspended Sales, My Sales, Close Shift, then **any other page the Admin ticks for the role in Team, by itself** (the same `ROUTES`/`allowedPath` every menu reads), then support and Sign Out. The POS frame is now for anyone whose start page is the POS (`homeFor(perms) === "/admin/pos"`), not only for someone with no other page. On a phone the bottom menu gets "More" when there are such extra pages.
+- **Tested:** local build at 1600, 2560, 1024 and 390 wide (no sideways scroll); cashier's menu and POS check as before. **Not tested:** ticking an extra permission for the cashier on live (that would change a real role); the menu logic is the one the Manager and Associate Manager menus already use.
+
 ## 2026-12-28 — Claude — The phone walk through Admin gets three minutes
 
 - **What:** the smoke test "admin pages have no sideways scrolling on a phone" opens fifteen pages and takes about 45 of its 60 seconds on a warm site. In the live-site check after #232 the pages were cold after the deploy and it ran out of time twice, on a different page each time. It now has its own limit of three minutes (`test.setTimeout`). Nothing is skipped and every page is still checked.
