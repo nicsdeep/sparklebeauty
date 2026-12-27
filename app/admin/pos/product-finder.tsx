@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Flame, History, Plus, ScanBarcode, Search, SlidersHorizontal, TriangleAlert, X, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Flame, History, Plus, Search, SlidersHorizontal, TriangleAlert, X, Zap } from "lucide-react";
 import { useDismiss } from "@/components/use-dismiss";
 import { Combobox, FilterChips, type ComboOption } from "@/components/combobox";
 import { ProductResultRow, variantText } from "@/components/product-result-row";
@@ -11,7 +11,7 @@ import { kes } from "@/lib/format";
 import { breakFor, nextBreak, type PriceBreak } from "@/lib/pricing";
 import type { PosCategory, PosItem } from "./terminal";
 
-// The till's product area, following the UX doctrine (§22–§38): search or scan first, and every
+// The till's product area, following the UX doctrine (§22–§38): search first, and every
 // result and card is one exact sellable variant (SKU) with its price and stock. Nothing is listed
 // until the cashier searches, filters or opens a section (Quick Picks, Recent, Fast-Moving, Low
 // Stock, from real sales and stock). Filter values come from the catalogue the page loaded from the
@@ -123,7 +123,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
   }
 
   // Arrow keys move through the results; Enter adds the highlighted one, or an exact SKU/barcode
-  // straight away (a scanner types the code and presses Enter); Escape closes the list.
+  // straight away; Escape closes the list.
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, results.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
@@ -131,7 +131,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
     else if (e.key === "Enter") {
       e.preventDefault();
       const code = query.trim().toLowerCase();
-      // A scanner types the barcode and presses Enter: an exact barcode or SKU adds that item.
+      // A typed code followed by Enter: an exact product code (SKU or the code on the label) adds that item.
       const exact = items.find((i) => i.barcode?.toLowerCase() === code) ?? items.find((i) => i.sku.toLowerCase() === code);
       const pick = exact ?? results[active];
       if (pick) add(pick);
@@ -151,6 +151,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
   const [more, setMore] = useState(false);
   const moreRef = useDismiss(more, () => setMore(false));
   const moreCount = [filters.color, filters.length, filters.stock].filter(Boolean).length;
+  const allCount = moreCount + [filters.category, filters.brand].filter(Boolean).length;
   const [page, setPage] = useState(0);
   useEffect(() => { setPage(0); }, [filters, section, query]);
 
@@ -167,7 +168,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted sm:left-4" />
           <input ref={searchRef} autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
             className="h-12 w-full rounded-2xl border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base shadow-sm focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            placeholder="Search product, SKU, barcode…" aria-label="Search products or scan barcode" autoComplete="off"
+            placeholder="Search name or code…" aria-label="Search products" autoComplete="off"
             role="combobox" aria-expanded={showList} aria-controls="pos-results" aria-activedescendant={showList && results[active] ? `pos-result-${active}` : undefined} />
           {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"
             className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button>}
@@ -196,43 +197,46 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
             </div>
           )}
         </div>
-        {/* Barcode scanners type the code and press Enter; this puts the cursor in search ready for one (F2). */}
-        <button type="button" onClick={() => searchRef.current?.focus()} aria-label="Scan barcode" title="Scan barcode (F2)"
-          className="grid size-12 shrink-0 place-items-center rounded-2xl border border-line bg-white text-ink shadow-sm hover:border-brand-200 hover:text-brand-700"><ScanBarcode className="size-5" strokeWidth={1.75} /></button>
-      </div>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 @3xl:grid-cols-5">
-        <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
-        <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
-        <Combobox className="hidden @3xl:block" label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
-        <Combobox className="hidden @3xl:block" label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
-        <Combobox className="hidden @3xl:block" label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
         <div ref={moreRef} className="relative @3xl:hidden">
-          <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} aria-haspopup="dialog" aria-label={`More filters${moreCount ? `, ${moreCount} on` : ""}`}
-            className={cx("flex h-10 items-center gap-1.5 rounded-xl border bg-white px-3 text-sm font-semibold", moreCount ? "border-brand-300 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
-            <SlidersHorizontal className="size-4" strokeWidth={1.75} /><span className="max-[359px]:sr-only">More</span>
-            {moreCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{moreCount}</span>}
+          <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} aria-haspopup="dialog" aria-label="Filters"
+            className={cx("flex h-12 items-center gap-1.5 rounded-2xl border bg-white px-3.5 text-sm font-semibold shadow-sm", allCount ? "border-brand-300 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
+            <SlidersHorizontal className="size-4" strokeWidth={1.75} /><span className="max-[359px]:sr-only">Filters</span>
+            {allCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white sm:hidden">{allCount}</span>}
+            {moreCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white max-sm:hidden">{moreCount}</span>}
           </button>
           {more && (
             <>
               <div className="fixed inset-0 z-40 bg-ink/30 sm:hidden" aria-hidden onClick={() => setMore(false)} />
-              <div role="dialog" aria-label="More filters"
+              <div role="dialog" aria-label="Filters"
                 className="drawer-up fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 sm:rounded-2xl sm:border sm:border-line">
                 <div className="flex items-center justify-between">
-                  <p className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="size-4 text-brand-600" /> More filters</p>
-                  <button type="button" onClick={() => setMore(false)} aria-label="Close more filters" className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
+                  <p className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="size-4 text-brand-600" /> Filters</p>
+                  <button type="button" onClick={() => setMore(false)} aria-label="Close filters" className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
+                </div>
+                {/* Phones: every filter is in here, so the products start higher up the screen. */}
+                <div className="space-y-3 sm:hidden">
+                  <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
+                  <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
                 </div>
                 <Combobox label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
                 <Combobox label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
                 <Combobox label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
                 <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button type="button" onClick={() => setFilters((f) => ({ ...f, color: "", length: "", stock: "" }))} className="h-11 rounded-xl border border-line text-sm font-semibold">Clear</button>
+                  <button type="button" onClick={() => setFilters(NO_FILTERS)} className="h-11 rounded-xl border border-line text-sm font-semibold">Clear</button>
                   <button type="button" onClick={() => setMore(false)} className="h-11 rounded-xl bg-brand-600 text-sm font-semibold text-white">Done</button>
                 </div>
               </div>
             </>
           )}
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 items-end gap-2 max-sm:hidden @3xl:grid-cols-5">
+        <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
+        <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
+        <Combobox className="hidden @3xl:block" label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
+        <Combobox className="hidden @3xl:block" label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
+        <Combobox className="hidden @3xl:block" label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
       </div>
       <FilterChips chips={chips} onClearAll={() => setFilters(NO_FILTERS)} />
 

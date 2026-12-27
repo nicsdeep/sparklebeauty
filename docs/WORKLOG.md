@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — A simpler till: no scanner, quick cash amounts, less clutter
+
+- **Why:** Nicholas asked for a simple, seamless till, and to drop the scanner for good: Sparkle finds products by search alone.
+- **What** (`app/admin/pos/terminal.tsx`, `product-finder.tsx`): the scan button and scan wording are gone (a typed code plus Enter still adds the product). Cash shows Exact and the next round amounts, so most cash sales need no typing. The row of eight shortcut buttons under the products is replaced by one line naming F2 to F7, which still work; Reprint and Resend (they did the same thing) are one Last Receipt button in the empty sale panel. On phones the description is gone, the connection pill sits beside the title, and Category and Brand moved into one Filters button beside the search box, so four products show before scrolling instead of two. The payment buttons no longer clip "M-Pesa" on laptops.
+- **Not changed:** how a sale is priced, paid, recorded or printed.
+- **Decision recorded** in `docs/PROJECT_STATE.md`. Smoke test updated.
+- **Tested:** see the PR.
+
 ## 2026-12-27 — Claude — Staff audit trail shown in Admin (gap F4 closed)
 
 - **Why:** `activity_log` recorded who cancelled, refunded, sold, adjusted stock and so on, but no screen showed it.
