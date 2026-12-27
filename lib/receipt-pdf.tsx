@@ -66,7 +66,7 @@ function ReceiptPdf({ r, store, origin }: { r: ReceiptData; store: StoreSettings
             <View key={k} style={{ flexDirection: "row", marginTop: 1.5 }}><Text style={{ width: 50 }}>{k}</Text><Text style={{ color: C.navy, fontWeight: 500, flex: 1 }}>{v}</Text></View>
           ))}
         </View>
-        {r.offline ? <Text style={[s.center, { marginTop: 4, color: C.muted, fontSize: 7.5 }]}>Taken offline · recorded when the till reconnects</Text> : null}
+        {r.offline ? <Text style={[s.center, { marginTop: 4, color: C.muted, fontSize: 7.5 }]}>Taken offline · recorded when the connection returns</Text> : null}
 
         <View style={s.dashed} />
         {/* Items */}

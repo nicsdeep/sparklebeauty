@@ -5,8 +5,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, History, LayoutDashboard, LayoutGrid, LogOut, Menu, Package,
-  Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, Users, Wallet, X,
+  BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LayoutGrid, LogOut, Menu, Package,
+  Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, UserCog, Users, Wallet, X,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
 import { NavNudge } from "@/components/admin/nav-nudge";
@@ -66,8 +66,8 @@ export function AdminShell({ user, newOrders, lowStock, alerts, supportHref, chi
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  // The audit trail is for admins only (the page itself refuses anyone else).
-  const sections = user.role === "admin" ? [...SECTIONS.slice(0, -1), { links: [{ href: "/admin/activity", label: "Activity", Icon: History }, ...SECTIONS[SECTIONS.length - 1].links] }] : SECTIONS;
+  // Team (users, roles, the audit trail) is for admins only; the pages themselves refuse anyone else.
+  const sections = user.role === "admin" ? [...SECTIONS.slice(0, -1), { links: [{ href: "/admin/team", label: "Team", Icon: UserCog }, ...SECTIONS[SECTIONS.length - 1].links] }] : SECTIONS;
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   // The POS till fills the screen below the header, without the page's width limit.

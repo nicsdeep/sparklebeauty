@@ -101,7 +101,7 @@ export function PosTerminal({ store, cashier, version }: { store: StoreSettings;
           <Button size="sm" onClick={() => { setFailed(false); setAttempt((a) => a + 1); }}><RefreshCw className="size-4" /> Try again</Button>
         </div>
       ) : (
-        <p className="flex items-center gap-2 text-sm text-ink-muted"><RefreshCw className="size-4 animate-spin" /> Opening the till…</p>
+        <p className="flex items-center gap-2 text-sm text-ink-muted"><RefreshCw className="size-4 animate-spin" /> Opening POS…</p>
       )}
     </div>
   );
@@ -255,7 +255,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   }));
 
   function pickCustomer(c: PosCustomer | null) {
-    if (c && !online && !sheets[c.id]) { setError("Offline: this customer's prices aren't loaded on this till, so they can't be selected until the connection returns."); return; }
+    if (c && !online && !sheets[c.id]) { setError("Offline: this customer's prices aren't loaded on this device, so they can't be selected until the connection returns."); return; }
     setCustomer(c);
     setCustomerQuery("");
     setCustomerOpen(false);
@@ -566,7 +566,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               <p className="text-sm text-ink-muted max-sm:hidden">Create in-store sales, add products, apply discounts and take payment.</p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold" aria-label="Till connection">
+              <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold" aria-label="Connection">
                 {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
                 {online ? "Online" : "Offline"}
                 <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
@@ -582,7 +582,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           </div>
           {!online && (
             <p className="flex items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg" role="status">
-              <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this till and sent when the connection returns. Stock shown is the last known count, not live.
+              <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this device and sent when the connection returns. Stock shown is the last known count, not live.
             </p>
           )}
 
@@ -729,7 +729,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
         <div className="fixed inset-0 z-[60] flex items-start justify-center bg-ink/40 p-4 pt-20" role="dialog" aria-modal="true" onClick={() => setPanel(null)}>
           <div className="w-full max-w-lg rounded-3xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">{{ suspend: "Suspend Sale", manual: "Manual Product", sync: "Till Connection" }[panel]}</h2>
+              <h2 className="text-lg font-bold">{{ suspend: "Suspend Sale", manual: "Manual Product", sync: "Connection" }[panel]}</h2>
               <button onClick={() => setPanel(null)} aria-label="Close" className="p-1"><X className="size-5" /></button>
             </div>
             {panel === "suspend" && (
@@ -746,7 +746,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             {panel === "manual" && <ManualProduct items={items} onAdd={(i, q) => { addItem(i, q); setPanel(null); }} />}
             {panel === "sync" && (
               <div className="space-y-3 text-[15px]">
-                <p>{online ? (live === "live" ? "Connected. Stock and prices update live from the shared database." : "Connected. Live updates are reconnecting…") : "Offline. Cash sales are kept on this till and sent automatically when the connection returns."}</p>
+                <p>{online ? (live === "live" ? "Connected. Stock and prices update live from the shared database." : "Connected. Live updates are reconnecting…") : "Offline. Cash sales are kept on this device and sent automatically when the connection returns."}</p>
                 {queue.length > 0 ? (
                   <ul className="divide-y divide-line rounded-xl border border-line">
                     {queue.map((s) => (
@@ -902,7 +902,7 @@ function ReceiptDialog({ receipt, store, onNewSale, onClose }: { receipt: Receip
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4" role="dialog" aria-modal="true" aria-label="Receipt">
       <div className="my-auto w-full max-w-sm space-y-4">
         <p className="no-print flex items-center justify-center gap-2 font-semibold text-white">
-          {receipt.offline ? <WifiOff className="size-5" /> : <CheckCircle2 className="size-5" />} {receipt.offline ? "Saved on this till" : "Sale complete"}
+          {receipt.offline ? <WifiOff className="size-5" /> : <CheckCircle2 className="size-5" />} {receipt.offline ? "Saved on this device" : "Sale complete"}
         </p>
         <ReceiptDocument receipt={receipt} store={store} />
         <div className="no-print space-y-2 rounded-3xl bg-white p-4">

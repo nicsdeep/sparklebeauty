@@ -84,7 +84,7 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[11.5px]">
           {meta.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd className="font-medium" style={{ color: C.navy }}>{v}</dd></Fragment>)}
         </dl>
-        {r.offline && <p className="mt-2 rounded px-2 py-1 text-center text-[10.5px]" style={{ background: C.gray, color: C.muted }}>Taken offline · recorded when the till reconnects</p>}
+        {r.offline && <p className="mt-2 rounded px-2 py-1 text-center text-[10.5px]" style={{ background: C.gray, color: C.muted }}>Taken offline · recorded when the connection returns</p>}
 
         <Dashed />
         {/* Items */}

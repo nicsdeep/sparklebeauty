@@ -24,7 +24,7 @@ const TABS = [
 const STATUS: Record<string, { label: string; tone: "mint" | "amber" | "rose" | "neutral" | "info" }> = {
   pending: { label: "Waiting", tone: "amber" },
   paid: { label: "Paid", tone: "mint" },
-  matched: { label: "Till sale confirmed", tone: "mint" },
+  matched: { label: "POS sale confirmed", tone: "mint" },
   cancelled: { label: "Cancelled", tone: "neutral" },
   timeout: { label: "Timed out", tone: "neutral" },
   failed: { label: "Failed", tone: "rose" },

@@ -411,11 +411,8 @@ test("admin settings: a summary first, closed sections, shortcuts that open them
   await expect(page.locator("main details[open]")).toHaveCount(0);
   await expect(page.locator("main input:visible")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save Settings" })).toHaveCount(1);
-  // On a phone Team comes before Save Settings.
-  const top = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!.y;
-  expect(await top(page.locator("#users"))).toBeLessThan(await top(page.getByRole("button", { name: "Save Settings" })));
   const shortcuts = page.getByRole("navigation", { name: "Settings sections" }).getByRole("link");
-  await expect(shortcuts).toHaveCount(6);
+  await expect(shortcuts).toHaveCount(5);
   await shortcuts.filter({ hasText: "Tax and KRA" }).click();
   await expect(page.locator("#tax")).toHaveAttribute("open", "");
   await expect(page.locator("input[name=kra_pin]")).toBeVisible();
@@ -425,10 +422,40 @@ test("admin settings: a summary first, closed sections, shortcuts that open them
   await page.locator("#shop").getByRole("button", { name: "Done" }).click();
   await expect(page.locator("#shop dl")).toContainText("Typed but not saved");
   await expect(page.getByText("You have unsaved changes.")).toBeVisible();
-  // Team members are edited in a sheet.
-  await page.getByRole("button", { name: "Add Work User" }).click();
-  await expect(page.getByRole("dialog", { name: "New work user" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await noSidewaysScroll(page);
+});
+
+test("Team: users, roles and the audit trail, on a phone and a desktop, without saving anything", async ({ page }) => {
+  await page.goto("/login");
+  await signInAs(page, "admin");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  // Desktop: the chosen person opens beside the list, and Back closes them.
+  await page.goto("/admin/team", { waitUntil: "networkidle" });
+  await expect(page.getByRole("navigation", { name: "Team sections" }).getByRole("link")).toHaveCount(3);
+  await page.locator("table").getByRole("link", { name: "Sparkle Admin" }).click();
+  await expect(page).toHaveURL(/user=/);
+  await expect(page.locator("input[name=username]")).toHaveValue("admin");
+  await expect(page.locator("table")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("input[name=username]")).toHaveCount(0);
+  // Roles: four roles; the Admin cannot be changed; a cashier can never be given stock.
+  await page.goto("/admin/team/roles?role=cashier", { waitUntil: "networkidle" });
+  await expect(page.getByRole("navigation", { name: "Roles" }).getByRole("link")).toHaveCount(4);
+  await page.locator("summary", { hasText: "Inventory" }).click();
+  await expect(page.getByLabel("Receive and adjust stock")).toBeDisabled();
+  await page.goto("/admin/team/roles?role=admin", { waitUntil: "networkidle" });
+  await page.locator("summary", { hasText: "Settings" }).click();
+  await expect(page.getByLabel("Users, roles and permissions")).toBeChecked();
+  await expect(page.getByLabel("Users, roles and permissions")).toBeDisabled();
+  // Phone: the list alone, then one role alone with a way back.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/team/roles", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Manager", exact: true })).toBeHidden();
+  await page.getByRole("navigation", { name: "Roles" }).getByRole("link", { name: /^Cashier/ }).click();
+  await expect(page.getByRole("heading", { name: "Cashier", exact: true })).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.goto("/admin/team/activity", { waitUntil: "networkidle" });
+  await expect(page.getByRole("navigation", { name: "Activity views" })).toBeVisible();
   await noSidewaysScroll(page);
 });
 

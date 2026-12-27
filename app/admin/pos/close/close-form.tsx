@@ -48,7 +48,7 @@ export function CloseForm({ cashSales, cashRefunds }: { cashSales: number; cashR
         </Field>
       )}
       {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
-      <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending || counted === ""}>{pending ? "Closing…" : "Close Till"}</Button>
+      <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending || counted === ""}>{pending ? "Saving…" : "Save Cash Count"}</Button>
     </form>
   );
 }

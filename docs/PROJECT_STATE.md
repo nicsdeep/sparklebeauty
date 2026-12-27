@@ -317,6 +317,7 @@ Migrations, in order:
 68. `20261227200000_profile_usernames.sql`: `profiles.username` (unique, lower-case; only an admin changes it: trigger `guard_profile_username`), set to `admin` and `cashier` for the two internal accounts; `login_email(p_username)` (service role only) for the sign-in form.
 69. `20261228080000_app_role_values.sql`: adds `manager`, `associate_manager` and `cashier` to the `app_role` enum (unused until the permission tables; `staff` stays until its accounts are moved).
 70. `20261228090000_role_permissions.sql`: the one permission framework. `permissions` (31 keys in 11 areas; `admin_only`, `cashier_allowed`, `has_limit`), `role_permissions` (Manager, Associate Manager, Cashier; proposed defaults; discounts off with no limit assumed), `has_permission(key)`, `permission_limit(key)`, `my_permissions()`, and `set_role_permission()` (admin only; logs `role.permission_changed` with before and after). Not used by any policy or function yet.
+71. `20261228110000_team_users.sql`: `admin_list_users()` returns `username` and every non-customer; `admin_save_staff_user()` takes `p_username`, logs before and after, and no longer reactivates a deactivated person; `active_admin_exists()` guards the last active Admin in save and in `admin_set_user_active()`; three permission labels reworded (no "till").
 
 Tables in `public`, all with RLS on:
 - **People:**

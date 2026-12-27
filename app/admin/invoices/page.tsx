@@ -91,7 +91,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           </Card>
         </>
       ) : (
-        <EmptyState title={q ? "No matching invoices" : "No invoices yet"}>Invoices are issued automatically when an order is paid: a till sale, an online payment or cash on delivery.</EmptyState>
+        <EmptyState title={q ? "No matching invoices" : "No invoices yet"}>Invoices are issued automatically when an order is paid: a POS sale, an online payment or cash on delivery.</EmptyState>
       )}
       <InvoicePreview />
     </div></PreviewSpace>

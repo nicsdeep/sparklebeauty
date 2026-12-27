@@ -304,25 +304,35 @@ export async function saveStoreSettings(formData: FormData): Promise<ActionResul
   return { ok: true, data: undefined };
 }
 
-export async function saveStaffUser(formData: FormData): Promise<ActionResult> {
+export async function saveStaffUser(formData: FormData): Promise<ActionResult<string>> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_save_staff_user", {
+  const { data, error } = await supabase.rpc("admin_save_staff_user", {
     p_email: text(formData, "email"),
     p_full_name: text(formData, "full_name"),
     p_phone: text(formData, "phone") || null,
     p_role: text(formData, "role") === "admin" ? "admin" : "staff",
     p_password: String(formData.get("password") ?? "") || null,
+    p_username: text(formData, "username") || null,
   });
   if (error) return fail(error);
-  revalidatePath("/admin/settings");
-  return { ok: true, data: undefined };
+  revalidatePath("/admin/team");
+  return { ok: true, data: data as string };
 }
 
 export async function setUserActive(userId: string, active: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_set_user_active", { p_user_id: userId, p_active: active });
   if (error) return fail(error);
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/team");
+  return { ok: true, data: undefined };
+}
+
+/** Ticks or unticks one permission for a role. The database refuses anyone but an admin. */
+export async function setRolePermission(role: string, permission: string, allowed: boolean, limit: number | null): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_role_permission", { p_role: role, p_permission: permission, p_allowed: allowed, p_limit: limit });
+  if (error) return fail(error);
+  revalidatePath("/admin/team/roles");
   return { ok: true, data: undefined };
 }
 

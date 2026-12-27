@@ -9,7 +9,7 @@ import { formatDateTime, kes } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { CloseForm } from "./close-form";
 
-export const metadata: Metadata = { title: "Close Till" };
+export const metadata: Metadata = { title: "End of Day" };
 
 type Summary = { from_at: string; sales_count: number; cash_refunds: number; totals: { cash: number; mpesa: number; card: number; bank_transfer: number; other: number } };
 type Close = { id: string; to_at: string; sales_count: number; expected_cash: number; counted_cash: number; difference: number; note: string | null; cashier: { full_name: string | null } | null };
@@ -35,8 +35,8 @@ export default async function CloseTillPage() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={Wallet} title="Close Till" back={<BackLink fallback="/admin/pos/sales" label="Recent Sales" />}
-        subtitle={summary ? <>Your sales since {formatDateTime(summary.from_at)}{profile.full_name ? `, ${profile.full_name}` : ""}.</> : "Your till could not be read. Try again."} />
+      <PageHeader icon={Wallet} title="End of Day" back={<BackLink fallback="/admin/pos/sales" label="Recent Sales" />}
+        subtitle={summary ? <>Your sales since {formatDateTime(summary.from_at)}{profile.full_name ? `, ${profile.full_name}` : ""}.</> : "Your sales could not be read. Try again."} />
 
       <StatGrid>
         <Stat label="Sales" value={String(summary?.sales_count ?? 0)} icon={Receipt} />
@@ -51,7 +51,7 @@ export default async function CloseTillPage() {
       </Card>
 
       <CollapsibleCard title="Past closes" subtitle={profile.role === "admin" ? "Every cashier, newest first" : "Yours, newest first"} badge={<Badge>{closes.length}</Badge>}>
-        {closes.length === 0 ? <p className="p-5 text-ink-muted">No till has been closed yet.</p> : (
+        {closes.length === 0 ? <p className="p-5 text-ink-muted">No end-of-day cash count has been saved yet.</p> : (
           <>
             <div className="p-3"><PhoneRows>
               {closes.map((c) => (

@@ -63,7 +63,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
   return (
     <PreviewSpace param="sale"><div className="space-y-4 lg:space-y-5">
       <PageHeader icon={Receipt} title="Recent Sales" subtitle="View and manage completed POS transactions." back={<BackLink fallback="/admin/pos" label="POS" />}
-        action={<ButtonLink href="/admin/pos/close" variant="secondary">Close Till</ButtonLink>} />
+        action={<ButtonLink href="/admin/pos/close" variant="secondary">End of Day</ButtonLink>} />
 
       <LiveSearch placeholder="Search order, customer, payment reference…" className="w-full lg:max-w-md" />
       {/* The seven filters stay closed until wanted, and open by themselves when one is in use. */}
@@ -83,7 +83,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
         </div>
       </details>
 
-      <PhoneRows empty={!sales.length && <Card><p className="px-4 py-12 text-center text-ink-muted">{backQuery.size ? "No sales match these filters." : "No till sales yet."}</p></Card>}>
+      <PhoneRows empty={!sales.length && <Card><p className="px-4 py-12 text-center text-ink-muted">{backQuery.size ? "No sales match these filters." : "No POS sales yet."}</p></Card>}>
         {sales.map((s) => {
           const methods = [...new Set(s.payments.filter((p) => p.status !== "failed").map((p) => PAYMENT_LABEL[p.method] ?? p.method))];
           const units = s.order_items.reduce((n, i) => n + i.quantity, 0);
@@ -127,7 +127,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
                   </PreviewRow>
                 );
               })}
-              {!sales.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-muted">{backQuery.size ? "No sales match these filters." : "No till sales yet."}</td></tr>}
+              {!sales.length && <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-muted">{backQuery.size ? "No sales match these filters." : "No POS sales yet."}</td></tr>}
             </tbody>
           </table>
         </div>
