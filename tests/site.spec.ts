@@ -40,6 +40,9 @@ for (const width of WIDTHS) {
 }
 
 test("admin pages have no sideways scrolling on a phone", async ({ page }) => {
+  // Fifteen pages in one test: about 45 seconds on a warm site, more just after a deploy, when the
+  // pages are cold. The usual minute was not enough then (live-site check of #232).
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/login");
   await signInAs(page, "admin");

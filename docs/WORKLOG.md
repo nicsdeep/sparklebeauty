@@ -1,5 +1,10 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — The phone walk through Admin gets three minutes
+
+- **What:** the smoke test "admin pages have no sideways scrolling on a phone" opens fifteen pages and takes about 45 of its 60 seconds on a warm site. In the live-site check after #232 the pages were cold after the deploy and it ran out of time twice, on a different page each time. It now has its own limit of three minutes (`test.setTimeout`). Nothing is skipped and every page is still checked.
+- **Tested:** the full live suite after #232: 41 passed; this test alone twice: 43 s and 41 s.
+
 ## 2026-12-28 — Claude — POS in the approved look; "Close Shift" replaces "End of Day" (rule 17 wording changed)
 
 - **Wording (every agent):** screens now say **"Close Shift"**, not "End of Day" (Nicholas: the words cashiers use). AGENTS §10 rule 17's wording sentence is changed; the menu, the page, `CONCURRENCY_DOCTRINE.md`, PROJECT_STATE and COMPLETENESS follow. The route stays `/admin/pos/close`; no database name changes.
