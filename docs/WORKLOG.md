@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Order rules made fast again after the roles switch-over
+
+- **Why:** after the switch-over the live checks took 18 minutes instead of 4 and six timed out. The new read rule on `orders` called `has_permission()` inside a sub-select that also used a column, so Postgres ran it for every row, and every table that hangs off an order ran it again.
+- **What:** migration `20261228170000_fast_order_rules.sql`. Same access for every role (row counts identical before and after for Admin, Manager, Associate Manager, Cashier and a customer); reading all seven tables went from about 600 ms to about 10 ms.
+- **For the next agent:** in a policy, keep a permission check on its own inside `(select public.has_permission('<key>'))`, never in the same sub-select as a column of the row.
+
 ## 2026-12-28 — Claude — Roles switched on: four roles, access by permission everywhere
 
 - **What:** migration `20261228150000_roles_switch_over.sql` (PROJECT_STATE 72) and the app side: `lib/permissions.ts` (page → permission, `allowedPath`, `homeFor`), `getPermissions()` / `can()` in `lib/auth.ts`, `useCan()` in `components/admin/perms.tsx`; the middleware turns a signed-in person away from pages their role may not open; sign-in lands each role on its own start page; menu, bottom bar, header search and alerts show only what the role may use; someone who only sells gets a POS-only frame (POS, My Sales, Suspended, End of Day). POS hides Discount and Suspend without the permission. Team's role list is the four roles.
