@@ -8,20 +8,24 @@ const WIDTHS = [320, 390, 768, 1280];
 const PRODUCT = "/product/amara-baobab-lotion-ama-1339"; // two sizes, each with its own photo
 
 async function noSidewaysScroll(page: Page) {
-  // On failure the message names the element that sticks out furthest, so the cause is in the log.
-  const { extra, widest } = await page.evaluate(() => {
+  // Polled for up to 2 s: after a test shrinks a desktop window to a phone, the admin menu's
+  // padding slides away over 150 ms and the page is briefly too wide (real phones never do this).
+  // A page that stays too wide still fails, and the message names the element that sticks out.
+  const measure = () => page.evaluate(() => {
     const extra = document.documentElement.scrollWidth - window.innerWidth;
     let widest = "";
     if (extra > 0) {
       let max = 0;
       for (const el of document.querySelectorAll("body *")) {
         const right = el.getBoundingClientRect().right;
-        if (right > max) { max = right; widest = `<${el.tagName.toLowerCase()} class="${String(el.getAttribute("class") ?? "").slice(0, 120)}"> "${(el.textContent ?? "").trim().slice(0, 60)}" ends at ${Math.round(right)}px of ${window.innerWidth}px`; }
+        if (right > max) { max = right; widest = `<${el.tagName.toLowerCase()}> "${(el.textContent ?? "").trim().slice(0, 60)}" ends at ${Math.round(right)}px of ${window.innerWidth}px`; }
       }
     }
     return { extra, widest };
   });
-  expect(extra, `page is wider than the screen: ${widest}`).toBeLessThanOrEqual(0);
+  let last = await measure();
+  for (let i = 0; i < 10 && last.extra > 0; i++) { await page.waitForTimeout(200); last = await measure(); }
+  expect(last.extra, `page is wider than the screen: ${last.widest}`).toBeLessThanOrEqual(0);
 }
 
 for (const width of WIDTHS) {

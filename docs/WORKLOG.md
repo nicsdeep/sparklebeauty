@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — Smoke test waits for the admin menu's slide before measuring width
+
+- **Why:** after #215 the live-site check failed, then was flaky, on the POS test ("page is wider than the screen"). Cause: the test shrinks a 1366px window to 390px, and the Admin content's `transition-[padding]` (`components/admin/shell.tsx`) takes 150 ms to slide the menu's space away; measured in that moment the page is too wide. Real phones never resize from desktop, and the till itself was not at fault.
+- **What:** `noSidewaysScroll()` in `tests/site.spec.ts` re-measures for up to 2 s before failing and names the element that sticks out. A page that stays too wide still fails. No app code changed.
+- **Tested:** see the PR.
+
 ## 2026-12-27 — Claude — Cash notes at the till; /devCH link fixes
 
 - **Why:** Nicholas asked for the cash buttons to be the notes 50, 100, 200, 500 and 1,000, and reported the `/devCH` link as broken.
