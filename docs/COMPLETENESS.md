@@ -99,7 +99,7 @@ Do last: I5
 | H2 | Staff users and roles, with only an admin able to change a role | Both | 3 | Done | No | | |
 | H3 | Forgotten password by email (today staff set a temporary password) | BE | 1 | Open | No | Nicholas | Add an email service, then the reset |
 | H4 | Shop email, TikTok and YouTube links | BE | 1 | Waiting | No | Sparkle | Enter them in Admin, Settings |
-| H5 | Public one-click sign-in as Admin and cashier removed from the sign-in page | Both | 1 | Partial | Yes | Nicholas | Add the GitHub secret DEMO_PASSWORD, then remove the buttons |
+| H5 | Public one-click sign-in as Admin and cashier removed from the sign-in page | Both | 1 | Done | Yes | | |
 | H6 | Four internal roles (Admin, Manager, Associate Manager, Cashier) with permissions set per role and enforced in the database | Both | 5 | Partial | Yes | | Team module (Users, Roles and Permissions), then switch every rule to the permissions |
 
 ## I. Platform, security and quality

@@ -184,8 +184,12 @@ test("phone breadcrumb is a single link up to the category", async ({ page }) =>
   expect(visible).toEqual(["Skincare"]);
 });
 
-test("demo admin can sign in and reach the dashboard", async ({ page }) => {
+test("no sign-in without a password; the admin signs in with a username and reaches the dashboard", async ({ page }) => {
   await page.goto("/login");
+  // One form and nothing else: nobody gets in by clicking a ready-made account.
+  await expect(page.locator("main form, form")).toHaveCount(1);
+  await expect(page.getByText("Sparkle Admin", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Shop cashier")).toHaveCount(0);
   await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin");

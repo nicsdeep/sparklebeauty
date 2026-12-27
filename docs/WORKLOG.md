@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Public demo sign-in removed
+
+- **Why:** `/login` let anyone become the Admin or the cashier with one click (audit, 2026-12-27). Nicholas added the GitHub secret `DEMO_PASSWORD`, so the checks no longer need the buttons.
+- **What:** the three demo buttons, `demoSignIn`, `DEMO_ACCOUNTS` and the checkout's "Continue as Grace Achieng (demo)" are deleted. Every sign-in is the one form with a password. `tests/sign-in.ts` needs `DEMO_PASSWORD` and fails clearly without it. The app no longer reads `DEMO_PASSWORD`.
+- **For other agents:** to run `npm run test:site` yourself, set `DEMO_PASSWORD` in your shell; never commit it. Don't add a sign-in shortcut again.
+- **Still to do:** the test accounts share one password until the domain is bought (Nicholas's decision); real people get their own then.
 ## 2026-12-28 — Claude — Live checks say why a sign-in failed
 
 - The live-site check failed after PR #220 with no readable reason. Playwright's `github` reporter is added in CI, so failures appear as annotations on the check, and `tests/sign-in.ts` fails at once with a plain message when the form refuses the password.
