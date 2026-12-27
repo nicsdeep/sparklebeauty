@@ -123,5 +123,5 @@ Do last: I5
 | J1 | Many cashiers, managers and customers at the same moment: no overselling, no sale, payment or suspended sale recorded twice, independent shifts (tested with 20, 100 and 500 at once) | Both | 4 | Done | No | | |
 | J2 | Hosting sized for the number of screens: the Supabase and Vercel plans limit live connections and requests | BE | 2 | Open | No | Nicholas | Before more than a few dozen screens are used at once, check the plans' limits against the number of cashiers and upgrade if needed |
 | J3 | Live-update speed measured on the live site under load (target under one second) | BE | 1 | Open | No | | Measure with real screens once the plans are sized; the database test cannot measure the network |
-| J4 | A cash refund made in the same instant as its cashier's End of Day is not held by the shift lock | BE | 1 | Open | No | | Take the cashier's shift lock in `refund_order` and stamp the refund when recorded |
+| J4 | A cash refund and its cashier's End of Day never overlap: every refund falls in exactly one shift | BE | 1 | Done | No | | |
 

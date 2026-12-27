@@ -322,6 +322,7 @@ Migrations, in order:
 72. `20261228150000_roles_switch_over.sql`: the switch-over. `is_admin()` = any team member; `has_any_permission()`; `staff` accounts become `cashier`; every "any staff" policy and function guard rewritten to its permission; write policies on `orders`, `order_items`, `payments` dropped; read policies for `inventory_levels`, `inventory_locations`, `stock_movements`, `customer_notes`; a cashier reads only orders they rang up (`orders.created_by`); triggers `guard_order_discount` (`pos.discount` and its limit) and `guard_price_change` (`products.price`).
 73. `20261228170000_fast_order_rules.sql`: the read policies of `orders` and what hangs off it (`order_items`, `payments`, `order_events`, `order_refunds`, `return_requests`, `invoices`) rewritten so the permission is evaluated once per query, not per row (same access; about 50 times faster).
 74. `20261228190000_concurrency_guards.sql`: closes the gaps the 20-cashier test found (`CONCURRENCY_DOCTRINE.md`). `pos_complete_suspended_sale` rewritten so a suspended sale yields at most one order (unique index `pos_suspensions_one_order`; a second attempt is refused with the sale number, the same request again is answered with its sale). `pos_complete_sale` requires `p_client_ref`, locks on it and on a typed M-Pesa code, holds its cashier's shift lock (shared) and stamps `orders.created_at` when recorded; `place_order` locks on its reference; `close_till` sets `to_at` under the exclusive shift lock; `adjust_stock` locks the stock row; stock rows are locked in id order everywhere. Broadcast triggers added on `till_closes`, `order_refunds`, `return_requests`, `payment_transactions`.
+75. `20261228210000_refund_shift_lock.sql`: `refund_order` holds the shift lock of the person refunding (shared) and stamps `order_refunds.created_at` when recorded, so a cash refund and that person's End of Day never overlap.
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -469,7 +470,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 - **The two price lists are not in a migration.** `pricing_tiers` (`retail`, `wholesale`) was filled before the first migration was written, so a database built only from `supabase/migrations/` has none; `scripts/concurrency/build-db.sh` adds them. A future migration should insert them if missing (found 2026-12-28).
 - **Some database functions are stored with Windows line endings** on the live database (e.g. `pos_suspend_sale`). A migration that edits a function by text must strip them first, as `20261228190000` does.
-- **Concurrency limits known today** are rows J2 to J4 in `docs/COMPLETENESS.md`.
+- **Concurrency limits known today** are rows J2 and J3 in `docs/COMPLETENESS.md`.
 
 - **Some buttons still show for a role that may not use them** (2026-12-28): order actions (cancel, advance, returns), product and stock forms and promotions are refused by the database with a message, but only POS discount and suspend, refunds, the menu, search and alerts are hidden by permission so far. Hide the rest with `can()` / `useCan()`.
 
