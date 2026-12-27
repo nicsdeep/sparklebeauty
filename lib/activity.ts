@@ -13,7 +13,7 @@ export const ACTIVITY_GROUPS: { key: ActivityGroup; label: string; prefixes: str
   { key: "orders", label: "Orders", prefixes: ["order", "return", "pos"] },
   { key: "money", label: "Money", prefixes: ["payment", "payments", "till"] },
   { key: "stock", label: "Products and Stock", prefixes: ["product", "inventory"] },
-  { key: "people", label: "People and Settings", prefixes: ["user", "customer", "settings", "demo"] },
+  { key: "people", label: "People and Settings", prefixes: ["user", "role", "customer", "settings", "demo"] },
 ];
 
 const ORDER_STEP: Record<string, string> = {
@@ -47,8 +47,19 @@ export function describeActivity(r: ActivityRow): { text: string; note: string |
   if (area === "product") return { text: `${verb === "created" ? "Added" : "Edited"} product ${str(d.name) ?? ""}`, note: null, href: r.entity_id ? `/admin/products/${r.entity_id}` : null, tone: "neutral" };
   if (r.action === "customer.created") return { text: `Added customer ${str(d.name) ?? ""}`, note: d.wholesale ? "Wholesale" : null, href: r.entity_id ? `/admin/customers/${r.entity_id}` : null, tone: "neutral" };
   if (r.action === "customer.login_set") return { text: "Set a customer's sign-in", note: null, href: r.entity_id ? `/admin/customers/${r.entity_id}` : null, tone: "amber" };
-  if (area === "user") return { text: verb === "saved" ? "Saved a staff user" : verb === "activated" ? "Reactivated a staff user" : "Deactivated a staff user",
-    note: [str(d.name) ?? str(d.email), str(d.role)].filter(Boolean).join(" · ") || null, href: "/admin/settings#users", tone: verb === "deactivated" ? "rose" : "amber" };
+  if (area === "user") {
+    const b = (d.before ?? null) as Record<string, unknown> | null, a = (d.after ?? null) as Record<string, unknown> | null;
+    const changes = b && a ? Object.keys(a).filter((k) => String(a[k] ?? "") !== String(b[k] ?? "")).map((k) => `${words(k)}: ${String(b[k] ?? "none")} → ${String(a[k] ?? "none")}`) : [];
+    return { text: `${verb === "created" ? "Added" : verb === "saved" ? "Changed" : verb === "activated" ? "Reactivated" : "Deactivated"} team member ${str(d.name) ?? str(d.email) ?? ""}`,
+      note: [...changes, d.password_changed ? "password changed" : null, verb === "created" ? str(d.role) : null].filter(Boolean).join(" · ") || null,
+      href: r.entity_id ? `/admin/team?user=${r.entity_id}` : "/admin/team", tone: verb === "deactivated" ? "rose" : "amber" };
+  }
+  if (r.action === "role.permission_changed") {
+    const after = (d.after ?? {}) as { allowed?: boolean; limit?: number | null }, before = (d.before ?? {}) as { allowed?: boolean; limit?: number | null };
+    return { text: `${after.allowed ? "Allowed" : "Stopped"} ${words(String(d.role ?? "a role"))}: ${str(d.label) ?? str(d.permission) ?? ""}`,
+      note: `Before: ${before.allowed ? "allowed" : "not allowed"}${before.limit != null ? ` up to ${before.limit}%` : ""} · After: ${after.allowed ? "allowed" : "not allowed"}${after.limit != null ? ` up to ${after.limit}%` : ""}`,
+      href: `/admin/team/roles?role=${String(d.role ?? "")}`, tone: "amber" };
+  }
   if (r.action === "settings.updated") return { text: "Changed the shop settings", note: Array.isArray(d.changed) ? d.changed.map((c) => words(String(c))).join(", ") : null, href: "/admin/settings", tone: "amber" };
   return { text: words(r.action), note: null, href: null, tone: "neutral" };
 }

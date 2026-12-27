@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { History } from "lucide-react";
+import { UserCog } from "lucide-react";
 import { Pagination } from "@/components/admin/list-controls";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
+import { TeamTabs } from "@/components/admin/team-tabs";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { ACTIVITY_GROUPS, describeActivity, type ActivityRow } from "@/lib/activity";
 import { requireStaff } from "@/lib/auth";
@@ -11,7 +12,7 @@ import { formatDateTime } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Activity" };
+export const metadata: Metadata = { title: "Activity and Audit Logs" };
 
 /**
  * The staff audit trail: who did what, and when, newest first. It only reads `activity_log`,
@@ -20,7 +21,7 @@ export const metadata: Metadata = { title: "Activity" };
  */
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string; size?: string }> }) {
   const sp = await searchParams;
-  const profile = await requireStaff();
+  const profile = await requireStaff("/admin/team/activity");
   if (profile.role !== "admin") redirect("/admin");
   const supabase = await createClient();
   const group = ACTIVITY_GROUPS.find((g) => g.key === sp.tab);
@@ -32,12 +33,13 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const { data, count, error } = await query.order("created_at", { ascending: false }).range(from, to);
   const rows = (data ?? []) as unknown as ActivityRow[];
   const who = (r: ActivityRow) => r.actor?.full_name ?? "System";
-  const tabs = [{ key: "", label: "All", href: "/admin/activity", count: null },
-    ...ACTIVITY_GROUPS.map((g) => ({ key: g.key, label: g.label, href: `/admin/activity?tab=${g.key}`, count: null }))];
+  const tabs = [{ key: "", label: "All", href: "/admin/team/activity", count: null },
+    ...ACTIVITY_GROUPS.map((g) => ({ key: g.key, label: g.label, href: `/admin/team/activity?tab=${g.key}`, count: null }))];
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={History} title="Activity" subtitle="Who did what, and when. Recorded automatically; it cannot be edited." />
+      <PageHeader icon={UserCog} title="Team" subtitle="Who did what, and when. Recorded automatically; it cannot be edited." />
+      <TeamTabs current="activity" />
       <ViewTabs label="Activity views" current={group?.key ?? ""} tabs={tabs} />
       <Card>
         {error ? <p className="p-5 text-rose-fg">The activity could not be loaded. Try again.</p>
