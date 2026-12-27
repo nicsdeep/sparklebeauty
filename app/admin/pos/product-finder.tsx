@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Flame, History, Plus, Search, SlidersHorizontal, TriangleAlert, X, Zap } from "lucide-react";
+import {
+  Bath, ChevronLeft, ChevronRight, CircleCheck, CircleX, Droplets, Flame, Gem, HeartPulse, LayoutGrid, Palette, Plus, Scissors, Search,
+  ShoppingBag, SlidersHorizontal, SprayCan, Tag, TriangleAlert, X, type LucideIcon,
+} from "lucide-react";
 import { useDismiss } from "@/components/use-dismiss";
 import { Combobox, FilterChips, type ComboOption } from "@/components/combobox";
 import { ProductResultRow, variantText } from "@/components/product-result-row";
@@ -11,25 +14,22 @@ import { kes } from "@/lib/format";
 import { breakFor, nextBreak, type PriceBreak } from "@/lib/pricing";
 import type { PosCategory, PosItem } from "./terminal";
 
-// The till's product area, following the UX doctrine (§22–§38): search first, and every
-// result and card is one exact sellable variant (SKU) with its price and stock. Nothing is listed
-// until the cashier searches, filters or opens a section (Quick Picks, Recent, Fast-Moving, Low
-// Stock, from real sales and stock). Filter values come from the catalogue the page loaded from the
-// database and narrow each other. Search, filters and section are kept for this tab, so they're
-// still there after visiting Recent Sales or a sale.
+// The POS's product area, following the UX doctrine (§22–§38): search first, and every result
+// and card is one exact sellable option (SKU) with its price and stock. The default view is
+// Frequently Sold (this cashier's own best sellers, filled up with the shop's); a category tile,
+// a filter or "View all products" lists the catalogue instead. Filter values come from the
+// catalogue the page loaded from the database and narrow each other. Search, filters and the
+// view are kept for this tab, so they're still there after visiting My Sales or a sale.
 
 type Sheet = Record<string, PriceBreak[]>;
-type Section = "quick" | "recent" | "fast" | "low";
-const SECTIONS: { id: Section; label: string; short: string; Icon: typeof Zap; empty: string }[] = [
-  { id: "quick", label: "Quick Picks", short: "Quick Picks", Icon: Zap, empty: "Best sellers of the last 90 days appear here." },
-  { id: "recent", label: "Recent Products", short: "Recent", Icon: History, empty: "Products you sell appear here." },
-  { id: "fast", label: "Fast-Moving", short: "Fast-Moving", Icon: Flame, empty: "No sales in the last 7 days yet." },
-  { id: "low", label: "Low Stock", short: "Low Stock", Icon: TriangleAlert, empty: "Nothing is running low." },
-];
+/** One icon per main category; a category added later gets the tag. */
+const CATEGORY_ICON: Record<string, LucideIcon> = {
+  hair: Scissors, cosmetics: Palette, skincare: Droplets, perfumes: SprayCan, accessories: Gem, "personal-care": Bath, "health-wellness": HeartPulse,
+};
 const STOCK: ComboOption[] = [{ value: "in", label: "In stock" }, { value: "low", label: "Low stock" }, { value: "out", label: "Out of stock" }];
 type Filters = { category: string; color: string; length: string; brand: string; stock: string };
 const NO_FILTERS: Filters = { category: "", color: "", length: "", brand: "", stock: "" };
-const STATE_KEY = "sparkle-pos-finder-v1";
+const STATE_KEY = "sparkle-pos-finder-v2";
 const MAX_RESULTS = 10;
 /** Cards per page: whole rows at 2, 3, 4 and 6 across. */
 const PAGE_SIZE = 12;
@@ -38,10 +38,11 @@ const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string =
 const stockOf = (i: PosItem) => (i.available <= 0 ? "out" : i.low ? "low" : "in");
 const searchText = (v: PosItem) => `${v.name} ${v.brand ?? ""} ${v.category} ${v.group} ${v.variantName ?? ""} ${v.color ?? ""} ${v.shade ?? ""} ${v.length ?? ""} ${v.size ?? ""} ${v.sku} ${v.barcode ?? ""}`.toLowerCase();
 
-export function ProductFinder({ items, categories, sheet, activity, online, searchRef, qtyOf, onAdd }: {
+export function ProductFinder({ items, categories, sheet, activity, online, idle, searchRef, qtyOf, onAdd }: {
   items: PosItem[]; categories: PosCategory[]; sheet: Sheet | undefined;
-  activity: { quick: string[]; fast: string[]; recent: string[] };
-  online: boolean; searchRef: RefObject<HTMLInputElement | null>;
+  activity: { frequent: string[]; own: boolean };
+  /** No sale has been started yet: the screen says it is ready for the next customer. */
+  online: boolean; idle: boolean; searchRef: RefObject<HTMLInputElement | null>;
   qtyOf: (variantId: string) => number;
   onAdd: (item: PosItem) => void;
 }) {
@@ -49,7 +50,8 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [section, setSection] = useState<Section>("quick");
+  // "View all products": the whole catalogue, paged, instead of Frequently Sold.
+  const [all, setAll] = useState(false);
   const [restored, setRestored] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -57,15 +59,15 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
   // Keep search, filters and section for this tab (doctrine §27).
   useEffect(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(STATE_KEY) ?? "null") as { query: string; filters: Filters; section: Section } | null;
-      if (saved) { setQuery(saved.query); setFilters({ ...NO_FILTERS, ...saved.filters }); setSection(saved.section); }
+      const saved = JSON.parse(sessionStorage.getItem(STATE_KEY) ?? "null") as { query: string; filters: Filters; all: boolean } | null;
+      if (saved) { setQuery(saved.query); setFilters({ ...NO_FILTERS, ...saved.filters }); setAll(!!saved.all); }
     } catch { /* storage unavailable */ }
     setRestored(true);
   }, []);
   useEffect(() => {
     if (!restored) return;
-    try { sessionStorage.setItem(STATE_KEY, JSON.stringify({ query, filters, section })); } catch { /* ignore */ }
-  }, [restored, query, filters, section]);
+    try { sessionStorage.setItem(STATE_KEY, JSON.stringify({ query, filters, all })); } catch { /* ignore */ }
+  }, [restored, query, filters, all]);
 
   const itemsBy = useMemo(() => new Map(items.map((i) => [i.variantId, i])), [items]);
   const categoryName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
@@ -86,7 +88,8 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
   const filtering = Object.values(filters).some(Boolean);
   const set = (key: keyof Filters, value: string) => setFilters((f) => ({ ...f, [key]: value }));
   const chips = ([
-    ["category", filters.category && categoryName(filters.category)], ["color", filters.color], ["length", filters.length],
+    // A main category shows on its tile; only a type chosen in Filter (Wigs, Braids…) needs a chip.
+    ["category", filters.category && !categories.some((c) => c.top && c.slug === filters.category) && categoryName(filters.category)], ["color", filters.color], ["length", filters.length],
     ["brand", filters.brand], ["stock", STOCK.find((s) => s.value === filters.stock)?.label],
   ] as [keyof Filters, string | undefined][]).filter(([, label]) => label).map(([key, label]) => ({ key, label: label!, onRemove: () => set(key, "") }));
 
@@ -101,9 +104,9 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
       || Number(a.available <= 0) - Number(b.available <= 0) || a.name.localeCompare(b.name)).slice(0, MAX_RESULTS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, items, filters]);
-  const filtered = useMemo(() => (filtering && !words.length ? items.filter((i) => match(i)) : []),
+  const filtered = useMemo(() => (!words.length ? items.filter((i) => match(i)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, filters, filtering, query]);
+    [items, filters, query]);
 
   useEffect(() => { setActive(0); }, [query, filters]);
   useEffect(() => { listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" }); }, [active]);
@@ -138,11 +141,8 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
     }
   }
 
-  const sectionIds: Record<Section, string[]> = {
-    quick: activity.quick, recent: activity.recent, fast: activity.fast,
-    low: items.filter((i) => i.low && i.available > 0).sort((a, b) => a.available - b.available).slice(0, 12).map((i) => i.variantId),
-  };
-  const sectionItems = sectionIds[section].map((id) => itemsBy.get(id)).filter((x): x is PosItem => !!x);
+  // What can be sold now, most sold first.
+  const frequent = activity.frequent.map((id) => itemsBy.get(id)).filter((x): x is PosItem => !!x && x.available > 0).slice(0, PAGE_SIZE);
   const meta = (i: PosItem) => [categoryName(i.category), i.brand].filter(Boolean).join(" · ");
   const showList = open && words.length > 0;
 
@@ -150,13 +150,14 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
   // where the product area is wide enough, all five filters sit in one row instead.
   const [more, setMore] = useState(false);
   const moreRef = useDismiss(more, () => setMore(false));
-  const moreCount = [filters.color, filters.length, filters.stock].filter(Boolean).length;
-  const allCount = moreCount + [filters.category, filters.brand].filter(Boolean).length;
+  // The category has its own tiles, so the button counts the other four filters.
+  const filterCount = [filters.brand, filters.color, filters.length, filters.stock].filter(Boolean).length;
+  const tiles = categories.filter((c) => c.top);
   const [page, setPage] = useState(0);
-  useEffect(() => { setPage(0); }, [filters, section, query]);
+  useEffect(() => { setPage(0); }, [filters, all, query]);
 
-  const browsing = filtering && !words.length;
-  const list = browsing ? filtered : sectionItems;
+  const browsing = (filtering || all) && !words.length;
+  const list = browsing ? filtered : frequent;
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const at = Math.min(page, pages - 1);
   const shown = list.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
@@ -167,8 +168,8 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
         <div ref={boxRef} className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted sm:left-4" />
           <input ref={searchRef} autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
-            className="h-12 w-full rounded-2xl border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base shadow-sm focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            placeholder="Search name or code…" aria-label="Search products" autoComplete="off"
+            className="h-13 w-full rounded-2xl border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            placeholder="Search by product, brand, colour or size…" aria-label="Search products" autoComplete="off"
             role="combobox" aria-expanded={showList} aria-controls="pos-results" aria-activedescendant={showList && results[active] ? `pos-result-${active}` : undefined} />
           {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"
             className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button>}
@@ -197,27 +198,23 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
             </div>
           )}
         </div>
-        <div ref={moreRef} className="relative @3xl:hidden">
+        <div ref={moreRef} className="relative">
           <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} aria-haspopup="dialog" aria-label="Filters"
-            className={cx("flex h-12 items-center gap-1.5 rounded-2xl border bg-white px-3.5 text-sm font-semibold shadow-sm", allCount ? "border-brand-300 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
-            <SlidersHorizontal className="size-4" strokeWidth={1.75} /><span className="max-[359px]:sr-only">Filters</span>
-            {allCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white sm:hidden">{allCount}</span>}
-            {moreCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white max-sm:hidden">{moreCount}</span>}
+            className={cx("flex h-13 items-center gap-2 rounded-2xl border bg-white px-4 text-[15px] font-semibold", filterCount ? "border-brand-600 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
+            <SlidersHorizontal className="size-[18px]" strokeWidth={1.75} /><span className="max-[419px]:sr-only">Filter</span>
+            {filterCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{filterCount}</span>}
           </button>
           {more && (
             <>
               <div className="fixed inset-0 z-40 bg-ink/30 sm:hidden" aria-hidden onClick={() => setMore(false)} />
               <div role="dialog" aria-label="Filters"
-                className="drawer-up fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 sm:rounded-2xl sm:border sm:border-line">
+                className="drawer-up fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 sm:rounded-2xl sm:border sm:border-line sm:pb-4 sm:shadow-xl sm:[animation:none]">
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="size-4 text-brand-600" /> Filters</p>
                   <button type="button" onClick={() => setMore(false)} aria-label="Close filters" className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
                 </div>
-                {/* Phones: every filter is in here, so the products start higher up the screen. */}
-                <div className="space-y-3 sm:hidden">
-                  <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
-                  <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
-                </div>
+                <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
+                <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
                 <Combobox label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
                 <Combobox label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
                 <Combobox label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
@@ -231,31 +228,40 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
         </div>
       </div>
 
-      <div className="grid grid-cols-2 items-end gap-2 max-sm:hidden @3xl:grid-cols-5">
-        <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
-        <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
-        <Combobox className="hidden @3xl:block" label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
-        <Combobox className="hidden @3xl:block" label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
-        <Combobox className="hidden @3xl:block" label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
+      {/* The main categories, one tap each. On a narrow screen the row scrolls sideways inside itself. */}
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Categories">
+        {[{ slug: "", name: "All", top: true }, ...tiles].map((c) => {
+          const on = c.slug ? filters.category === c.slug : !filters.category;
+          const Icon = c.slug ? CATEGORY_ICON[c.slug] ?? Tag : LayoutGrid;
+          return (
+            <button key={c.slug} type="button" aria-pressed={on} onClick={() => set("category", c.slug)}
+              className={cx("flex h-[4.5rem] min-w-[5.5rem] flex-1 shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border bg-white px-1.5 text-[13px] leading-[1.1] transition sm:h-20",
+                on ? "border-brand-600 bg-brand-50 font-semibold text-brand-700" : "border-line text-ink hover:border-brand-200")}>
+              <Icon className={cx("size-6", on ? "text-brand-600" : "text-ink-muted")} strokeWidth={1.6} /><span className="line-clamp-2 max-w-full text-center">{c.name}</span>
+            </button>
+          );
+        })}
       </div>
       <FilterChips chips={chips} onClearAll={() => setFilters(NO_FILTERS)} />
 
-      {browsing ? (
-        <p className="text-sm font-semibold">{filtered.length} match{filtered.length === 1 ? "" : "es"}</p>
-      ) : (
-        <div className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1 [scrollbar-width:none]" role="tablist" aria-label="Product sections">
-          {SECTIONS.map(({ id, label, short, Icon }) => (
-            <button key={id} role="tab" aria-selected={section === id} onClick={() => setSection(id)}
-              className={cx("-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm font-semibold transition",
-                section === id ? "border-brand-600 text-brand-700" : "border-transparent text-ink-muted hover:text-ink")}>
-              <Icon className={cx("size-4", section === id && "text-brand-600")} strokeWidth={1.75} />
-              <span className="@xl:hidden">{short}</span><span className="hidden @xl:inline">{label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {browsing ? (
+          <>
+            <h2 className="text-lg font-bold sm:text-xl">{filters.category ? categoryName(filters.category) : "All products"}</h2>
+            <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[13px] text-ink-muted">{filtered.length} option{filtered.length === 1 ? "" : "s"}</span>
+            <button type="button" onClick={() => { setFilters(NO_FILTERS); setAll(false); }} className="ml-auto flex items-center gap-1 text-sm font-semibold text-brand-700"><ChevronLeft className="size-4" /> Frequently Sold</button>
+          </>
+        ) : (
+          <>
+            <Flame className="size-5 text-brand-600" strokeWidth={1.75} aria-hidden />
+            <h2 className="-ml-1 text-lg font-bold sm:text-xl">Frequently Sold</h2>
+            <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[13px] text-ink-muted">{activity.own ? "Based on your sales" : "The shop's best sellers"}</span>
+            <button type="button" onClick={() => setAll(true)} className="ml-auto flex items-center gap-1 text-sm font-semibold text-brand-700">View all products <ChevronRight className="size-4" /></button>
+          </>
+        )}
+      </div>
       <ProductGrid list={shown} sheet={sheet} online={online} qtyOf={qtyOf} onAdd={add}
-        empty={browsing ? <>No products match these filters. <button onClick={() => setFilters(NO_FILTERS)} className="font-semibold text-brand-700">Clear filters</button></> : SECTIONS.find((s) => s.id === section)!.empty} />
+        empty={browsing ? <>No products match these filters. <button onClick={() => setFilters(NO_FILTERS)} className="font-semibold text-brand-700">Clear filters</button></> : "Products you sell often appear here. Search, or choose a category."} />
       {list.length > PAGE_SIZE && (
         <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <p className="text-sm text-ink-muted">Showing {at * PAGE_SIZE + 1}–{Math.min(list.length, (at + 1) * PAGE_SIZE)} of {list.length} products</p>
@@ -272,6 +278,14 @@ export function ProductFinder({ items, categories, sheet, activity, online, sear
           </div>
         </nav>
       )}
+      {idle && (
+        <div className="flex items-center gap-4 rounded-2xl border border-line bg-white px-4 py-3.5 sm:px-5 max-lg:hidden" role="status">
+          <Search className="size-7 shrink-0 text-brand-600" strokeWidth={1.6} aria-hidden />
+          <p className="min-w-0 flex-1"><strong className="block text-base">Ready to serve your next customer</strong>
+            <span className="text-sm text-ink-muted">Search for a product or choose a category to begin selling.</span></p>
+          <ShoppingBag className="size-10 shrink-0 text-brand-200" strokeWidth={1.4} aria-hidden />
+        </div>
+      )}
     </div>
   );
 }
@@ -286,7 +300,7 @@ function ProductGrid({ list, sheet, online, qtyOf, onAdd, empty }: {
 }) {
   if (!list.length) return <p className="rounded-2xl border border-dashed border-line py-10 text-center text-sm text-ink-muted">{empty}</p>;
   return (
-    <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @3xl:grid-cols-4 @6xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2.5 @md:grid-cols-3 @xl:grid-cols-4 @3xl:grid-cols-5 @5xl:grid-cols-6 @7xl:grid-cols-7">
       {list.map((i) => {
         const inCart = qtyOf(i.variantId);
         const left = i.available - inCart;
@@ -296,32 +310,26 @@ function ProductGrid({ list, sheet, online, qtyOf, onAdd, empty }: {
         const out = i.available <= 0;
         const stock = out ? { text: "Out of stock", Icon: CircleX, tone: "bg-rose-bg text-rose-fg" }
           : left <= 0 ? { text: "All in cart", Icon: CircleCheck, tone: "bg-surface text-ink-muted" }
-          : i.low ? { text: `Low stock (${i.available})`, Icon: TriangleAlert, tone: "bg-amber-bg text-amber-fg" }
-          : { text: `In stock (${i.available})`, Icon: CircleCheck, tone: "bg-mint-bg text-mint-fg" };
+          : i.low ? { text: `Low: ${i.available} left`, Icon: TriangleAlert, tone: "bg-amber-bg text-amber-fg" }
+          : { text: `Available: ${i.available}`, Icon: CircleCheck, tone: "bg-mint-bg text-mint-fg" };
         return (
           <button key={i.variantId} type="button" onClick={() => onAdd(i)} disabled={left <= 0}
             aria-label={`Add ${i.name}${variant ? ` (${variant})` : ""}, ${kes(price)}`}
             title={[`SKU ${i.sku}`, bulk && `Wholesale: ${bulk.min_qty}+ at ${kes(bulk.unit_price)} each`, !online && "Stock is the last known count"].filter(Boolean).join(" · ")}
-            className={cx("group flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 text-left shadow-[0_1px_2px_rgba(15,23,56,0.04)] transition",
+            className={cx("group flex flex-col rounded-2xl border border-line bg-white p-2.5 text-left transition",
               left > 0 ? "hover:border-brand-200 hover:shadow-md active:scale-[0.99]" : "cursor-not-allowed", out && "opacity-60")}>
-            <span className="flex gap-2">
-              <span className="relative size-14 shrink-0">
-                <ProductImage category={i.category} name={i.name} image={i.image} size="sm" className="rounded-xl" />
-                {inCart > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white tabular-nums">{inCart}</span>}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-[13px] font-semibold leading-snug">{i.name}</span>
-                {variant && <span className="block truncate text-xs text-ink-muted">{variant}</span>}
-                <span className="mt-0.5 block text-[15px] font-bold tabular-nums">{kes(price)}</span>
-              </span>
+            <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface">
+              <ProductImage category={i.category} name={i.name} image={i.image} size="sm" className="aspect-auto! size-full rounded-xl" />
+              {inCart > 0 && <span className="absolute right-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white tabular-nums">{inCart}</span>}
             </span>
-            <span className="mt-auto flex items-center justify-between gap-1">
-              <span className={cx("inline-flex min-w-0 items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-semibold", stock.tone)}>
-                <stock.Icon className="size-3.5 shrink-0" strokeWidth={2} /><span className="truncate">{stock.text}</span>
-              </span>
-              <span aria-hidden className={cx("grid size-8 shrink-0 place-items-center rounded-full transition",
-                left > 0 ? "bg-brand-50 text-brand-600 group-hover:bg-brand-600 group-hover:text-white" : "bg-surface text-ink-muted")}><Plus className="size-4" strokeWidth={2.25} /></span>
+            <span className="mt-2 line-clamp-2 min-h-[2.4em] text-sm font-semibold leading-tight">{i.name}</span>
+            <span className="block min-h-4 truncate text-xs text-ink-muted">{variant}</span>
+            <span className="mt-1 block text-base font-bold tabular-nums">{kes(price)}</span>
+            <span className={cx("mt-1 inline-flex max-w-full items-center gap-1 self-start truncate rounded-full px-2 py-0.5 text-xs font-semibold", stock.tone)}>
+              <stock.Icon className="size-3.5 shrink-0" strokeWidth={2} /><span className="truncate">{stock.text}</span>
             </span>
+            <span aria-hidden className={cx("mt-2 flex h-9 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition",
+              left > 0 ? "border-brand-600 text-brand-700 group-hover:bg-brand-600 group-hover:text-white" : "border-line text-ink-muted")}><Plus className="size-4" strokeWidth={2.25} /> Add</span>
           </button>
         );
       })}

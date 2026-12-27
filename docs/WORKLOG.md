@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — POS in the approved look; "Close Shift" replaces "End of Day" (rule 17 wording changed)
+
+- **Wording (every agent):** screens now say **"Close Shift"**, not "End of Day" (Nicholas: the words cashiers use). AGENTS §10 rule 17's wording sentence is changed; the menu, the page, `CONCURRENCY_DOCTRINE.md`, PROJECT_STATE and COMPLETENESS follow. The route stays `/admin/pos/close`; no database name changes.
+- **POS products area** (`app/admin/pos/product-finder.tsx`): big search with one Filter button, a tile per main category, and **Frequently Sold** as the default view: the cashier's own best sellers of the last 90 days (cancelled and test orders left out), then the shop's (`pos_best_sellers()`), in stock only, at most 12. It replaces the Quick Picks, Recent, Fast-Moving and Low Stock tabs; `UX_NAVIGATION_DOCTRINE.md` §33 is updated to say so (low stock is still a filter). "View all products" lists the catalogue a page at a time. Cards are upright: photo, name, option, price, stock, Add.
+- **Sale actions** (`app/admin/pos/terminal.tsx`): Add Customer, Apply Discount (`pos.discount`), Suspend Sale (`pos.suspend`) and Last Receipt come from one list, `saleActions`: beside the products on a computer, inside the sale sheet on a phone or tablet, never both. Clear sale is the bin in the sale's header. On a computer a walk-in sale shows one line instead of the customer chooser until Add Customer is pressed.
+- **Cashier's frame** (`components/admin/shell.tsx`): the sidebar shows the person's name and role, POS, My Sales, Close Shift and Sign Out. `usePosOnly()` (`components/admin/perms.tsx`) tells a page the menu already has My Sales, so the POS shows "Recent Sales" only to the others.
+- **Not changed:** every sale, price, stock, payment, suspend and offline rule and function; the two-step payment with its existing methods. No barcode scanning, wishlist, locations or new permissions. No migration.
+- **Tested:** local build as cashier and manager at 1600, 1280, 1024, 768 and 390 wide: no sideways scroll, no page errors; category tile, search and Enter to add, Add Customer, Proceed to Payment and back, Clear sale; the cashier sees no discount or suspend. Nothing was paid, suspended or saved. Smoke tests updated.
+- **Note:** on the demo data Frequently Sold holds four products, because most of the demo sales history is of products no longer on sale. It fills as real sales come in.
+
 ## 2026-12-28 — Claude — Sign-in screen in the approved look
 
 - **What:** `/login` is rebuilt to the look Nicholas approved: the shop's own banner picture across the screen (`app/login/frame.tsx`; mirrored from tablets up so the model sits beside the panel and the banner's lettering stays off screen), a white panel with the logo, show or hide password, Remember me, Forgot password and Back to Shop. Still one sign-in: no role choice, no account creation; the account decides where the person lands.
