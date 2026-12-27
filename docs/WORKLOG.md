@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-27 — Claude — End-of-day till close (gap F3 closed)
+
+- **Why:** Nicholas chose F3 next: nothing compared the cash in the drawer with the cash sales.
+- **What:** migration `20261227120000_till_closes.sql` (`till_closes`, `till_summary()`, `close_till()`). New page `/admin/pos/close` (Close Till, opened from Recent Sales): the cashier's sales since their last close by method, a form for the float and the counted cash that shows short, over or matched as they type, and Past closes (admins see every cashier). A difference needs a note. Cash refunds the cashier recorded come off the expected cash.
+- **Migration:** apply after merge.
+- **Tested:** see the PR.
+
 ## 2026-12-27 — Claude — Customer returns (gap D6 closed)
 
 - **Why:** Nicholas chose D6 next: a customer had no way to ask for a return, and staff no record of one.

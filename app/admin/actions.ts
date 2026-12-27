@@ -66,6 +66,15 @@ export async function decideReturn(returnId: string, approve: boolean, note: str
   return { ok: true, data: undefined };
 }
 
+/** Close the signed-in cashier's till: the cash counted, and the float they started with (close_till works out the difference). */
+export async function closeTill(counted: number, float: number, note: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_till", { p_counted: counted, p_float: float, p_note: note || null });
+  if (error) return fail(error);
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined };
+}
+
 /** Admin: refund some or all of an order that has left the shop (refund_order works out the money and issues the credit note). */
 export async function refundOrder(orderId: string, input: {
   items: { order_item_id: string; quantity: number; restock: boolean }[]; delivery: boolean; method: PaymentMethod; reference: string; reason: string;
