@@ -204,6 +204,18 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     if (c.lines.length && (event === "catalog" || c.lines.some((l) => l.variantId === payload.variant_id))) confirm(c.key + "*", c.customer, c.lines);
   });
 
+  // Back on the live connection after a gap: updates may have been missed, so re-confirm the cart.
+  const wasLive = useRef(true);
+  useEffect(() => {
+    if (live === "live" && !wasLive.current) {
+      const c = liveCart.current;
+      if (c.lines.length) confirm(c.key + "*", c.customer, c.lines);
+      refreshSuspensionsRef.current();
+    }
+    wasLive.current = live === "live";
+  }, [live, confirm]);
+  const refreshSuspensionsRef = useRef<() => void>(() => {});
+
   /** Price of a line: the server's confirmed quote, else the engine's break for this quantity. */
   const priceOf = (l: Line): { unit: number; rule: PriceRule; minQty: number; retail: number; available: number } => {
     const item = itemsBy.get(l.variantId);
@@ -282,6 +294,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   function resetSale() {
     setLines([]); setDiscountPct(""); setMpesaSent(false); setError(null); setCustomer(null); setResumed(null); setStep("cart"); setShowDiscount(false);
     setTenders([newTender(online ? "mpesa" : "cash")]); setConfirmed(null);
+    saleRef.current = null;
   }
   function newSale() {
     setCartOpen(false);
@@ -308,15 +321,22 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     };
   }
 
+  // One reference for this sale, however often it is sent (a second tap, a retry after the
+  // connection dropped, the offline queue): the database records it once and answers the rest
+  // with the sale it already made. A new sale gets a new one (resetSale).
+  const saleRef = useRef<string | null>(null);
+  const currentSaleRef = () => (saleRef.current ??= newClientRef());
+
   function queueOffline() {
     const sale: QueuedSale = {
-      clientRef: newClientRef(), offlineAt: new Date().toISOString(), customerId: customer?.id ?? null,
+      clientRef: currentSaleRef(), offlineAt: new Date().toISOString(), customerId: customer?.id ?? null,
       customerName: customer ? customer.business ?? customer.name : null,
       items: priced.map((l) => ({ variant_id: l.variantId, quantity: l.qty, name: l.item.name })),
       discount, amountTendered: pay.cash, chargedTotal: total, status: "pending",
     };
     const next = [...queue, sale];
     setQueue(next); saveQueue(next);
+    saleRef.current = null;
     setReceipt(receiptFromCart(`OFFLINE-${sale.clientRef.slice(0, 6).toUpperCase()}`, true, [{ method: "cash", amount: total, reference: "Pending sync" }]));
   }
 
@@ -329,7 +349,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     }
     if (needsPrompt && !mpesaSent) { setMpesaSent(true); return; }
     setPending(true);
-    const clientRef = newClientRef();
+    const clientRef = currentSaleRef();
     try {
       const res = await completeSale({
         customerId: customer?.id ?? null,
@@ -342,6 +362,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       if (!res.ok) { setError(res.error); return; }
       setReceipt(receiptFromCart(res.data.orderNumber, false, res.data.payments, res.data));
       setResumed(null);
+      saleRef.current = null;
     } catch (e) {
       if (!isNetworkError(e)) { setError("Something went wrong. Please try again."); return; }
       setServerOk(false);
@@ -394,6 +415,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     } catch (e) { if (isNetworkError(e)) setServerOk(false); }
   }, []);
   const [suspensionsLoaded, setSuspensionsLoaded] = useState(false);
+  refreshSuspensionsRef.current = refreshSuspensions;
   useEffect(() => { refreshSuspensions(); }, [refreshSuspensions]);
   // Another till suspended, resumed or released one: re-read the list.
   useLiveTopic("admin", () => refreshSuspensions());

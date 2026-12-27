@@ -26,6 +26,28 @@ jobs:
       - run: npm run lint
       - run: npm run test:source
 
+  # Many people at the same instant, on a private database built from the migrations
+  # (CONCURRENCY_DOCTRINE.md section 9). It never touches the live database.
+  concurrency:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install psycopg2-binary
+      - run: scripts/concurrency/build-db.sh
+      - run: python3 scripts/concurrency/run.py 20
+
   live-site:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest

@@ -1,5 +1,17 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Concurrency doctrine, a 20/100/500-cashier test, and the gaps it found closed
+
+- **Why:** Nicholas asked for a permanent doctrine for many people working at once (20, 100, 500 cashiers with managers and online customers), an audit, a test with at least 20 simultaneous cashiers, and enforcement for all future work.
+- **New rule for every agent:** `CONCURRENCY_DOCTRINE.md` (root), listed in `AGENTS.md` sections 1, 2 and 7, and **section 10 rule 18**. The PR template has a Concurrency review.
+- **The test** (`scripts/concurrency/`): a private Postgres built from every migration; N people call the real functions at the same instant, each on their own connection as their own user. It never touches the live database. CI job `concurrency` runs it with 20 on every PR.
+- **What it found on `main`** (20 at once): one M-Pesa code accepted on 11 POS sales; one suspended sale sold 5 times; a suspended sale sold while being released; a double-sent sale or checkout recorded once (correct) but 19 replies were a database error instead of "already recorded". Never wrong before the fix: the last unit (1 sale), ten left (10 sales), Safaricom confirming twice (paid once), 20 payments for one order (1 applied, 19 flagged).
+- **What changed:** migration `20261228190000_concurrency_guards.sql` (see `docs/PROJECT_STATE.md` 74). POS: one reference per sale, reused for a second tap, a retry and the offline queue (before, a retry after a dropped connection made a new reference and could record the sale twice); the cart is re-confirmed when the live connection returns. `LiveRefresh`: at most one re-read every few seconds per screen, with jitter; background tabs wait; one catch-up re-read after a reconnect.
+- **Result after the fix:** 18 of 18 with 20, 100 and 500 at once. 500 cashiers ringing 10 sales each: 5,000 sales, none lost or doubled (different products: 9 s on the test machine; all the same product, the worst case: 34 s).
+- **Tested on live:** the migration in a block that rolls back (sale, same sale again, no reference refused, End of Day, suspended sale recovered twice refused, stock adjustment). Not tested on live: load (a write test on the live database was not permitted), and live-update speed.
+- **Open:** `docs/COMPLETENESS.md` J2 to J4. Two findings recorded in Known issues (price lists not in a migration; Windows line endings in some stored functions).
+- **For the next agent:** a new function that writes money or stock needs its own case in `scripts/concurrency/run.py`. A new file with `setInterval` must be justified in the source test's list.
+
 ## 2026-12-28 — Claude — Role smoke tests allow for a menu badge
 
 - The new role tests failed for the Manager and Associate Manager only because "Orders" is named "Orders 1" when an order is waiting. The tests now accept a badge count after the label. No app change.
