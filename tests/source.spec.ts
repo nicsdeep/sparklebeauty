@@ -180,3 +180,27 @@ test("the completeness tracker reads cleanly (docs/COMPLETENESS.md, shown at /de
   expect(new Set(gaps.map((g) => g.id)).size).toBe(gaps.length);
   for (const g of gaps) expect(g.size >= 1 && g.size <= 5, g.id).toBe(true);
 });
+
+test("live updates and one reference per sale (AGENTS §10 rule 18, CONCURRENCY_DOCTRINE.md)", () => {
+  const all = [...sources, ...["lib/live.ts", "lib/client-ref.ts"].map((path) => ({ path, text: readFileSync(path, "utf8") }))];
+  // Screens join live topics only through lib/live.ts.
+  expect(all.filter((f) => f.path !== join("lib", "live.ts") && /\.channel\(/.test(f.text)).map((f) => f.path)).toEqual([]);
+  // No polling. A timer is allowed only where the doctrine (section 6) says why:
+  const timers = [
+    join("app", "admin", "pos", "terminal.tsx"), // the clock; sending the offline queue while sales are waiting
+    join("app", "admin", "pos", "suspension-actions.tsx"), // a countdown on the screen
+    join("app", "devCH", "auto-refresh.tsx"), // health page: no event to listen to
+    join("components", "admin", "nav-nudge.tsx"), // a short safeguard after navigation, not a server call
+    join("components", "shop", "mpesa-modal.tsx"), // a countdown; checks the payment only while the live connection is down
+    join("components", "shop", "live-order.tsx"), // checks only while the live connection is down
+    join("components", "shop", "announcement-bar.tsx"), // rotates the announcements
+  ];
+  expect(sources.filter((f) => /setInterval\(/.test(f.text) && !timers.includes(f.path)).map((f) => f.path)).toEqual([]);
+  // The POS makes one reference per sale and reuses it for every retry and for the offline queue.
+  const pos = readFileSync(join("app", "admin", "pos", "terminal.tsx"), "utf8");
+  expect(pos.match(/newClientRef\(\)/g)?.length).toBe(1);
+  expect(pos.match(/currentSaleRef\(\)/g)?.length).toBeGreaterThanOrEqual(2);
+  // The concurrency test and the doctrine exist, and the latest migration set still passes it in CI.
+  for (const path of ["CONCURRENCY_DOCTRINE.md", "scripts/concurrency/run.py", "scripts/concurrency/build-db.sh", "scripts/concurrency/supabase-stubs.sql"]) expect(statSync(path).size, path).toBeGreaterThan(0);
+  expect(readFileSync(join(".github", "workflows", "checks.yml"), "utf8")).toContain("python3 scripts/concurrency/run.py");
+});

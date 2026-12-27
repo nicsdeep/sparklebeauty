@@ -57,3 +57,12 @@ it. A deviation is never silent: name it here and record it in the audit.
 - [ ] Policies and actual behaviour agree where applicable.
 - [ ] Regression tests and evidence recorded; exceptions explicitly approved.
 - [ ] Gaps this PR closes or opens are updated in `docs/ALL_SYSTEMS_AUDIT.md`.
+
+## Concurrency review (CONCURRENCY_DOCTRINE.md)
+
+Only if this touches orders, payments, stock, suspended sales, shifts or a live screen. Otherwise write "Not affected".
+
+- Does every change to money or stock happen inside one database function that locks, then checks, then writes?
+- Is every "only once" rule backed by a database constraint, and does every retry reuse the same reference?
+- Does a new watched table broadcast, and does every live screen keep the person's place without polling?
+- Did `scripts/concurrency/run.py` pass, with a case for any new money or stock function?

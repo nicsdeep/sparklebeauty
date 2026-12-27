@@ -17,6 +17,7 @@ Do these in order. Don't skip any because the task looks small.
    - **every** `docs/WORKLOG.md` entry newer than your own last entry (or than your branch, if you're resuming), not just the top one. This is how you learn what the other agents changed.
    - the shared code rules in section 10
    - `ALL_SYSTEMS.md`, the Universal Design & Interaction Constitution, on every task (it covers customer screens, admin, POS, AI, analytics, integrations and mobile), and the open gaps in `docs/ALL_SYSTEMS_AUDIT.md` for the area you touch
+   - `CONCURRENCY_DOCTRINE.md`, if the task touches orders, payments, stock, suspended sales, shifts, or any screen that shows them live
    - the design system, if the task touches any screen
    - `UX_NAVIGATION_DOCTRINE.md`, if the task touches navigation, pages, drawers, modals, forms, lists, search, filters, pagination, workflow state or Back behaviour
 3. **Verify, don't assume.** Before using a table, column, file, function, package or route, confirm it exists:
@@ -38,10 +39,11 @@ When two sources disagree, the higher one wins. Report the mismatch; don't silen
 4. **`docs/PROJECT_STATE.md`**: current architecture, stack, decisions and known issues.
 5. **`ALL_SYSTEMS.md`**: the Universal Design & Interaction Constitution (adopted 2026-12-14), the baseline for every feature. Sparkle's UX doctrine and design system below refine it for this project. Where one of them, the code or a prompt conflicts with it, report the conflict and ask Nicholas; don't silently pick one (constitution §1). Known gaps and conflicts are tracked in `docs/ALL_SYSTEMS_AUDIT.md`.
 6. **`UX_NAVIGATION_DOCTRINE.md`**: the binding standard for how users move through the system (pages, drawers, tabs, modals, Back, state, pagination). Every PR that changes user interaction includes its UX Doctrine review.
-7. **`design/Sparkle_Beauty_Cosmetics_Design_System.md`**: the binding UI standard.
-8. **Code on `main`.**
-9. **`docs/WORKLOG.md`**: history of what each agent did and why.
-10. **Mockups** in `td/` and `td2/`: visual reference only. Where they conflict with the design system or the UX doctrine (e.g. the cyan/blue nav bar), those win.
+7. **`CONCURRENCY_DOCTRINE.md`**: the binding standard for many people working at once (one database, atomic functions, locks and constraints, one reference per action, live updates after commit, offline POS). Adopted 2026-12-28.
+8. **`design/Sparkle_Beauty_Cosmetics_Design_System.md`**: the binding UI standard.
+9. **Code on `main`.**
+10. **`docs/WORKLOG.md`**: history of what each agent did and why.
+11. **Mockups** in `td/` and `td2/`: visual reference only. Where they conflict with the design system or the UX doctrine (e.g. the cyan/blue nav bar), those win.
 
 Nothing else counts as truth. That includes chat history, an agent's memory, other projects and "how it's usually done".
 
@@ -108,14 +110,15 @@ A task is done only when every one of these is true:
 2. It follows `ALL_SYSTEMS.md`, and the PR answers its acceptance checklist (§17, in the PR template). Every deviation is named in the PR and recorded in `docs/ALL_SYSTEMS_AUDIT.md`; none is silent.
 3. It follows the design system, if it touches the UI.
 4. It follows `UX_NAVIGATION_DOCTRINE.md`, if it changes how users move or work. The user can enter, work, inspect related information, go deeper, return and continue from where they left off, and the full navigation chain was tested on desktop and mobile.
-5. There are no secrets, dead code or unexplained new dependencies.
-6. **`docs/WORKLOG.md` has a new entry at the top** (format is in that file). This is how other agents learn what you did. Skipping it breaks the doctrine.
-7. **`docs/PROJECT_STATE.md` is updated** if the change affects any of these:
+5. It follows `CONCURRENCY_DOCTRINE.md`, if it touches orders, payments, stock, suspended sales, shifts or a live screen: the concurrency test passes, and a new money or stock function has its own case in it.
+6. There are no secrets, dead code or unexplained new dependencies.
+7. **`docs/WORKLOG.md` has a new entry at the top** (format is in that file). This is how other agents learn what you did. Skipping it breaks the doctrine.
+8. **`docs/PROJECT_STATE.md` is updated** if the change affects any of these:
    - stack, structure or hosting
    - schema, environment variables or decisions
    - known issues
-8. **A new rule that every agent must follow from now on is added to section 10** in the same PR, and the WORKLOG entry says so. A rule written only in WORKLOG or PROJECT_STATE is easy to miss.
-9. The PR is open, and its description is complete.
+9. **A new rule that every agent must follow from now on is added to section 10** in the same PR, and the WORKLOG entry says so. A rule written only in WORKLOG or PROJECT_STATE is easy to miss.
+10. The PR is open, and its description is complete.
 
 ## 8. Ownership
 
@@ -158,3 +161,4 @@ Rules every agent follows in every change, so that work from different agents fi
 15. **Two approved fonts.** Nicholas approved them on 2026-12-25: Universalis ADF Std Bold for headings and large figures, Cantarell (Regular and Bold) for everything else, in the shop, Admin and POS alike. They are loaded only in `lib/fonts.ts` and applied only in `app/globals.css` (`--font-sans`, `--font-display`, and the rule that gives `h1`, `h2` and text of 22px and up the display font). Don't name a font, add a font or load one anywhere else. Cantarell has no medium or semi-bold: `font-medium` shows as Regular and `font-semibold` as Bold. PDF invoices and reports use the same two fonts, from `public/fonts` (`lib/invoice-pdf.tsx`, `lib/report-pdf.tsx`: families "Text" and "Display"). The invoice keeps its serif shop name and script slogan, and the receipt (`components/receipt-document.tsx`, `lib/receipt-pdf.tsx`) keeps its own lettering, until Nicholas decides otherwise. A source test checks this.
 16. **One completeness list.** `docs/COMPLETENESS.md` is the one list of what is done and what remains from order to cash; the staff page `/devCH` shows that file (`lib/completeness.ts`) with live health checks. A PR that closes or changes a gap updates that gap's row in the same PR, and a new gap gets a new row with the next free ID. Keep the table shape described at the top of the file; don't keep a second list or write statuses into the page. A source test checks the file.
 17. **Access follows the ticks, never a role name.** There are four internal roles (Admin, Manager, Associate Manager, Cashier), one per person. What each may do is in `role_permissions`, set by the Admin in Team, Roles and Permissions; the Admin always has everything. A new policy or function checks `has_permission('<key>')` (or `has_any_permission(array[...])`); in a policy the check stands alone inside `(select …)`, never in the same sub-select as a column of the row, or it runs for every row; a server page or action checks `can('<key>')` (`lib/auth.ts`), and a client component hides an action with `useCan()` (`components/admin/perms.tsx`). A new admin page is added to `ROUTES` in `lib/permissions.ts`, which the menu, the middleware and the landing page all read; a page not listed there opens for the Admin only. A new kind of action gets a new row in `permissions` (a migration), not a role check. Never write `role === "manager"` or similar to decide access, never give a cashier a permission whose `cashier_allowed` is false, and never add a write policy to `orders`, `order_items` or `payments`. Screens say "POS", "POS sale" and "End of Day", not "till".
+18. **Many people work at once; the database keeps it right.** `CONCURRENCY_DOCTRINE.md` binds every change. Money and stock change only inside one database function, in one transaction, that locks the record, then checks, then writes (never check first and write later without a lock or a constraint between). Every "only once" rule has a database constraint behind it. Every action that creates a sale, order or payment carries one reference made once per action (`newClientRef()`, `orders.client_ref`), reused for every retry and replaced only when the action is finished; a POS sale without one is refused. Several stock rows are locked in id order. Locks belong to one record or one person: nothing may make one cashier wait for another who is not touching the same record, and one cashier's End of Day never affects another's. Every table people watch has a broadcast trigger; screens listen only through `useLiveTopic()` (`lib/live.ts`) or `LiveRefresh`, re-read from the database rather than patch a copy, keep the person's cart, search, filters and place, and add no polling timers (the allowed ones are listed in the source test). An offline sale that can no longer be recorded stays on the cashier's screen with its reason: never dropped, never forced through. A change to any of this runs `scripts/concurrency/build-db.sh && python3 scripts/concurrency/run.py` (CI runs it too; it uses a private database, never the live one) and adds a case for a new money or stock function. No correctness may depend on how fast a screen updates.
