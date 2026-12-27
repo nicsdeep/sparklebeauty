@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { ArrowUp, ChevronDown, type LucideIcon } from "lucide-react";
+import { ArrowUp, ChevronDown, CircleAlert, CircleCheck, CircleX, RotateCcw, type LucideIcon } from "lucide-react";
 import { STATUS_META, PAYMENT_STATUS_META, type OrderStatus, type Tone } from "@/lib/format";
 import type { Stock } from "@/lib/catalog";
 
@@ -54,6 +54,23 @@ export function StatusBadge({ status }: { status: string }) {
 export function PaymentBadge({ status }: { status: string }) {
   const meta = PAYMENT_STATUS_META[status] ?? { label: status, tone: "neutral" as Tone };
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
+}
+
+const PAYMENT_MARK: Record<string, { label: string; Icon: LucideIcon; color: string }> = {
+  paid: { label: "Paid", Icon: CircleCheck, color: "text-mint-fg" },
+  pending: { label: "Not paid yet", Icon: CircleAlert, color: "text-amber-fg" },
+  failed: { label: "Payment failed", Icon: CircleX, color: "text-rose-fg" },
+  refunded: { label: "Money returned", Icon: RotateCcw, color: "text-rose-fg" },
+  partially_refunded: { label: "Part returned", Icon: RotateCcw, color: "text-rose-fg" },
+};
+
+/**
+ * Whether the money is in, as an icon and plain words. Used beside an order's status pill (where
+ * the order is), so the two are never mistaken for each other: the pill is the order, this is the payment.
+ */
+export function PaymentMark({ status, className }: { status: string; className?: string }) {
+  const m = PAYMENT_MARK[status] ?? { label: status, Icon: CircleAlert, color: "text-ink-muted" };
+  return <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold", m.color, className)}><m.Icon className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />{m.label}</span>;
 }
 
 export function StockBadge({ stock, showCount = false }: { stock?: Stock; showCount?: boolean }) {

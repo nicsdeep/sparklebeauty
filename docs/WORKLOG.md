@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Orders list: Order and Payment are two columns
+
+- **Why:** Nicholas found the two pills side by side under one "Status" heading confusing ("Completed" "Paid"). He chose the two-column look from a picture.
+- **What:** the Orders table has an **Order** column (the status pill: where the order is) and a **Payment** column (`PaymentMark` in `components/ui.tsx`: an icon and plain words, "Paid", "Not paid yet", "Payment failed", "Money returned", "Part returned"). Phone rows and the preview drawer show the same mark beside the pill. The first column's heading is now "Number". **Use `PaymentMark` wherever a payment status sits next to an order status**, so the two never look alike; `PaymentBadge` stays for places that show the payment alone.
+- **Not changed:** the order status words (`STATUS_META`) and the payment words in reports, invoices and the customer's pages.
+- **Tested:** local build as Admin at 1440 and 390 wide, with the preview drawer open: no sideways scroll, no page errors.
+
 ## 2026-12-28 — Claude — The POS opens at once; totals no longer fade
 
 - **Why:** Nicholas: "Opening POS…" takes forever, and totals look faded while they update. Measured on live: 3 to 8 seconds every time the POS is opened, waiting for the whole list (3,602 options, 1.9 MB).
