@@ -587,7 +587,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           <div className="flex items-start justify-between gap-x-4 gap-y-1 max-sm:items-center">
             <div className="min-w-0">
               <h1 className="text-2xl font-bold tracking-tight">POS <span className="font-semibold text-ink-muted max-sm:hidden">(Point of Sale)</span></h1>
-              <p className="text-sm text-ink-muted max-sm:hidden">Create in-store sales, add products, apply discounts and take payment.</p>
+              <p className="text-sm text-ink-muted max-sm:hidden">{can("pos.discount") ? "Create in-store sales, add products, apply discounts and take payment." : "Create in-store sales, add products and take payment."}</p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold" aria-label="Connection">

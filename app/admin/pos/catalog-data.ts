@@ -24,27 +24,25 @@ export async function loadPosCatalog(): Promise<PosCatalog> {
   ]);
   const me = await getProfile();
 
-  // Product activity for the default view (real sales, not cancelled): Quick Picks = best sellers over
-  // 90 days, Fast-Moving = best sellers over the last 7 days, Recent = what this cashier sold last.
+  // Product activity for the default view. Quick Picks = the shop's best sellers over 90 days and
+  // Fast-Moving = over the last 7 days (pos_best_sellers(): the ranking only, for everyone who
+  // sells); Recent = what this cashier sold last (their own sales).
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const { data: sold } = await supabase.from("order_items")
-    .select("variant_id, quantity, order:orders!inner(created_at, created_by, status)")
-    .gte("order.created_at", since).neq("order.status", "cancelled").not("variant_id", "is", null)
-    .order("created_at", { referencedTable: "order", ascending: false }).limit(3000);
-  const week = Date.now() - 7 * 86400000;
+  const [{ data: ranks }, { data: mine }] = await Promise.all([
+    supabase.rpc("pos_best_sellers"),
+    me ? supabase.from("order_items")
+      .select("variant_id, order:orders!inner(created_at, created_by, status)")
+      .eq("order.created_by", me.id).gte("order.created_at", since).neq("order.status", "cancelled").not("variant_id", "is", null)
+      .order("created_at", { referencedTable: "order", ascending: false }).limit(300) : Promise.resolve({ data: null }),
+  ]);
   // Only products still on sale count, so a hidden best seller doesn't leave a section short or empty.
   const onSale = new Set(products.flatMap((p) => p.variants.map((v) => v.id)));
-  const tally = (rows: typeof sold) => {
-    const m = new Map<string, number>();
-    for (const r of rows ?? []) if (onSale.has(r.variant_id!)) m.set(r.variant_id!, (m.get(r.variant_id!) ?? 0) + r.quantity);
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 12);
-  };
-  const order = (r: NonNullable<typeof sold>[number]) => r.order as unknown as { created_at: string; created_by: string | null };
+  const ranked = ((ranks ?? []) as { variant_id: string; rank_90: number; rank_7: number | null }[]).filter((r) => onSale.has(r.variant_id));
+  const top = (key: "rank_90" | "rank_7") => ranked.filter((r) => r[key] != null).sort((a, b) => a[key]! - b[key]!).map((r) => r.variant_id).slice(0, 12);
   const activity = {
-    quick: tally(sold),
-    fast: tally((sold ?? []).filter((r) => new Date(order(r).created_at).getTime() >= week)),
-    recent: [...new Set((sold ?? []).filter((r) => me && order(r).created_by === me.id && onSale.has(r.variant_id!))
-      .sort((a, b) => order(b).created_at.localeCompare(order(a).created_at)).map((r) => r.variant_id!))].slice(0, 12),
+    quick: top("rank_90"),
+    fast: top("rank_7"),
+    recent: [...new Set((mine ?? []).filter((r) => onSale.has(r.variant_id!)).map((r) => r.variant_id!))].slice(0, 12),
   };
   const rateBy = new Map(((rates ?? []) as { variant_id: string; tax_type: TaxType; tax_rate: number }[]).map((r) => [r.variant_id, r]));
   const stock = await getStock(products.flatMap((p) => p.variants.map((v) => v.id)));

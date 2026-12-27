@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { can } from "@/lib/auth";
 import { Badge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { ProductForm, type ProductFormValues, type ProductRow } from "../../product-form";
@@ -23,6 +24,7 @@ function optionType(v: { color: string | null; shade: string | null; size: strin
 
 export default async function EditProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
   const { id } = await params;
+  if (!(await can("products.edit"))) redirect("/admin/products");
   const created = (await searchParams).created === "1";
   const supabase = await createClient();
   const [{ data: p }, { categories, brands, optionValues }] = await Promise.all([

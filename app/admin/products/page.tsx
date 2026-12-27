@@ -3,6 +3,7 @@ import { AlertTriangle, Box, ChevronRight, EyeOff, PackageX, Pencil, Plus, Star 
 import { Pagination } from "@/components/admin/list-controls";
 import { ProductImage } from "@/components/shop/product-image";
 import { ButtonLink, Card, cx } from "@/components/ui";
+import { can } from "@/lib/auth";
 import { getCategories } from "@/lib/catalog";
 import { pageParams } from "@/lib/pagination";
 import { loadProductList, optionsSummary, priceRange, type ProductListParams } from "./list-data";
@@ -23,6 +24,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const sp = await searchParams;
   const filters: ProductListParams = { q: one(sp.q), category: one(sp.category), brand: one(sp.brand), stock: one(sp.stock), show: one(sp.show), sort: one(sp.sort) };
   const { page, size, from } = pageParams(sp);
+  const canEdit = await can("products.edit");
   const [{ rows: shown, total, totals, brands }, cats] = await Promise.all([loadProductList(filters, from, size), getCategories()]);
   const parents = cats.filter((c) => !c.parent_id);
   const categoryOptions = parents.flatMap((c) => [
@@ -74,7 +76,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
         </div>
         {/* One main action. Photos belong to a product (Add/Edit Product); bulk photos and the export are under More. */}
         <div className="flex w-full items-center gap-2 sm:w-auto">
-          <ButtonLink href="/admin/products/new" className="h-11 flex-1 sm:flex-none"><Plus className="size-4" /> Add Product</ButtonLink>
+          {canEdit && <ButtonLink href="/admin/products/new" className="h-11 flex-1 sm:flex-none"><Plus className="size-4" /> Add Product</ButtonLink>}
           <ProductsMore />
         </div>
       </div>
@@ -114,7 +116,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
       {/* Phones and tablets: compact rows that open the product. */}
       <div className="space-y-2 lg:hidden">
         {shown.map(({ p, s, state }) => (
-          <Link key={p.id} href={`/admin/products/${p.id}/edit`} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5 transition active:bg-surface">
+          <Link key={p.id} href={canEdit ? `/admin/products/${p.id}/edit` : `/product/${p.slug}`} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5 transition active:bg-surface">
             <span className="size-16 shrink-0"><ProductImage category={p.category.slug} name={p.name} image={p.image} size="sm" className="rounded-xl" /></span>
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 font-semibold leading-snug">{p.name}</span>
@@ -144,7 +146,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
             </tr></thead>
             <tbody className="divide-y divide-line">
               {shown.map(({ p, s, state }) => {
-                const edit = `/admin/products/${p.id}/edit`;
+                const edit = canEdit ? `/admin/products/${p.id}/edit` : `/product/${p.slug}`; // without edit rights, the name opens the shop page
                 const options = optionsSummary(p);
                 return (
                   <tr key={p.id} className="align-middle hover:bg-surface/50">
@@ -169,7 +171,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center justify-end gap-1">
-                        <Link href={edit} aria-label={`Edit ${p.name}`} title="Edit product and photos" className="grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-surface hover:text-brand-700"><Pencil className="size-4" /></Link>
+                        {canEdit && <Link href={edit} aria-label={`Edit ${p.name}`} title="Edit product and photos" className="grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-surface hover:text-brand-700"><Pencil className="size-4" /></Link>}
                         <RowMenu id={p.id} name={p.name} slug={p.slug} sku={p.variants[0]?.sku ?? ""} active={p.is_active} />
                       </div>
                     </td>

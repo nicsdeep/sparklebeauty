@@ -7,6 +7,7 @@ import { ArrowUpDown, ChevronDown, Download, ExternalLink, ImagePlus, MoreHorizo
 import { useDismiss } from "@/components/use-dismiss";
 import { FilterCombobox, UrlFilterChips } from "@/components/admin/list-controls";
 import { LiveSearch } from "@/components/live-search";
+import { useCan } from "@/components/admin/perms";
 import { cx } from "@/components/ui";
 
 // Products list controls: search, a Filters panel (a bottom sheet on phones, a panel on wider
@@ -94,6 +95,7 @@ export function ProductsToolbar({ categories, brands }: { categories: { value: s
  * photos are managed in Add/Edit Product) and the CSV export of the list as filtered.
  */
 export function ProductsMore() {
+  const can = useCan();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
   const box = useDismiss(open, () => setOpen(false));
@@ -108,7 +110,7 @@ export function ProductsMore() {
       </button>
       {open && (
         <div role="menu" className="absolute right-0 z-30 mt-1.5 w-56 rounded-xl border border-line bg-white p-1 text-sm shadow-xl">
-          <Link href="/admin/products/photos" role="menuitem" className={item}><ImagePlus className="size-4 text-ink-muted" /> Bulk add photos</Link>
+          {can("products.edit") && <Link href="/admin/products/photos" role="menuitem" className={item}><ImagePlus className="size-4 text-ink-muted" /> Bulk add photos</Link>}
           <a href={`/admin/products/export${exportQuery.size ? `?${exportQuery}` : ""}`} download role="menuitem" className={item}><Download className="size-4 text-ink-muted" /> Export CSV</a>
         </div>
       )}
@@ -118,6 +120,7 @@ export function ProductsMore() {
 
 /** The row's ⋯ menu: edit (details, prices and photos), the product in the shop and its stock in Inventory. */
 export function RowMenu({ id, name, slug, sku, active }: { id: string; name: string; slug: string; sku: string; active: boolean }) {
+  const can = useCan();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -134,7 +137,7 @@ export function RowMenu({ id, name, slug, sku, active }: { id: string; name: str
       </button>
       {open && (
         <div className="absolute right-0 z-30 mt-1 w-48 rounded-xl border border-line bg-white p-1 text-left text-sm shadow-xl" role="menu">
-          <Link href={`/admin/products/${id}/edit`} role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><Pencil className="size-4" /> Edit product and photos</Link>
+          {can("products.edit") && <Link href={`/admin/products/${id}/edit`} role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><Pencil className="size-4" /> Edit product and photos</Link>}
           {active && <Link href={`/product/${slug}`} target="_blank" role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><ExternalLink className="size-4" /> View in shop</Link>}
           <Link href={`/admin/inventory?q=${encodeURIComponent(sku)}`} role="menuitem" className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface"><Package className="size-4" /> Stock in Inventory</Link>
         </div>

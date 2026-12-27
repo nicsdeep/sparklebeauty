@@ -6,6 +6,7 @@ import { Badge, ButtonLink, Card, PageHeader, cx } from "@/components/ui";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
 import { PreviewButton, PreviewRow, PreviewSpace } from "@/components/admin/preview";
 import { CustomerPreview } from "./customer-preview";
+import { can } from "@/lib/auth";
 import { listCustomers } from "@/lib/customers";
 import { formatDate, kes } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
@@ -13,6 +14,7 @@ import { pageParams } from "@/lib/pagination";
 export const metadata = { title: "Customers" };
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; page?: string; size?: string }> }) {
+  const canAdd = (await can("customers.lookup")) || (await can("customers.manage"));
   const sp = await searchParams;
   const q = sp.q?.toLowerCase().trim();
   const customers = (await listCustomers())
@@ -34,7 +36,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <PreviewSpace param="customer"><div className="space-y-4 lg:space-y-5">
       <PageHeader icon={Users} title="Customers" subtitle={`${customers.length.toLocaleString()} customers · Contact details and purchase history`}
-        action={<ButtonLink href="/admin/customers/new" className="h-11 flex-1 sm:flex-none"><UserPlus className="size-4" /> New Customer</ButtonLink>} />
+        action={canAdd && <ButtonLink href="/admin/customers/new" className="h-11 flex-1 sm:flex-none"><UserPlus className="size-4" /> New Customer</ButtonLink>} />
       <LiveSearch placeholder="Search name, phone or email" className="w-full lg:max-w-md" />
       <ViewTabs label="Customer views" current={sp.type ?? ""} tabs={[
         { key: "", label: "All", href: viewHref("") },

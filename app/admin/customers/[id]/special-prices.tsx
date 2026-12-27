@@ -13,7 +13,7 @@ export type SpecialPrice = { variantId: string; sku: string; name: string; amoun
  * Negotiated prices for one customer. The pricing engine applies them before every other rule
  * (wholesale tier, 10+ units, retail) on the website, at checkout and at the till.
  */
-export function SpecialPrices({ customerId, prices }: { customerId: string; prices: SpecialPrice[] }) {
+export function SpecialPrices({ customerId, prices, canEdit }: { customerId: string; prices: SpecialPrice[]; canEdit: boolean }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -21,7 +21,7 @@ export function SpecialPrices({ customerId, prices }: { customerId: string; pric
   return (
     <Card>
       <CardHeader title="Special prices" subtitle="Negotiated prices beat every other rule for this customer."
-        action={!open && <Button size="sm" variant="secondary" onClick={() => { setOpen(true); setError(null); }}><Tag className="size-4" /> Add</Button>} />
+        action={canEdit && !open && <Button size="sm" variant="secondary" onClick={() => { setOpen(true); setError(null); }}><Tag className="size-4" /> Add</Button>} />
       {open && (
         <form className="grid gap-3 border-b border-line p-5"
           onSubmit={keepValues((form) => start(async () => {
@@ -42,7 +42,7 @@ export function SpecialPrices({ customerId, prices }: { customerId: string; pric
           <li key={p.variantId} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[15px]">
             <span className="min-w-0"><span className="block truncate">{p.name}</span><span className="text-xs text-ink-muted">{p.sku} · retail {kes(p.retail)}</span></span>
             <span className="flex items-center gap-2"><strong>{kes(p.amount)}</strong>
-              <button onClick={() => { setError(null); start(async () => { const res = await safeAction(() => removeCustomerPrice(customerId, p.variantId)); if (!res.ok) setError(res.error); }); }} aria-label={`Remove special price for ${p.name}`} className="p-1 text-ink-muted hover:text-rose-fg"><Trash2 className="size-4" /></button></span>
+              {canEdit && <button onClick={() => { setError(null); start(async () => { const res = await safeAction(() => removeCustomerPrice(customerId, p.variantId)); if (!res.ok) setError(res.error); }); }} aria-label={`Remove special price for ${p.name}`} className="p-1 text-ink-muted hover:text-rose-fg"><Trash2 className="size-4" /></button>}</span>
           </li>
         ))}
         {!prices.length && !open && <li className="px-5 py-3 text-sm text-ink-muted">None. Standard pricing applies.</li>}

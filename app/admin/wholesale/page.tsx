@@ -3,6 +3,7 @@ import { Banknote, Briefcase, Tag, Users } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader, StatusBadge, buttonClass, cx } from "@/components/ui";
 import { Stat, StatGrid } from "@/components/admin/charts";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
+import { can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, kes } from "@/lib/format";
 
@@ -28,7 +29,7 @@ export default async function WholesalePage() {
   return (
     <div className="space-y-4 lg:space-y-5">
       <PageHeader icon={Briefcase} title="Wholesale" subtitle="Salons and resellers buying in bulk at wholesale prices."
-        action={<Link href="/admin/pos" className={cx(buttonClass(), "flex-1 sm:flex-none")}>New Wholesale Sale</Link>} />
+        action={(await can("pos.sell")) && <Link href="/admin/pos" className={cx(buttonClass(), "flex-1 sm:flex-none")}>New Wholesale Sale</Link>} />
       <StatGrid cols={3}>
         <Stat icon={Users} label="Wholesale accounts" value={String(accounts?.length ?? 0)} />
         <Stat icon={Banknote} iconTone="bg-mint-bg text-mint-fg" label="Wholesale revenue" value={kes(revenue)} note="All time" />

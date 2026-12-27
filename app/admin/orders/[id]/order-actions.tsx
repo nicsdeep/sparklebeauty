@@ -7,8 +7,9 @@ import { nextAction, type OrderStatus } from "@/lib/format";
 // The estimate is entered and shown in Nairobi time, whatever the device's timezone.
 import { fromNairobiInput, toNairobiInput } from "@/lib/nairobi-time";
 import { safeAction } from "@/lib/safe-action";
+import { useCan } from "@/components/admin/perms";
 
-export function OrderActions({ orderId, status, paid, canCancel, delivery, eta, carrier, carrierRef }: {
+export function OrderActions({ orderId, status, paid, canCancel: cancellable, delivery, eta, carrier, carrierRef }: {
   orderId: string; status: OrderStatus; canCancel: boolean;
   /** Already paid (at checkout or by staff): the confirm and payment steps are skipped. */
   paid: boolean;
@@ -29,9 +30,13 @@ export function OrderActions({ orderId, status, paid, canCancel, delivery, eta, 
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [isTest, setIsTest] = useState(false);
   const [pending, start] = useTransition();
-  const label = nextAction(status, paid);
+  // Only what this person may do is shown (the database refuses the rest either way).
+  const can = useCan();
+  const mayFulfil = can("orders.fulfil");
+  const canCancel = cancellable && can("orders.cancel");
+  const label = mayFulfil ? nextAction(status, paid) : null;
   // Set when dispatching, and can be corrected while the rider is out.
-  const showEstimate = delivery && (status === "packed" || status === "dispatched");
+  const showEstimate = mayFulfil && delivery && (status === "packed" || status === "dispatched");
   const estimateIso = estimate ? fromNairobiInput(estimate) : null;
   const estimateChanged = estimateIso !== (eta ? new Date(eta).toISOString() : null);
 
@@ -44,8 +49,8 @@ export function OrderActions({ orderId, status, paid, canCancel, delivery, eta, 
     });
 
   // Proof of delivery: who carries it is recorded on dispatch, who received it on delivery (the database checks too).
-  const askCarrier = delivery && status === "packed";
-  const askReceiver = status === "dispatched";
+  const askCarrier = mayFulfil && delivery && status === "packed";
+  const askReceiver = mayFulfil && status === "dispatched";
 
   const advance = async () => {
     if (askCarrier && !deliveredBy.trim()) return { ok: false, error: "Enter the rider or courier taking this order." };
@@ -61,7 +66,10 @@ export function OrderActions({ orderId, status, paid, canCancel, delivery, eta, 
     return advanceOrder(orderId, note);
   };
 
-  if (!label && !canCancel) return <p className="text-ink-muted">No further actions. This order is {status === "completed" ? "complete" : status}.</p>;
+  if (!label && !canCancel) {
+    const more = !mayFulfil ? nextAction(status, paid) : cancellable ? "Cancel" : null;
+    return <p className="text-ink-muted">{more ? "The next step on this order is for a manager." : `No further actions. This order is ${status === "completed" ? "complete" : status}.`}</p>;
+  }
 
   return (
     <div className="space-y-3">

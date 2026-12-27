@@ -323,6 +323,7 @@ Migrations, in order:
 73. `20261228170000_fast_order_rules.sql`: the read policies of `orders` and what hangs off it (`order_items`, `payments`, `order_events`, `order_refunds`, `return_requests`, `invoices`) rewritten so the permission is evaluated once per query, not per row (same access; about 50 times faster).
 74. `20261228190000_concurrency_guards.sql`: closes the gaps the 20-cashier test found (`CONCURRENCY_DOCTRINE.md`). `pos_complete_suspended_sale` rewritten so a suspended sale yields at most one order (unique index `pos_suspensions_one_order`; a second attempt is refused with the sale number, the same request again is answered with its sale). `pos_complete_sale` requires `p_client_ref`, locks on it and on a typed M-Pesa code, holds its cashier's shift lock (shared) and stamps `orders.created_at` when recorded; `place_order` locks on its reference; `close_till` sets `to_at` under the exclusive shift lock; `adjust_stock` locks the stock row; stock rows are locked in id order everywhere. Broadcast triggers added on `till_closes`, `order_refunds`, `return_requests`, `payment_transactions`.
 75. `20261228210000_refund_shift_lock.sql`: `refund_order` holds the shift lock of the person refunding (shared) and stamps `order_refunds.created_at` when recorded, so a cash refund and that person's End of Day never overlap.
+76. `20261228230000_pos_best_sellers.sql`: `pos_best_sellers()` returns the shop's best-selling options as a ranking only (90 days and 7 days; no quantities or orders) to anyone with `pos.sell`, so a cashier's Quick Picks and Fast-Moving show the shop's best sellers although a cashier reads only their own sales.
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -472,7 +473,6 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 - **Some database functions are stored with Windows line endings** on the live database (e.g. `pos_suspend_sale`). A migration that edits a function by text must strip them first, as `20261228190000` does.
 - **Concurrency limits known today** are rows J2 and J3 in `docs/COMPLETENESS.md`.
 
-- **Some buttons still show for a role that may not use them** (2026-12-28): order actions (cancel, advance, returns), product and stock forms and promotions are refused by the database with a message, but only POS discount and suspend, refunds, the menu, search and alerts are hidden by permission so far. Hide the rest with `can()` / `useCan()`.
 
 - **Error alerts (2026-12-26):** `instrumentation.ts` (`onRequestError`) and the daily health check call `reportError()` (`lib/alerts.ts`), which records the failure in `error_log` and emails it through Resend when the server variables `RESEND_API_KEY` and `ALERT_EMAIL` are set in Vercel (optional `ALERT_FROM`; without a verified domain Resend delivers only to the account owner's own address, which is enough for alerts). Until Nicholas sets them, failures are recorded and shown at `/devCH` but not emailed. Not covered: crashes in the browser only, and the whole site being down (nothing runs to send the email). Resend is called over HTTPS; no package was added.
 
