@@ -22,14 +22,22 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="mx-auto max-w-md">
         <div className="mb-8 flex justify-center"><Logo size="lg" /></div>
         <Card className="p-6">
-          <h1 className="text-2xl font-bold">Welcome</h1>
-          <p className="mt-1 text-ink-muted">Choose a demo account to continue.</p>
+          <h1 className="text-2xl font-bold">Sign in</h1>
+          <p className="mt-1 text-ink-muted">Customers use their email. Team members use their username.</p>
           {error && (
-            <p className="mt-4 rounded-xl bg-rose-bg px-4 py-3 text-sm text-rose-fg">
-              {error === "demo" ? "Demo sign-in isn't configured. Check DEMO_PASSWORD." : "That email and password didn't match."}
+            <p className="mt-4 rounded-xl bg-rose-bg px-4 py-3 text-sm text-rose-fg" role="alert">
+              {error === "demo" ? "Demo sign-in isn't configured. Check DEMO_PASSWORD." : "That sign-in didn't match. Check the username or email, and the password."}
             </p>
           )}
-          <div className="mt-5 space-y-3">
+          <ActionForm action={signIn} className="mt-5 space-y-4">
+            {next && <input type="hidden" name="next" value={next} />}
+            <Field label="Username or email"><input name="email" type="text" required className={inputClass} autoComplete="username" autoCapitalize="none" spellCheck={false} /></Field>
+            <Field label="Password"><input name="password" type="password" required className={inputClass} autoComplete="current-password" /></Field>
+            <SubmitButton className="w-full">Sign In</SubmitButton>
+          </ActionForm>
+          {/* Temporary: the one-click demo accounts go once the live checks sign in with a password. */}
+          <p className="mt-6 border-t border-line pt-4 text-sm font-semibold text-ink-muted">Demo accounts</p>
+          <div className="mt-3 space-y-3">
             {DEMOS.map(({ account, Icon, title, text }) => (
               <ActionForm key={account} action={demoSignIn}>
                 <input type="hidden" name="account" value={account} />
@@ -45,15 +53,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </ActionForm>
             ))}
           </div>
-          <details className="mt-6">
-            <summary className="cursor-pointer text-sm font-semibold text-ink-muted">Sign in with email instead</summary>
-            <ActionForm action={signIn} className="mt-4 space-y-4">
-              {next && <input type="hidden" name="next" value={next} />}
-              <Field label="Email"><input name="email" type="email" required className={inputClass} autoComplete="email" /></Field>
-              <Field label="Password"><input name="password" type="password" required className={inputClass} autoComplete="current-password" /></Field>
-              <SubmitButton className="w-full">Sign In</SubmitButton>
-            </ActionForm>
-          </details>
         </Card>
         <p className="mt-6 text-center"><Link href="/" className="font-semibold text-brand-700 inline-flex items-center gap-1"><ChevronLeft className="size-4" aria-hidden />Back to the shop</Link></p>
       </div>
