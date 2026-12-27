@@ -210,6 +210,26 @@ def main():
            f"the cashier's {all_mine} sales today: {closed} in closed shifts + {open_} in the open one; others sold {others}; other shifts closed: {other}",
            int(closed) + int(open_) == all_mine and mine == 40 and others == 5 * (N - 1) and other == 0)
 
+    # Refunds and End of Day by the same person.
+    sold = [sale(c, [a])["data"]["order_id"] for c in cashiers[:20] for _ in range(2)]
+    by_order = {str(r[0]): str(r[1]) for r in sql("select order_id, id from public.order_items where order_id = any(%s::uuid[])", (sold,))}
+    lines = [by_order[o] for o in sold]
+    def refund(k):
+        return Session(manager.uid).call("refund_order", {"p_order_id": sold[k], "p_items": J([{"order_item_id": lines[k], "quantity": 1}]), "p_delivery": False, "p_method": "cash", "p_reference": None, "p_reason": "test"})
+    def manager_close():
+        m = Session(manager.uid)
+        d = m.call("till_summary", {"p_cashier": None})["data"]
+        return m.call("close_till", {"p_counted": max(0, float(d["totals"]["cash"]) - float(d["cash_refunds"])), "p_float": 0, "p_note": "test"})
+    done = 0
+    for rnd in range(5):
+        rs = together([lambda k=k: refund(k) for k in range(rnd * 8, rnd * 8 + 8)] + [manager_close])
+        done += sum(r["ok"] for r in rs[:8])
+    refunded, in_closed, in_open = sql("""select (select coalesce(sum(amount), 0) from public.order_refunds where created_by = %s and method = 'cash'),
+        (select coalesce(sum(cash_refunds), 0) from public.till_closes where cashier_id = %s),
+        (select coalesce(sum(amount), 0) from public.order_refunds where created_by = %s and method = 'cash' and created_at > (select max(to_at) from public.till_closes where cashier_id = %s))""", (manager.uid,) * 4)[0]
+    report("13b. A manager gives 40 cash refunds while saving End of Day 5 times", "40 refunds; each falls in exactly one shift", f"{done} refunds, KES {refunded}: KES {in_closed} in closed shifts + KES {in_open} in the open one",
+           done == 40 and refunded == in_closed + in_open)
+
     # Online M-Pesa: one order, Safaricom's confirmation delivered N times, then N separate payments for one order.
     stock(50)
     o = checkout(customers[1], [a])["data"]

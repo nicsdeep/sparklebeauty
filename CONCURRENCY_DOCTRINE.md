@@ -42,7 +42,7 @@ A new or changed function uses these, and the concurrency test (section 9) prove
 | Safaricom confirms the same payment twice, or two payments arrive for one order | The payment attempt and the order are locked; unique `checkout_request_id` and `mpesa_receipt`; a second payment is kept and flagged for staff, never dropped, never applied twice | `payment_stk_result`, `payment_c2b_record`, `payment_link` |
 | Two receipts or invoices for one sale | Unique `order_number`, `receipt_token`, `invoice_number`; one invoice per order (`invoices_one_invoice_per_order`) | the tables |
 | An order cancelled, refunded or moved on twice | The order row is locked, then its state is checked | `cancel_order`, `refund_order`, `advance_order_as`, `decide_return` |
-| A sale falling between two shifts | A sale holds its cashier's shift lock (shared) until it commits; End of Day takes it (exclusive), so it waits only for that cashier's own sales in flight | `pos_complete_sale`, `close_till` |
+| A sale or refund falling between two shifts | A sale or cash refund holds its cashier's shift lock (shared) until it commits; End of Day takes it (exclusive), so it waits only for that cashier's own work in flight | `pos_complete_sale`, `refund_order`, `close_till` |
 | Two sales waiting on each other for ever (deadlock) | Stock rows are always locked in the same order (by option id) | every function that touches several stock rows |
 
 Rules for new work:
@@ -95,10 +95,10 @@ Before opening a PR that touches orders, payments, stock, suspended sales, shift
 scripts/concurrency/build-db.sh && python3 scripts/concurrency/run.py 20     # also 100, 500
 ```
 
-It covers: the last unit (cashiers, and cashiers against online customers); ten left and N buyers; one POS sale and one checkout sent N times; one M-Pesa code on N sales; one suspended sale recovered by N cashiers, released while being recovered, and released N times; opposite lock order; stock removed by hand during sales; an offline sale arriving after the stock is gone; End of Day saved in the middle of selling while others sell; one Safaricom confirmation delivered N times; N payments for one order; a burst of sales; and a whole-database check that nothing is below zero or recorded twice.
+It covers: the last unit (cashiers, and cashiers against online customers); ten left and N buyers; one POS sale and one checkout sent N times; one M-Pesa code on N sales; one suspended sale recovered by N cashiers, released while being recovered, and released N times; opposite lock order; stock removed by hand during sales; an offline sale arriving after the stock is gone; End of Day saved in the middle of selling while others sell, and in the middle of cash refunds; one Safaricom confirmation delivered N times; N payments for one order; a burst of sales; and a whole-database check that nothing is below zero or recorded twice.
 
-Results on 2026-12-28 (see `docs/WORKLOG.md`): 18 of 18 with 20, 100 and 500 cashiers.
+Results on 2026-12-28 (see `docs/WORKLOG.md`): 19 of 19 with 20 and 100 cashiers (18 of 18 with 500 before the refund case was added).
 
 ## 10. Limits known today
 
-Tracked in `docs/COMPLETENESS.md` (rows J1 to J4). In short: the test proves the database rules, not the hosting; the Supabase and Vercel plans set ceilings on live connections and requests that must be sized before more than a few dozen screens are in use at once; live-update speed has not been measured under load on the live site; and a cash refund made in the same instant as its cashier's End of Day is not yet covered by the shift lock.
+Tracked in `docs/COMPLETENESS.md` (rows J2 and J3). In short: the test proves the database rules, not the hosting; the Supabase and Vercel plans set ceilings on live connections and requests that must be sized before more than a few dozen screens are in use at once; and live-update speed has not been measured under load on the live site.

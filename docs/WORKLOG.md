@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Cash refunds and End of Day never overlap (J4)
+
+- Migration `20261228210000_refund_shift_lock.sql`: `refund_order` takes the refunding person's shift lock (shared) and stamps the refund when recorded.
+- New case 13b in `scripts/concurrency/run.py` (40 cash refunds during 5 End of Day saves). Without the fix it failed 3 runs of 3; with it, 19 of 19 at 20 and 100.
+- `docs/COMPLETENESS.md` J4 is Done.
+
 ## 2026-12-28 — Claude — Concurrency doctrine, a 20/100/500-cashier test, and the gaps it found closed
 
 - **Why:** Nicholas asked for a permanent doctrine for many people working at once (20, 100, 500 cashiers with managers and online customers), an audit, a test with at least 20 simultaneous cashiers, and enforcement for all future work.
