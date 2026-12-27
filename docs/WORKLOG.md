@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Public demo sign-in removed
+
+- **Why:** `/login` let anyone become the Admin or the cashier with one click (audit, 2026-12-27). Nicholas added the GitHub secret `DEMO_PASSWORD`, so the checks no longer need the buttons.
+- **What:** the three demo buttons, `demoSignIn`, `DEMO_ACCOUNTS` and the checkout's "Continue as Grace Achieng (demo)" are deleted. Every sign-in is the one form with a password. `tests/sign-in.ts` needs `DEMO_PASSWORD` and fails clearly without it. The app no longer reads `DEMO_PASSWORD`.
+- **For other agents:** to run `npm run test:site` yourself, set `DEMO_PASSWORD` in your shell; never commit it. Don't add a sign-in shortcut again.
+- **Still to do:** the test accounts share one password until the domain is bought (Nicholas's decision); real people get their own then.
+
 ## 2026-12-28 — Claude — The Team module (Users, Roles and Permissions, Activity and Audit Logs)
 
 - **What:** `/admin/team` (Users), `/admin/team/roles`, `/admin/team/activity` (the Activity page, moved from `/admin/activity`), admins only, one "Team" menu item. Team left Settings (`staff-users.tsx` deleted). Shared pieces: `lib/team.ts`, `components/admin/team-tabs.tsx`. A chosen person or role is a `?user=` / `?role=` in the address: beside the list on a wide screen, alone with a back link on a phone or tablet. Ticks save one at a time through `setRolePermission` → `set_role_permission()`.

@@ -44,10 +44,3 @@ export async function requireStaff(next = "/admin") {
   if (profile.role === "customer") redirect("/account");
   return profile;
 }
-
-/** Demo accounts available for one-click sign-in. Passwords live only in the DEMO_PASSWORD env var. */
-export const DEMO_ACCOUNTS = {
-  customer: { email: "grace.achieng@example.com", name: "Grace Achieng", next: "/" },
-  admin: { email: "admin@sparkle.example", name: "Sparkle Admin", next: "/admin" },
-  cashier: { email: "staff@sparkle.example", name: "Esther Wanjiku (Cashier)", next: "/admin/pos" },
-} as const;
