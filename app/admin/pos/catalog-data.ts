@@ -13,23 +13,24 @@ import type { PosCatalog, PosCategory, PosCustomer, PosItem } from "./terminal";
  */
 export async function loadPosCatalog(): Promise<PosCatalog> {
   const supabase = await createClient();
-  const [products, { data: customers }, { data: wholesale }, { data: tier }, { data: cats }, sheet, { data: rates }] = await Promise.all([
-    listProducts(),
+  const me = await getProfile();
+  // Frequently Sold, the POS's default view: what this cashier sells most (their own sales of the
+  // last 90 days, without cancelled and test orders), then the shop's best sellers
+  // (pos_best_sellers(): the ranking only), so a new cashier still starts with a useful screen.
+  // The screen shows the first 12 of these that are in stock.
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  // Everything is asked for at once (stock as soon as the products are known): the POS waits for
+  // the slowest answer, not for one after another.
+  const productsP = listProducts();
+  const [products, stock, { data: customers }, { data: wholesale }, { data: tier }, { data: cats }, sheet, { data: rates }, { data: ranks }, { data: mine }] = await Promise.all([
+    productsP,
+    productsP.then((ps) => getStock(ps.flatMap((p) => p.variants.map((v) => v.id)))),
     supabase.from("profiles").select("id, full_name, phone, email").eq("role", "customer").order("full_name"),
     supabase.from("wholesale_accounts").select("profile_id, business_name"),
     supabase.from("pricing_tiers").select("min_order_quantity").eq("code", "wholesale").single(),
     supabase.from("categories").select("slug, name, sort_order, parent:parent_id(slug)").eq("is_active", true).order("sort_order"),
     posPriceSheet(null),
     fetchAll((from, to) => supabase.rpc("variant_tax_rates").order("variant_id").range(from, to)),
-  ]);
-  const me = await getProfile();
-
-  // Frequently Sold, the POS's default view: what this cashier sells most (their own sales of the
-  // last 90 days, without cancelled and test orders), then the shop's best sellers
-  // (pos_best_sellers(): the ranking only), so a new cashier still starts with a useful screen.
-  // The screen shows the first 12 of these that are in stock.
-  const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const [{ data: ranks }, { data: mine }] = await Promise.all([
     supabase.rpc("pos_best_sellers"),
     me ? supabase.from("order_items")
       .select("variant_id, quantity, order:orders!inner(created_at, created_by, status, is_test)")
@@ -44,7 +45,6 @@ export async function loadPosCatalog(): Promise<PosCatalog> {
     .sort((a, b) => a.rank_90 - b.rank_90).map((r) => r.variant_id);
   const activity = { frequent: [...own, ...shop].slice(0, 48), own: own.length > 0 };
   const rateBy = new Map(((rates ?? []) as { variant_id: string; tax_type: TaxType; tax_rate: number }[]).map((r) => [r.variant_id, r]));
-  const stock = await getStock(products.flatMap((p) => p.variants.map((v) => v.id)));
   const wholesaleBy = new Map((wholesale ?? []).map((w) => [w.profile_id, w.business_name]));
 
   const items: PosItem[] = products.flatMap((p) =>

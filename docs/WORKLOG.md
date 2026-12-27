@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — The POS opens at once; totals no longer fade
+
+- **Why:** Nicholas: "Opening POS…" takes forever, and totals look faded while they update. Measured on live: 3 to 8 seconds every time the POS is opened, waiting for the whole list (3,602 options, 1.9 MB).
+- **POS opens from the device** (`app/admin/pos/catalog-cache.ts`, IndexedDB, per person, at most 12 hours old, without customers): the POS shows the list it last had on that device straight away and says "Updating stock…" until the fresh list from the database replaces it, as it always did. It is only the first picture: `posQuote` still confirms price and stock on every change to a sale, payment still waits for that, and `pos_complete_sale` checks again. No polling added. The first visit on a device still waits for the list.
+- **The list itself loads faster** (`catalog-data.ts`): every read is asked for at once instead of in three rounds.
+- **No fading:** the POS total and the shop cart's line totals, subtotal and VAT show at full strength while the server confirms them (they already showed the price-list figure). In the POS, "Confirming prices and stock…" now shows only on the payment step, where it explains why Pay is not ready yet.
+- **Tested:** local build as the Associate Manager: first visit 6.2 s, every later visit usable in about 1.1 s with the fresh list arriving behind it; a sale started on the kept list is still there after the refresh; the customer chooser fills when the fresh list arrives; no page errors.
+
 ## 2026-12-28 — Claude — Sign-in picture shows the whole head; one "Sign In"; the cashier's menu grows with the ticks
 
 - **Sign-in picture** (Nicholas: "that woman head is cut"): the banner is now placed by `.login-art` in `app/globals.css`. The page takes the banner's own pink and the picture's edges fade into it, so the model's whole head shows with room above it: a band above the panel on phones and tablets, beside the panel (mirrored) on a wide screen. The fade also keeps the banner's lettering out of the mirrored view. The slow drift is gone.
