@@ -475,8 +475,10 @@ for (const [who, home, sees, hidden, blocked] of [
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
     expect(new URL(page.url()).pathname).toBe(home);
     const menu = page.getByRole("navigation", { name: "Admin" }).filter({ visible: true }).first();
-    for (const label of sees) await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
-    for (const label of hidden) await expect(menu.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+    // A link's name can end with its badge count ("Orders 1").
+    const link = (label: string) => menu.getByRole("link", { name: new RegExp(`^${label}( \\d+)?$`) });
+    for (const label of sees) await expect(link(label)).toBeVisible();
+    for (const label of hidden) await expect(link(label)).toHaveCount(0);
     for (const path of blocked) {
       await page.goto(path);
       expect(new URL(page.url()).pathname, `${who} opening ${path}`).toBe(home);
