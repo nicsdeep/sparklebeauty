@@ -9,7 +9,7 @@ import { formatDateTime, kes } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { CloseForm } from "./close-form";
 
-export const metadata: Metadata = { title: "End of Day" };
+export const metadata: Metadata = { title: "Close Shift" };
 
 type Summary = { from_at: string; sales_count: number; cash_refunds: number; totals: { cash: number; mpesa: number; card: number; bank_transfer: number; other: number } };
 type Close = { id: string; to_at: string; sales_count: number; expected_cash: number; counted_cash: number; difference: number; note: string | null; cashier: { full_name: string | null } | null };
@@ -18,7 +18,7 @@ const tone = (d: number) => (d === 0 ? "mint" : "rose");
 const label = (d: number) => (d === 0 ? "Matched" : `${d < 0 ? "Short" : "Over"} ${kes(Math.abs(d))}`);
 
 /**
- * End-of-day till close: the signed-in cashier's sales since their last close, the cash that should
+ * Close Shift: the signed-in cashier's sales since their last close, the cash that should
  * be in the drawer, and the count. An admin sees every cashier's past closes; a cashier their own.
  */
 export default async function CloseTillPage() {
@@ -35,7 +35,7 @@ export default async function CloseTillPage() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={Wallet} title="End of Day" back={<BackLink fallback="/admin/pos/sales" label="Recent Sales" />}
+      <PageHeader icon={Wallet} title="Close Shift" back={<BackLink fallback="/admin/pos/sales" label="Recent Sales" />}
         subtitle={summary ? <>Your sales since {formatDateTime(summary.from_at)}{profile.full_name ? `, ${profile.full_name}` : ""}.</> : "Your sales could not be read. Try again."} />
 
       <StatGrid>
@@ -51,7 +51,7 @@ export default async function CloseTillPage() {
       </Card>
 
       <CollapsibleCard title="Past closes" subtitle={(await can("pos.view_all")) ? "Every cashier, newest first" : "Yours, newest first"} badge={<Badge>{closes.length}</Badge>}>
-        {closes.length === 0 ? <p className="p-5 text-ink-muted">No end-of-day cash count has been saved yet.</p> : (
+        {closes.length === 0 ? <p className="p-5 text-ink-muted">No cash count has been saved yet.</p> : (
           <>
             <div className="p-3"><PhoneRows>
               {closes.map((c) => (

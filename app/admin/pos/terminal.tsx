@@ -1,15 +1,15 @@
 "use client";
 
-import { useCan } from "@/components/admin/perms";
+import { useCan, usePosOnly } from "@/components/admin/perms";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote, BadgePercent, CheckCircle2, ChevronDown, CircleAlert, Clock, CreditCard, History, Minus, PauseCircle, Plus,
-  Landmark, Printer, RefreshCw, Search, ShoppingCart, Smartphone, Trash2, UserPlus, UserRound, WifiOff, X,
+  Landmark, Printer, RefreshCw, Search, ShoppingCart, Smartphone, Store, Trash2, UserPlus, UserRound, WifiOff, X,
   ChevronLeft, ChevronRight,
 } from "lucide-react";
-import { Badge, Button, buttonClass, cx, inputClass } from "@/components/ui";
+import { Badge, Button, cx, inputClass } from "@/components/ui";
 import { ProductImage } from "@/components/shop/product-image";
 import { formatDateTime, kes, maskPhone } from "@/lib/format";
 import { useLiveTopic } from "@/lib/live";
@@ -38,7 +38,8 @@ export type PosItem = {
   taxType: TaxType; taxRate: number;
 };
 export type PosCustomer = { id: string; name: string; phone: string; email: string; business: string | null };
-export type PosCategory = { slug: string; name: string };
+/** `top`: one of the main groups (Hair, Skincare…), shown as the category tiles. */
+export type PosCategory = { slug: string; name: string; top: boolean };
 
 type Line = { variantId: string; qty: number };
 /** One part of the payment. amount "" means "whatever is left to pay" (for M-Pesa, card or bank). */
@@ -71,7 +72,8 @@ const isNetworkError = (e: unknown) => e instanceof TypeError || /fetch|network|
 export type PosCatalog = {
   items: PosItem[]; categories: PosCategory[]; customers: PosCustomer[]; walkInSheet: Sheet; threshold: number;
   /** Variant ids by real sales: best sellers (90 days), fast movers (7 days), this cashier's recent sales. */
-  activity: { quick: string[]; fast: string[]; recent: string[] };
+  /** Frequently Sold: option ids, most sold first; `own` when it starts with this cashier's own sales. */
+  activity: { frequent: string[]; own: boolean };
 };
 
 /**
@@ -118,6 +120,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const [lines, setLines] = useState<Line[]>([]);
   const [customer, setCustomer] = useState<PosCustomer | null>(null);
   const can = useCan();
+  // A cashier's menu already has My Sales; everyone else gets that link among the sale actions.
+  const posOnly = usePosOnly();
   const [discountPct, setDiscountPct] = useState("");
   const [tenders, setTenders] = useState<Tender[]>(() => [newTender("mpesa")]);
   const [mpesaSent, setMpesaSent] = useState(false);
@@ -533,6 +537,16 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const waiting = queue.filter((s) => s.status === "pending").length;
 
   // Customer picker (the row at the top of the sale and the Add Customer button both open it).
+  // One list for both places these buttons appear (beside the products on a computer, inside the
+  // sale sheet on a phone or tablet), each only for someone who may use it.
+  const saleActions = [
+    { label: customer ? "Change Customer" : "Add Customer", short: customer ? "Change" : "Customer", Icon: UserPlus, off: false, title: "Choose the customer for this sale",
+      run: () => { setCustomerOpen(true); setCustomerActive(0); } },
+    ...(can("pos.discount") ? [{ label: "Apply Discount", short: "Discount", Icon: BadgePercent, off: false, title: "Apply discount (F4)", run: () => actions.F4() }] : []),
+    ...(can("pos.suspend") ? [{ label: "Suspend Sale", short: "Suspend", Icon: PauseCircle, off: !lines.length || pending || !online,
+      title: online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection", run: () => setPanel("suspend") }] : []),
+  ];
+
   const customerPicker = (
     <div className="relative">
       <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} className="flex w-full items-center gap-2.5 rounded-xl border border-line px-2.5 py-2 text-left hover:border-brand-200" aria-expanded={customerOpen}>
@@ -584,21 +598,24 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       <div className="grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Products */}
         <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
-          <div className="flex items-start justify-between gap-x-4 gap-y-1 max-sm:items-center">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight">POS <span className="font-semibold text-ink-muted max-sm:hidden">(Point of Sale)</span></h1>
-              <p className="text-sm text-ink-muted max-sm:hidden">{can("pos.discount") ? "Create in-store sales, add products, apply discounts and take payment." : "Create in-store sales, add products and take payment."}</p>
+          <div className="flex items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 max-sm:hidden lg:max-xl:hidden"><Store className="size-6" strokeWidth={1.6} /></span>
+              <div className="min-w-0">
+                <h1 className="whitespace-nowrap text-2xl font-bold leading-tight tracking-tight">Point of Sale</h1>
+                <p className="text-sm text-ink-muted max-sm:hidden lg:max-xl:hidden">Search, select and sell</p>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <button onClick={() => setPanel("sync")} className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold" aria-label="Connection">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <button onClick={() => setPanel("sync")} className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-semibold" aria-label="Connection">
                 {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
-                {online ? "Online" : "Offline"}
+                <span className="max-sm:sr-only lg:max-xl:sr-only">{online ? "Online" : "Offline"}</span>
                 <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
                   {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
                 </span>
               </button>
               {clock && (
-                <span className="hidden items-center gap-1.5 whitespace-nowrap text-xs text-ink-muted sm:flex"><Clock className="size-3.5" />
+                <span className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 text-sm text-ink-muted md:max-lg:flex 2xl:flex"><Clock className="size-4" strokeWidth={1.75} />
                   {clock.toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })} · {clock.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}
                 </span>
               )}
@@ -610,20 +627,39 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             </p>
           )}
 
-          <div className="flex gap-1.5 sm:gap-2 [&>*]:whitespace-nowrap max-sm:[&>*]:gap-1.5 max-sm:[&>*]:px-2.5 max-[419px]:[&>a>svg]:hidden">
-            <Button size="sm" onClick={newSale} className="shrink-0" aria-label="New Sale"><Plus className="size-4" /><span>New<span className="max-[359px]:hidden"> Sale</span></span></Button>
-            <Link href="/admin/pos/sales" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border border-line bg-white")}><History className="size-4 shrink-0" /><span>Recent<span className="max-sm:hidden"> Sales</span></span></Link>
-            {can("pos.suspend") && (
-            <Link href="/admin/pos/suspended" className={cx(buttonClass({ variant: "ghost", size: "sm" }), "border bg-white", suspensions.length ? "border-brand-200 text-brand-700" : "border-line")}>
-              <PauseCircle className="size-4 shrink-0" /><span>Suspended<span className="max-sm:hidden"> Sales</span> ({suspensions.length})</span>
-            </Link>
-            )}
+          <ProductFinder items={items} categories={categories} sheet={sheet} activity={activity} online={online} idle={!lines.length} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
+
+          {/* What can be done with the sale in hand. On a computer these live here, beside the products;
+              on a phone or tablet the same ones are inside the sale sheet, so nothing shows twice.
+              A cashier's menu already has My Sales, so only the others get that link. */}
+          <div className={cx("rounded-2xl border border-line bg-white p-3", posOnly && !can("pos.suspend") && "max-lg:hidden")} role="group" aria-label="Sale actions">
+            <p className="mb-2 text-sm font-semibold max-lg:hidden">Sale actions</p>
+            <div className="grid auto-cols-fr grid-flow-col gap-2 max-lg:[&>.sale-only]:hidden">
+              {saleActions.map(({ label, Icon, run, off, title }) => (
+                <button key={label} type="button" onClick={run} disabled={off} title={title}
+                  className="sale-only flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-40">
+                  <Icon className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">{label}</span>
+                </button>
+              ))}
+              <button type="button" onClick={() => lastReceipt && setReceipt(lastReceipt)} disabled={!lastReceipt} title={lastReceipt ? "Open the receipt of the sale just made" : "Shows after the next sale on this POS"}
+                className="sale-only flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-40">
+                <Printer className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">Last Receipt</span>
+              </button>
+              {can("pos.suspend") && (
+                <Link href="/admin/pos/suspended" className={cx("flex h-11 items-center justify-center gap-2 rounded-xl border bg-white px-2 text-sm font-semibold hover:border-brand-200 hover:text-brand-700", suspensions.length ? "border-brand-200 text-brand-700" : "border-line")}>
+                  <PauseCircle className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">Suspended ({suspensions.length})</span>
+                </Link>
+              )}
+              {!posOnly && (
+                <Link href="/admin/pos/sales" className="flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-2 text-sm font-semibold hover:border-brand-200 hover:text-brand-700">
+                  <History className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">Recent Sales</span>
+                </Link>
+              )}
+            </div>
           </div>
 
-          <ProductFinder items={items} categories={categories} sheet={sheet} activity={activity} online={online} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
-
-          {/* The buttons these keys press are in the sale panel; this only reminds a keyboard user. */}
-          <p className="hidden border-t border-line pt-3 text-xs text-ink-muted lg:block">
+          {/* The buttons these keys press are above; this only reminds a keyboard user. */}
+          <p className="hidden text-xs text-ink-muted lg:block">
             Shortcuts: {([["F2", "Search"], ["F3", "Add by code"], ["F4", "Discount"], ["F5", "New customer"], ["F6", "Suspend"], ["F7", "Suspended sales"]] as const)
               .filter(([key]) => (key !== "F4" || can("pos.discount")) && (key !== "F6" && key !== "F7" || can("pos.suspend"))).map(([key, label]) => (
               <span key={key} className="mr-3 whitespace-nowrap"><kbd className="rounded bg-white px-1 py-0.5 font-sans text-[11px] font-semibold text-ink ring-1 ring-line">{key}</kbd> {label}</span>
@@ -638,9 +674,15 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           "lg:h-full lg:min-h-0 lg:rounded-2xl lg:shadow-[0_1px_3px_rgba(15,23,56,0.06)]", !cartOpen && "max-lg:hidden")}>
           <div className="flex shrink-0 items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-bold"><ShoppingCart className="size-5 text-brand-600" strokeWidth={1.75} /> Current Sale <span className="font-semibold text-ink-muted">({units} item{units === 1 ? "" : "s"})</span></p>
-            <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface lg:hidden"><X className="size-5" /></button>
+            <span className="flex items-center gap-1">
+              <button type="button" onClick={resetSale} disabled={!lines.length || pending} aria-label="Clear sale" title="Clear sale"
+                className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-rose-bg hover:text-rose-fg disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-muted"><Trash2 className="size-[18px]" strokeWidth={1.75} /></button>
+              <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface lg:hidden"><X className="size-5" /></button>
+            </span>
           </div>
-          <div className="shrink-0">{customerPicker}</div>
+          {/* On a computer a walk-in sale shows one line here; Add Customer (sale actions) opens the chooser. */}
+          <div className={cx("shrink-0", !customer && !customerOpen && "lg:hidden")}>{customerPicker}</div>
+          {!customer && !customerOpen && <p className="-mt-1.5 hidden shrink-0 text-sm text-ink-muted lg:block">Walk-in customer · retail price</p>}
           {resumed && (
             <p className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
               <PauseCircle className="size-4 shrink-0 text-ink-muted" />
@@ -679,7 +721,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               <li className="flex h-full flex-col items-center justify-center gap-2 py-8 text-center text-sm text-ink-muted">
                 <ShoppingCart className="size-8 text-ink-muted/50" strokeWidth={1.5} />Tap a product or search to start a sale.
                 {lastReceipt && (
-                  <button type="button" onClick={() => setReceipt(lastReceipt)} className="mt-2 flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:border-brand-200 hover:text-brand-700">
+                  <button type="button" onClick={() => setReceipt(lastReceipt)} className="mt-2 flex items-center gap-1.5 rounded-xl lg:hidden border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:border-brand-200 hover:text-brand-700">
                     <Printer className="size-4" strokeWidth={1.75} /> Last Receipt
                   </button>
                 )}
@@ -715,21 +757,17 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 
             {step === "cart" ? (
               <>
-                <div className="grid auto-cols-fr grid-flow-col gap-2">
-                  {([["Discount", BadgePercent, () => actions.F4(), false, "Apply discount (F4)"],
-                     ["Customer", UserPlus, () => { setCustomerOpen(true); setCustomerActive(0); }, false, "Add customer"],
-                     ["Suspend", PauseCircle, () => setPanel("suspend"), !lines.length || pending || !online, online ? "Hold this sale and its stock for 24 hours (F6)" : "Suspending needs a connection"]] as const).filter(([label]) => (label !== "Discount" || can("pos.discount")) && (label !== "Suspend" || can("pos.suspend"))).map(([label, Icon, run, off, title]) => (
+                {/* Phone and tablet: the customer is chosen in the row at the top of this sheet. */}
+                {saleActions.length > 1 && <div className="grid auto-cols-fr grid-flow-col gap-2 lg:hidden">
+                  {saleActions.slice(1).map(({ label, short, Icon, run, off, title }) => (
                     <button key={label} type="button" onClick={run} disabled={off} title={title}
                       className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-40">
-                      <Icon className="size-4 shrink-0" strokeWidth={1.75} /><span className="truncate">{label === "Suspend" ? "Suspend" : label === "Discount" ? "Discount" : customer ? "Change" : "Customer"}</span>
+                      <Icon className="size-4 shrink-0" strokeWidth={1.75} /><span className="truncate">{short}</span>
                     </button>
                   ))}
-                </div>
+                </div>}
                 {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
-                <div className="grid grid-cols-[auto_1fr] gap-2">
-                  <Button variant="ghost" className="h-12 border border-line px-3.5" disabled={!lines.length || pending} onClick={resetSale} aria-label="Clear sale" title="Clear sale"><Trash2 className="size-5" /></Button>
-                  <Button className="h-12 text-base" disabled={!priced.length} onClick={() => setStep("pay")}>Proceed to Payment <ChevronRight className="size-5" /></Button>
-                </div>
+                <Button className="h-12 w-full text-base" disabled={!priced.length} onClick={() => setStep("pay")}>Proceed to Payment <ChevronRight className="size-5" /></Button>
               </>
             ) : (
               <>

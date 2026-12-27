@@ -468,12 +468,7 @@ This prevents the cashier selling the wrong variant.
 
 Don't make POS users browse dozens of cards to find a product. The workflow is **Search / Scan → Exact match → Add**. Cards are secondary.
 
-By default, the POS shows only useful subsets:
-
-- Quick Picks;
-- Recent Products;
-- Fast-Moving;
-- Low Stock, where useful.
+By default, the POS shows only a useful subset: **Frequently Sold**, the products this cashier sells most, then the shop's best sellers, in stock only (Nicholas approved this look on 2026-12-28; it replaces the earlier Quick Picks, Recent, Fast-Moving and Low Stock tabs). The main categories are one tap each, low stock is a filter, and "View all products" lists the catalogue a page at a time.
 
 **Don't** render the full product catalogue by default.
 

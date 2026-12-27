@@ -78,7 +78,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   // Someone who only sells (a cashier) gets POS and its own pages, nothing of the Admin around it.
   const posOnly = full.every((sec) => sec.links.every((l) => l.href === "/admin/pos"));
   const POS_LINKS = [{ href: "/admin/pos", label: "POS", Icon: Store }, { href: "/admin/pos/sales", label: "My Sales", Icon: ReceiptText },
-    { href: "/admin/pos/suspended", label: "Suspended", Icon: PauseCircle }, { href: "/admin/pos/close", label: "End of Day", Icon: Wallet }].filter((l) => allowedPath(l.href, perms));
+    { href: "/admin/pos/suspended", label: "Suspended", Icon: PauseCircle }, { href: "/admin/pos/close", label: "Close Shift", Icon: Wallet }].filter((l) => allowedPath(l.href, perms));
   const sections: typeof SECTIONS = posOnly ? [{ links: POS_LINKS }] : full;
   const bottom = posOnly ? POS_LINKS : BOTTOM.filter((l) => allowedPath(l.href, perms));
   const canSearch = allowedPath("/admin/search", perms);
@@ -169,8 +169,22 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
         <div className={cx("mb-3 shrink-0", mini ? "flex justify-center" : "px-2")}>
           <Logo href={homeFor(perms) ?? "/admin"} size="sm" />
         </div>
+        {/* Someone who only sells sees who is signed in here, and signs out here. */}
+        {posOnly && (
+          <div className={cx("mb-3 flex shrink-0 items-center gap-2.5 rounded-xl border border-line", mini ? "justify-center p-1.5" : "px-2.5 py-2")} title={mini ? `${user.name}, ${user.role}` : undefined}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-600 text-[13px] font-bold text-white">{initials}</span>
+            {!mini && <span className="min-w-0 leading-tight"><strong className="block truncate text-sm font-semibold">{user.name}</strong><span className="block truncate text-xs text-ink-muted">{user.role}</span></span>}
+          </div>
+        )}
         <div className="-mx-1 flex-1 overflow-y-auto px-1">{nav(mini)}</div>
         {support(mini)}
+        {posOnly && (
+          <ActionForm action={signOut} className="mt-2 shrink-0 border-t border-line pt-2">
+            <SubmitButton unstyled title={mini ? "Sign Out" : undefined} className={cx("flex min-h-9 w-full items-center gap-3 rounded-lg py-1.5 text-[14px] font-medium text-ink hover:bg-surface", mini ? "justify-center" : "px-3")}>
+              <LogOut className="size-[18px] shrink-0 text-ink-muted" strokeWidth={1.75} />{!mini && "Sign Out"}
+            </SubmitButton>
+          </ActionForm>
+        )}
       </aside>
 
       {drawer && (
@@ -217,7 +231,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
               )}
             </div>
 
-            <div className="relative" ref={menuRef}>
+            <div className={cx("relative", posOnly && "lg:hidden")} ref={menuRef}>
               <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} className="flex items-center gap-2.5 rounded-full p-1 pr-2 hover:bg-surface" aria-label="Account menu">
                 <span className="grid size-10 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{initials}</span>
                 <span className="hidden text-left sm:block">
@@ -242,7 +256,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
         {/* The Suspense around the page lets a page that is still waiting for its script during
             hydration pause on its own. Without it React resumed hydrating at the wrong place and
             rebuilt the whole admin page in the browser (React error #418), often on live. */}
-        <PermsProvider perms={perms}><main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
+        <PermsProvider perms={perms} posOnly={posOnly}><main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
           bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}><Suspense>{children}</Suspense></main></PermsProvider>
       </div>
 

@@ -24,26 +24,25 @@ export async function loadPosCatalog(): Promise<PosCatalog> {
   ]);
   const me = await getProfile();
 
-  // Product activity for the default view. Quick Picks = the shop's best sellers over 90 days and
-  // Fast-Moving = over the last 7 days (pos_best_sellers(): the ranking only, for everyone who
-  // sells); Recent = what this cashier sold last (their own sales).
+  // Frequently Sold, the POS's default view: what this cashier sells most (their own sales of the
+  // last 90 days, without cancelled and test orders), then the shop's best sellers
+  // (pos_best_sellers(): the ranking only), so a new cashier still starts with a useful screen.
+  // The screen shows the first 12 of these that are in stock.
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
   const [{ data: ranks }, { data: mine }] = await Promise.all([
     supabase.rpc("pos_best_sellers"),
     me ? supabase.from("order_items")
-      .select("variant_id, order:orders!inner(created_at, created_by, status)")
-      .eq("order.created_by", me.id).gte("order.created_at", since).neq("order.status", "cancelled").not("variant_id", "is", null)
-      .order("created_at", { referencedTable: "order", ascending: false }).limit(300) : Promise.resolve({ data: null }),
+      .select("variant_id, quantity, order:orders!inner(created_at, created_by, status, is_test)")
+      .eq("order.created_by", me.id).eq("order.is_test", false).gte("order.created_at", since).neq("order.status", "cancelled").not("variant_id", "is", null).limit(3000) : Promise.resolve({ data: null }),
   ]);
-  // Only products still on sale count, so a hidden best seller doesn't leave a section short or empty.
+  // Only products still on sale count, so a hidden best seller doesn't leave the row short.
   const onSale = new Set(products.flatMap((p) => p.variants.map((v) => v.id)));
-  const ranked = ((ranks ?? []) as { variant_id: string; rank_90: number; rank_7: number | null }[]).filter((r) => onSale.has(r.variant_id));
-  const top = (key: "rank_90" | "rank_7") => ranked.filter((r) => r[key] != null).sort((a, b) => a[key]! - b[key]!).map((r) => r.variant_id).slice(0, 12);
-  const activity = {
-    quick: top("rank_90"),
-    fast: top("rank_7"),
-    recent: [...new Set((mine ?? []).filter((r) => onSale.has(r.variant_id!)).map((r) => r.variant_id!))].slice(0, 12),
-  };
+  const sold = new Map<string, number>();
+  for (const r of mine ?? []) if (onSale.has(r.variant_id!)) sold.set(r.variant_id!, (sold.get(r.variant_id!) ?? 0) + r.quantity);
+  const own = [...sold.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 12);
+  const shop = ((ranks ?? []) as { variant_id: string; rank_90: number }[]).filter((r) => onSale.has(r.variant_id) && !sold.has(r.variant_id))
+    .sort((a, b) => a.rank_90 - b.rank_90).map((r) => r.variant_id);
+  const activity = { frequent: [...own, ...shop].slice(0, 48), own: own.length > 0 };
   const rateBy = new Map(((rates ?? []) as { variant_id: string; tax_type: TaxType; tax_rate: number }[]).map((r) => [r.variant_id, r]));
   const stock = await getStock(products.flatMap((p) => p.variants.map((v) => v.id)));
   const wholesaleBy = new Map((wholesale ?? []).map((w) => [w.profile_id, w.business_name]));
@@ -75,7 +74,7 @@ export async function loadPosCatalog(): Promise<PosCatalog> {
   const categories: PosCategory[] = [
     ...all.filter((c) => !c.parent && used.has(c.slug)),
     ...all.filter((c) => c.parent && used.has(c.slug)),
-  ].map(({ slug, name }) => ({ slug, name }));
+  ].map(({ slug, name, parent }) => ({ slug, name, top: !parent }));
 
   const posCustomers: PosCustomer[] = (customers ?? []).map((c) => ({
     id: c.id, name: c.full_name ?? "", phone: c.phone ?? "", email: c.email ?? "",

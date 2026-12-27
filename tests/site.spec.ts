@@ -465,7 +465,7 @@ test("Team: users, roles and the audit trail, on a phone and a desktop, without 
 
 // Each role sees only its own pages (reads only; nothing is saved or sold).
 for (const [who, home, sees, hidden, blocked] of [
-  ["cashier", "/admin/pos", ["POS", "My Sales", "End of Day"], ["Dashboard", "Orders", "Products", "Inventory", "Reports", "Team", "Settings"], ["/admin", "/admin/orders", "/admin/products", "/admin/reports", "/admin/team", "/admin/settings", "/devCH"]],
+  ["cashier", "/admin/pos", ["POS", "My Sales", "Close Shift"], ["Dashboard", "Orders", "Products", "Inventory", "Reports", "Team", "Settings"], ["/admin", "/admin/orders", "/admin/products", "/admin/reports", "/admin/team", "/admin/settings", "/devCH"]],
   ["am", "/admin/orders", ["Orders", "POS", "Products", "Inventory", "Customers", "Payments", "Invoices"], ["Dashboard", "Reports", "Suggestions", "Team", "Settings", "Activity"], ["/admin", "/admin/reports", "/admin/team", "/admin/team/activity", "/admin/settings"]],
   ["mn", "/admin", ["Dashboard", "Orders", "POS", "Reports", "Activity", "Settings"], ["Team"], ["/admin/team", "/admin/team/roles"]],
 ] as const) {
@@ -559,6 +559,14 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos");
+  // The default view is Frequently Sold, with the main categories one tap each.
+  await expect(page.getByRole("heading", { name: "Frequently Sold" })).toBeVisible();
+  const tiles = page.getByRole("group", { name: "Categories" });
+  await tiles.getByRole("button", { name: "Skincare" }).click();
+  await expect(page.getByRole("heading", { name: "Skincare" })).toBeVisible();
+  await tiles.getByRole("button", { name: "All" }).click();
+  await page.getByRole("button", { name: /View all products/ }).click();
+  await expect(page.getByRole("heading", { name: "All products" })).toBeVisible();
   // Nothing is sold here: the cart is only built, priced and cleared.
   const sale = page.getByRole("region", { name: "Current sale" });
   await page.locator('button[aria-label^="Add "]:not([disabled])').first().click();
@@ -591,8 +599,8 @@ test("POS customer picker works from the keyboard", async ({ page }) => {
   await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos");
-  const picker = page.getByRole("button", { name: /Walk-in Customer/ }).filter({ visible: true }).first();
-  await picker.click();
+  // On a computer the chooser opens from the sale actions beside the products.
+  await page.getByRole("group", { name: "Sale actions" }).getByRole("button", { name: "Add Customer" }).click();
   const find = page.getByRole("combobox", { name: "Find customer" });
   await find.fill("Grace");
   // Typing highlights the first match; up goes to Walk-in, down comes back; Enter picks it.

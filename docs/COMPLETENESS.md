@@ -78,7 +78,7 @@ Do last: I5
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F1 | Dashboard, Reports with CSV, PDF, DOCX and print, one source for every sales figure | Both | 4 | Done | No | | |
 | F2 | Test and cancelled orders left out of every figure | BE | 2 | Done | No | | |
-| F3 | End-of-day till close: cash counted against cash sales, per cashier | Both | 2 | Done | No | | |
+| F3 | Close Shift: cash counted against cash sales, per cashier | Both | 2 | Done | No | | |
 | F4 | Audit trail of staff actions on orders, payments, stock, users and settings, shown in Admin | Both | 1 | Done | No | | |
 
 ## G. POS and inventory
@@ -102,6 +102,7 @@ Do last: I5
 | H5 | Public one-click sign-in as Admin and cashier removed from the sign-in page | Both | 1 | Done | Yes | | |
 | H6 | Four internal roles (Admin, Manager, Associate Manager, Cashier) with permissions set per role and enforced in the database; each role sees only the pages and buttons it may use | Both | 5 | Partial | Yes | Sparkle | The owner reviews the default ticks in Team, Roles and Permissions |
 | H7 | Sign-in screen in the approved look: show or hide password, Remember me, Forgot password, Back to Shop to the page the shopper left; no role choice and no account creation | Both | 2 | Done | No | | |
+| H8 | POS in the approved look: search first, category tiles, Frequently Sold from the cashier's own sales, compact cards, sale actions shown once and only with permission, cashier's own menu with Close Shift and Sign Out | FE | 3 | Done | No | | |
 
 ## I. Platform, security and quality
 
@@ -124,5 +125,5 @@ Do last: I5
 | J1 | Many cashiers, managers and customers at the same moment: no overselling, no sale, payment or suspended sale recorded twice, independent shifts (tested with 20, 100 and 500 at once) | Both | 4 | Done | No | | |
 | J2 | Hosting sized for the number of screens: the Supabase and Vercel plans limit live connections and requests | BE | 2 | Open | No | Nicholas | Before more than a few dozen screens are used at once, check the plans' limits against the number of cashiers and upgrade if needed |
 | J3 | Live-update speed measured on the live site under load (target under one second) | BE | 1 | Open | No | | Measure with real screens once the plans are sized; the database test cannot measure the network |
-| J4 | A cash refund and its cashier's End of Day never overlap: every refund falls in exactly one shift | BE | 1 | Done | No | | |
+| J4 | A cash refund and its cashier's Close Shift never overlap: every refund falls in exactly one shift | BE | 1 | Done | No | | |
 

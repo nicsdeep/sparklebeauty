@@ -63,7 +63,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
   return (
     <PreviewSpace param="sale"><div className="space-y-4 lg:space-y-5">
       <PageHeader icon={Receipt} title="Recent Sales" subtitle="View and manage completed POS transactions." back={<BackLink fallback="/admin/pos" label="POS" />}
-        action={<ButtonLink href="/admin/pos/close" variant="secondary">End of Day</ButtonLink>} />
+        action={<ButtonLink href="/admin/pos/close" variant="secondary">Close Shift</ButtonLink>} />
 
       <LiveSearch placeholder="Search order, customer, payment reference…" className="w-full lg:max-w-md" />
       {/* The seven filters stay closed until wanted, and open by themselves when one is in use. */}
