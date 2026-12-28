@@ -23,6 +23,10 @@
 
   --color-mint-bg: #e5f6ee;
   --color-mint-fg: #1d7550;
+  /* "Paid": Safaricom green in the tick, pale behind, darker words (Nicholas, 2026-12-28). */
+  --color-paid: #43b02a;
+  --color-paid-bg: #e6f5e1;
+  --color-paid-fg: #2c7d1b;
   --color-amber-bg: #fdf2dd;
   --color-amber-fg: #94590a;
   --color-rose-bg: #fce9e9;

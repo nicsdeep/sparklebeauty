@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight, CreditCard, Layers, Package, Phone, Receipt } from "lucide-react";
-import { Badge, PaymentMark, StatusBadge } from "@/components/ui";
+import { Badge, OrderState } from "@/components/ui";
 import { PreviewDrawer, PreviewFacts, usePreviewData } from "@/components/admin/preview";
 import { ProductImage } from "@/components/shop/product-image";
 import { createClient } from "@/lib/supabase/client";
@@ -35,7 +35,7 @@ export function OrderPreview({ sale = false }: { sale?: boolean }) {
     <PreviewDrawer label={shown ? `${noun} ${shown.order_number}` : `${noun} preview`} title={shown ? `${noun} ${shown.order_number}` : noun} close={close}
       loading={!shown} failed={failed} fullLabel={`View full ${noun.toLowerCase()}`}
       fullHref={sale && shown ? `/admin/pos/sales/${shown.order_number}` : `/admin/orders/${current}`}
-      badges={shown && <><StatusBadge status={shown.status} /><PaymentMark status={shown.payment_status} />
+      badges={shown && <><OrderState status={shown.status} payment={shown.payment_status} />
         {shown.is_test && <Badge tone="amber">Test order</Badge>}<span>{formatDateTime(shown.created_at)}</span></>}
       footer={shown && <p className="flex items-center justify-between text-lg font-bold">Total <span className="text-brand-700">{kes(shown.total_amount)}</span></p>}>
       {shown && (
