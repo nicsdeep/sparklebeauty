@@ -93,7 +93,8 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
                     <td className="px-4 py-3 text-sm group-data-[preview]:hidden">{units} item{units === 1 ? "" : "s"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{kes(suspensionTotal(s, rates))}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm group-data-[preview]:hidden">{formatDateTimeFull(s.created_at)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm">
+                    {/* Beside the preview drawer the date may wrap, so a large total never pushes the table sideways. */}
+                    <td className="whitespace-nowrap px-4 py-3 text-sm group-data-[preview]:whitespace-normal">
                       {tab === "active" ? <><span className="block">{formatDateTimeFull(s.expires_at)}</span><Countdown expiresAt={s.expires_at} /></> : s.closed_at ? formatDateTimeFull(s.closed_at) : "-"}
                     </td>
                     <td className="px-4 py-3"><Badge tone={meta.tone}>{meta.label}</Badge></td>
