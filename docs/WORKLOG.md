@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Suspended Sales history fits beside its preview
+
+- **Why:** the live-site check after PR #237 failed on "admin lists open a preview drawer beside the list on a desktop": the history table was 14px too wide at 1366 wide. Not caused by #237: a suspended sale of KES 2,091 expired and became the first row, and its wider total pushed the table over. (Two other tests failed in that run and passed when run again.)
+- **What:** beside the preview drawer the "Ended" date may wrap onto two lines (`app/admin/pos/suspended/page.tsx`).
+- **Tested:** local build at 1366 wide with the drawer open: overflow 0 (was 14 on live).
+
 ## 2026-12-28 — Claude — Orders show one status, led by the payment; "Paid" is green
 
 - **Why:** Nicholas found two status columns unnecessary and did not understand "New". From pictures he chose one Payment column and the soft green "Paid" (look 2 of 4).
