@@ -18,7 +18,7 @@ export function OnlineAccess({ customerId, email, firstName }: { customerId: str
         subtitle={email ? `Signs in with ${email}.` : "No email yet, so they can't sign in to the website."}
         action={!open && <Button size="sm" variant="secondary" onClick={() => { setOpen(true); setMsg(null); }}><KeyRound className="size-4" /> {email ? "Reset password" : "Set up sign-in"}</Button>} />
       {open && (
-        <form className="space-y-4 p-5"
+        <form method="post" className="space-y-4 p-5"
           onSubmit={keepValues((form) => start(async () => {
             const res = await safeAction(() => setCustomerLogin(customerId, form));
             if (res.ok) { setOpen(false); setMsg({ ok: true, text: `Done. Share the temporary password with ${firstName} privately (not by group chat); they can change it in My Account.` }); }

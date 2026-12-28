@@ -22,7 +22,9 @@ export function ActionForm({ action, className, children }: {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <form className={className} onSubmit={keepValues((form) => {
+    // method="post": pressed before the page's script has loaded, the browser sends the form itself.
+    // Without this it would put every field, the password included, in the address bar.
+    <form method="post" className={className} onSubmit={keepValues((form) => {
       setError(null);
       start(async () => {
         const res = (await safeAction(() => action(form))) as { ok?: boolean; error?: string } | undefined;

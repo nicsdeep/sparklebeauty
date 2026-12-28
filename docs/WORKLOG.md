@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — Sign-in pressed too early no longer puts the password in the address bar
+
+- **Found by** the 30-minute idle test: on a slow first load, Sign In pressed before the page's script was ready was sent by the browser itself as a GET, so the address became `/login?email=…&password=…` (kept in browser history and request logs).
+- **Fix:** `method="post"` on `ActionForm` (sign-in, sign-out, preferences) and on the three other forms with a password box (`app/(shop)/account/change-password.tsx`, `app/admin/customers/[id]/online-access.tsx`, `app/admin/team/user-form.tsx`). Pressed too early, the page now just shows the form again with nothing in the address; pressed normally, nothing changes.
+- **Rule for every agent:** a form that holds a password has `method="post"`. A new source test ("a form with a password never puts it in the address bar") checks it.
+- **Tested:** local build with scripts switched off: submit is a POST, the address stays `/login`, the password is not in it.
+- **Note:** only the shared demo password (username `am`) went into an address, from the test machine.
+
 ## 2026-12-29 — Claude — Order page matches Nicholas's reference; pink card headings with icons everywhere
 
 - **Why:** Nicholas sent an approved reference picture for the order page, replacing the four-equal-cards layout of the entry below.

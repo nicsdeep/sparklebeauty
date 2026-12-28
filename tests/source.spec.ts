@@ -204,3 +204,10 @@ test("live updates and one reference per sale (AGENTS §10 rule 18, CONCURRENCY_
   for (const path of ["CONCURRENCY_DOCTRINE.md", "scripts/concurrency/run.py", "scripts/concurrency/build-db.sh", "scripts/concurrency/supabase-stubs.sql"]) expect(statSync(path).size, path).toBeGreaterThan(0);
   expect(readFileSync(join(".github", "workflows", "checks.yml"), "utf8")).toContain("python3 scripts/concurrency/run.py");
 });
+
+test("a form with a password never puts it in the address bar", () => {
+  // A form submitted before the page's script loads is sent by the browser; without method="post" its fields go in the URL.
+  const risky = sources.filter((f) => /<form\b/.test(f.text) && /type="password"|name="password"/.test(f.text));
+  for (const f of [...risky, ...sources.filter((f) => f.path.endsWith("action-form.tsx"))])
+    for (const tag of f.text.match(/<form\b[^>]*/g) ?? []) expect(tag, f.path).toContain('method="post"');
+});

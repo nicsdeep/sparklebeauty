@@ -40,7 +40,7 @@ export function UserForm({ user, isSelf, lastSignIn }: { user: TeamUser | null; 
         {user && (user.active ? <Badge tone="mint">Active</Badge> : <Badge tone="rose">Deactivated</Badge>)}
       </div>
       {user && <p className="mb-4 text-sm text-ink-muted">Last sign-in: {lastSignIn}</p>}
-      <form onSubmit={keepValues(save)} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+      <form method="post" onSubmit={keepValues(save)} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
         <Field label="Full name"><input name="full_name" defaultValue={user?.full_name ?? ""} className={inputClass} required /></Field>
         <Field label="Username" hint="What they type to sign in. Small letters and numbers.">
           <input name="username" defaultValue={user?.username ?? ""} className={inputClass} autoCapitalize="none" spellCheck={false} pattern="[a-z][a-z0-9._\-]{1,29}" required />
