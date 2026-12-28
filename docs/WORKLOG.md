@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — The POS's first screen comes with the page
+
+- **Why:** after the last change a first open on a new device still took about 2.5 s on live: the page opened, then asked for the first screen. Nicholas asked for it to be quicker.
+- **What:** the POS page starts `loadPosFirst()` itself and sends the result in the same answer as the page, without holding the page back (a promise prop read with `use()` inside `Suspense`, `FirstScreen` in `terminal.tsx`). A device that already keeps the list says so with the cookie `sparkle-pos-kept` (the person's id only, path `/admin/pos`, 12 hours, set by `writeCatalog()`), and then the page does no extra work, so later opens are as fast as before. If the cookie is there but the kept list is gone, the POS asks `/admin/pos/catalog?first=1` as before.
+- **Tested:** local build, three fresh browsers as the cashier: first open usable in about 1.9 s (about 3 s before on the same machine), second open 1.06 s (unchanged), item added on the first screen kept when the whole list arrives, cookie set, no page errors.
+
 ## 2026-12-28 — Claude — The POS's first open on a new device shows Frequently Sold first
 
 - **Why:** Nicholas asked for the first open to be fast too. A device with no kept list waited for all 3,602 options (3 to 11 s on live) before showing anything.

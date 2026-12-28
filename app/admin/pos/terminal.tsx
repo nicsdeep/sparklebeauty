@@ -3,7 +3,7 @@
 import { useCan, usePosOnly } from "@/components/admin/perms";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote, BadgePercent, CheckCircle2, ChevronDown, CircleAlert, Clock, CreditCard, History, Minus, PauseCircle, Plus,
   Landmark, Printer, RefreshCw, Search, ShoppingCart, Smartphone, Store, Trash2, UserPlus, UserRound, WifiOff, X,
@@ -84,26 +84,29 @@ export type PosCatalog = {
  * update or a finished sale gives a new `version`). While a reload runs, the till keeps working
  * with what it has.
  */
-export function PosTerminal({ store, cashier, userId, version }: { store: StoreSettings; cashier: string | null; userId: string; version: number }) {
+export function PosTerminal({ store, cashier, userId, version, first }: {
+  store: StoreSettings; cashier: string | null; userId: string; version: number;
+  /** The first screen, sent with the page to a device that has no kept list (null otherwise). */
+  first: Promise<PosCatalog | null> | null;
+}) {
   const [catalog, setCatalog] = useState<PosCatalog | null>(null);
   // True while the screen shows the list kept on this device and the fresh one is still on its way.
   const [fromDevice, setFromDevice] = useState(false);
+  const showFirst = useCallback((c: PosCatalog) => setCatalog((now) => now ?? c), []);
   useEffect(() => {
     if (!userId) return;
-    let stop = false;
-    readCatalog(userId).then((kept) => { if (kept && !stop) setCatalog((c) => { if (c) return c; setFromDevice(true); return kept; }); });
-    return () => { stop = true; };
-  }, [userId]);
-  // A device with no list yet: ask for the first screen alone, which arrives quickly, and show it
-  // unless the kept or the whole list got there first.
-  useEffect(() => {
     const ctrl = new AbortController();
-    fetch("/admin/pos/catalog?first=1", { cache: "no-store", signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((c: PosCatalog | null) => { if (c) setCatalog((now) => now ?? c); })
-      .catch(() => {});
+    readCatalog(userId).then((kept) => {
+      if (ctrl.signal.aborted) return;
+      if (kept) return setCatalog((c) => { if (c) return c; setFromDevice(true); return kept; });
+      // The device said it had a list but no longer does, so the page sent no first screen: ask for it.
+      if (!first) fetch("/admin/pos/catalog?first=1", { cache: "no-store", signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null)).then((c: PosCatalog | null) => { if (c) showFirst(c); }).catch(() => {});
+    });
     return () => ctrl.abort();
-  }, []);
+    // `first` is a new promise on every render of the page; only the first one matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, showFirst]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -118,6 +121,7 @@ export function PosTerminal({ store, cashier, userId, version }: { store: StoreS
   if (catalog) return <Till {...catalog} store={store} cashier={cashier} refreshing={fromDevice} partial={!!catalog.partial} />;
   return (
     <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
+      {first && <Suspense fallback={null}><FirstScreen data={first} onData={showFirst} /></Suspense>}
       {failed ? (
         <div className="space-y-3 text-center">
           <p className="flex items-center justify-center gap-2 font-semibold"><CircleAlert className="size-5 text-rose-fg" /> Couldn&apos;t load products and prices.</p>
@@ -129,6 +133,13 @@ export function PosTerminal({ store, cashier, userId, version }: { store: StoreS
       )}
     </div>
   );
+}
+
+/** Waits for the first screen that came with the page and hands it over; shows nothing itself. */
+function FirstScreen({ data, onData }: { data: Promise<PosCatalog | null>; onData: (c: PosCatalog) => void }) {
+  const c = use(data);
+  useEffect(() => { if (c) onData(c); }, [c, onData]);
+  return null;
 }
 
 function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, activity, refreshing, partial }: PosCatalog & {
