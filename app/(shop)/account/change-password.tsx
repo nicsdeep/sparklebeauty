@@ -13,7 +13,7 @@ export function ChangePassword() {
   return (
     <Card>
       <CardHeader title="Change password" subtitle="Got a temporary password from the shop? Replace it here." />
-      <form ref={form} className="space-y-4 p-5"
+      <form method="post" ref={form} className="space-y-4 p-5"
         onSubmit={keepValues((data) => start(async () => {
           const res = await safeAction(() => changePassword(data));
           setMsg(res.ok ? { ok: true, text: "Password changed. Use it next time you sign in." } : { ok: false, text: res.error });
