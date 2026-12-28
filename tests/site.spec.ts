@@ -483,7 +483,9 @@ for (const [who, home, sees, hidden, blocked] of [
     for (const label of sees) await expect(link(label)).toBeVisible();
     for (const label of hidden) await expect(link(label)).toHaveCount(0);
     for (const path of blocked) {
-      await page.goto(path);
+      // The page being left may still be loading (the POS fetches its product list), which can
+      // abort the first try; the check itself is where the person ends up.
+      await page.goto(path).catch(() => page.goto(path));
       expect(new URL(page.url()).pathname, `${who} opening ${path}`).toBe(home);
     }
     if (who === "cashier") {
@@ -565,7 +567,8 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos");
   // The default view is Frequently Sold, with the main categories one tap each.
-  await expect(page.getByRole("heading", { name: "Frequently Sold" })).toBeVisible();
+  // On a browser that has never opened the POS, the whole product list has to arrive first.
+  await expect(page.getByRole("heading", { name: "Frequently Sold" })).toBeVisible({ timeout: 30_000 });
   const tiles = page.getByRole("group", { name: "Categories" });
   await tiles.getByRole("button", { name: "Skincare" }).click();
   await expect(page.getByRole("heading", { name: "Skincare" })).toBeVisible();

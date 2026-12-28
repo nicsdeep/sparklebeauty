@@ -1,5 +1,10 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Live tests allow for the POS's first open
+
+- **Why:** the live-site check failed twice on POS tests that pass when run again. A browser that has never opened the POS waits 3 to 11 seconds for the product list (measured on live), and the test allowed 5. The cashier test's next page was sometimes aborted while the POS was still loading.
+- **What:** `tests/site.spec.ts` waits up to 30 seconds for "Frequently Sold" on first open, and tries a blocked page once more if the first try is aborted. No check removed. The first open itself is still slow: making the list smaller is the real fix and is not done.
+
 ## 2026-12-28 — Claude — Suspended Sales history fits beside its preview
 
 - **Why:** the live-site check after PR #237 failed on "admin lists open a preview drawer beside the list on a desktop": the history table was 14px too wide at 1366 wide. Not caused by #237: a suspended sale of KES 2,091 expired and became the first row, and its wider total pushed the table over. (Two other tests failed in that run and passed when run again.)
