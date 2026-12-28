@@ -38,7 +38,9 @@ const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string =
 const stockOf = (i: PosItem) => (i.available <= 0 ? "out" : i.low ? "low" : "in");
 const searchText = (v: PosItem) => `${v.name} ${v.brand ?? ""} ${v.category} ${v.group} ${v.variantName ?? ""} ${v.color ?? ""} ${v.shade ?? ""} ${v.length ?? ""} ${v.size ?? ""} ${v.sku} ${v.barcode ?? ""}`.toLowerCase();
 
-export function ProductFinder({ items, categories, sheet, activity, online, idle, searchRef, qtyOf, onAdd }: {
+export function ProductFinder({ partial, items, categories, sheet, activity, online, idle, searchRef, qtyOf, onAdd }: {
+  /** Only the Frequently Sold options have arrived; the rest of the list is still loading. */
+  partial: boolean;
   items: PosItem[]; categories: PosCategory[]; sheet: Sheet | undefined;
   activity: { frequent: string[]; own: boolean };
   /** No sale has been started yet: the screen says it is ready for the next customer. */
@@ -188,7 +190,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, idle
                 </ul>
               ) : (
                 <div className="px-4 py-6 text-center" role="status">
-                  <p className="text-sm">No products found for “{query.trim()}”{filtering ? " with these filters" : ""}.</p>
+                  <p className="text-sm">{partial ? "Still loading all products. This takes a few seconds…" : <>No products found for “{query.trim()}”{filtering ? " with these filters" : ""}.</>}</p>
                   <div className="mt-3 flex justify-center gap-2">
                     {filtering && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Clear filters</button>}
                     <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Try another search</button>
@@ -248,7 +250,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, idle
         {browsing ? (
           <>
             <h2 className="text-lg font-bold sm:text-xl">{filters.category ? categoryName(filters.category) : "All products"}</h2>
-            <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[13px] text-ink-muted">{filtered.length} option{filtered.length === 1 ? "" : "s"}</span>
+            <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[13px] text-ink-muted" role="status">{partial ? "Loading all products…" : `${filtered.length} option${filtered.length === 1 ? "" : "s"}`}</span>
             <button type="button" onClick={() => { setFilters(NO_FILTERS); setAll(false); }} className="ml-auto flex items-center gap-1 text-sm font-semibold text-brand-700"><ChevronLeft className="size-4" /> Frequently Sold</button>
           </>
         ) : (
@@ -261,7 +263,7 @@ export function ProductFinder({ items, categories, sheet, activity, online, idle
         )}
       </div>
       <ProductGrid list={shown} sheet={sheet} online={online} qtyOf={qtyOf} onAdd={add}
-        empty={browsing ? <>No products match these filters. <button onClick={() => setFilters(NO_FILTERS)} className="font-semibold text-brand-700">Clear filters</button></> : "Products you sell often appear here. Search, or choose a category."} />
+        empty={browsing && partial ? "Still loading all products. This takes a few seconds…" : browsing ? <>No products match these filters. <button onClick={() => setFilters(NO_FILTERS)} className="font-semibold text-brand-700">Clear filters</button></> : "Products you sell often appear here. Search, or choose a category."} />
       {list.length > PAGE_SIZE && (
         <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <p className="text-sm text-ink-muted">Showing {at * PAGE_SIZE + 1}–{Math.min(list.length, (at + 1) * PAGE_SIZE)} of {list.length} products</p>

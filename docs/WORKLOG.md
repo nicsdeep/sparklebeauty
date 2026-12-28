@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — The POS's first open on a new device shows Frequently Sold first
+
+- **Why:** Nicholas asked for the first open to be fast too. A device with no kept list waited for all 3,602 options (3 to 11 s on live) before showing anything.
+- **What:** `/admin/pos/catalog?first=1` (`loadPosFirst()` in `catalog-data.ts`) answers with the first screen only: the Frequently Sold options with their stock, prices and tax, the categories and the customers. The POS asks for it and for the whole list at the same time, shows whichever arrives first, and the whole list replaces the first screen (`PosCatalog.partial`). While partial, the chip says "Loading all products…", and search and "View all products" say the rest is still loading instead of "No products found". Only the whole list is kept on the device. Same tables and functions as the whole list; prices and stock are still confirmed by `posQuote` and `pos_complete_sale`. No polling.
+- **Tested:** local build, three fresh browsers as the cashier: Frequently Sold usable about 1 to 1.5 s before the whole list; an item added and "View all products" opened on the first screen are still right after the whole list arrives (3,602 options, cart kept); no page errors. Live timings are in the PR's follow-up.
+
 ## 2026-12-28 — Claude — Live tests allow for the POS's first open
 
 - **Why:** the live-site check failed twice on POS tests that pass when run again. A browser that has never opened the POS waits 3 to 11 seconds for the product list (measured on live), and the test allowed 5. The cashier test's next page was sometimes aborted while the POS was still loading.
