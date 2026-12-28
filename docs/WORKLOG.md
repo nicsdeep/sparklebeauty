@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Order page: the timeline lies across, under the total
+
+- **Why:** Nicholas found the order page's eight-step timeline in the narrow right column too long, and chose from a picture a four-step timeline across the page under Items and Total.
+- **What:** `OrderTimeline` has an `across` mode (`components/order-timeline.tsx`), used by the admin order page only: four stages (Order received, Being prepared, On the way, Delivered; for store pickup Ready for pickup and Collected), side by side from tablets up and stacked on phones. A stage only groups statuses: the order still moves through every status with the same buttons, and the later statuses inside a stage show as small lines under it ("Packed 28 Oct, 11:00"). Notes and the complete record are under "Full history". Cancelled orders and POS sales keep the plain list of what happened.
+- **Layout** (`app/admin/orders/[id]/page.tsx`): on a computer the Timeline card sits in the left column under Items; the right column holds Next step, Returns, Refund and Payment. On phones and tablets it comes last, after Next step.
+- **Not changed:** the customer's tracking and order pages (they keep their own stages), and test orders (same timeline as any order, at Nicholas's choice).
+- **Tested:** local build as Admin at 1440 and 390 wide on a payment test (pickup, first stage) and a packed delivery order (second stage, Full history opened): no sideways scroll, no page errors.
+
 ## 2026-12-28 — Claude — Team live test looks at the visible table
 
 - **Why:** the live-site check after PR #242 failed on the Team test (and it had been flaky all evening): `page.locator("table")` sometimes matched four tables, three of them hidden ones the page holds while it is still arriving. Not caused by #242.

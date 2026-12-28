@@ -63,7 +63,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         <span className="text-ink-muted">{formatDateTime(order.created_at)}</span>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px] [&>*]:min-w-0">
+      <div className="grid gap-6 xl:grid-cols-[1fr_360px] xl:grid-rows-[auto_1fr] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Customer" action={order.customer_id && <Link href={`/admin/customers/${order.customer_id}`} className="text-sm font-semibold text-brand-700">Open CRM profile</Link>} />
@@ -124,7 +124,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-6 xl:row-span-2">
           <Card>
             <CardHeader title="Next step" />
             <div className="p-5">
@@ -182,11 +182,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               ))}
             </div>
           </Card>
-          <Card>
-            <CardHeader title="Timeline" />
-            <div className="p-5"><OrderTimeline status={status} events={events} /></div>
-          </Card>
         </div>
+        {/* Across the page under the total on a computer, so the right column holds only what to do
+            and the payment; last on a phone or tablet, after the Next step buttons. */}
+        <Card className="xl:col-start-1 xl:row-start-2 xl:self-start">
+          <CardHeader title="Timeline" />
+          <div className="p-5"><OrderTimeline status={status} events={events} across pickup={order.delivery_method === "pickup"} /></div>
+        </Card>
       </div>
     </div>
   );
