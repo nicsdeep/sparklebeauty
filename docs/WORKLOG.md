@@ -1,5 +1,10 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Team live test looks at the visible table
+
+- **Why:** the live-site check after PR #242 failed on the Team test (and it had been flaky all evening): `page.locator("table")` sometimes matched four tables, three of them hidden ones the page holds while it is still arriving. Not caused by #242.
+- **What:** the check now looks at the visible table (`tests/site.spec.ts`). Nothing else changed.
+
 ## 2026-12-28 — Claude — M-Pesa KES 1 test passed; Enter sends the test
 
 - **The real-money test works.** Nicholas ran the KES 1 test from Admin, Payments: test order SPK-1278 was paid with a real M-Pesa code and settled by Safaricom's confirmation (checked in `orders`, `payments` and `order_events`: `is_test` true, paid, both events). The "wrong credentials" answer of 2026-12-21 is gone. Checkout is still in demo: switching it live is Nicholas's step. `docs/COMPLETENESS.md` C2 is now Partial.
