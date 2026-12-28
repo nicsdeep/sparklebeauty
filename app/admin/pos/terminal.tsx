@@ -75,6 +75,8 @@ export type PosCatalog = {
   /** Variant ids by real sales: best sellers (90 days), fast movers (7 days), this cashier's recent sales. */
   /** Frequently Sold: option ids, most sold first; `own` when it starts with this cashier's own sales. */
   activity: { frequent: string[]; own: boolean };
+  /** Only the first screen (Frequently Sold); the whole list is still on its way. */
+  partial?: boolean;
 };
 
 /**
@@ -92,6 +94,16 @@ export function PosTerminal({ store, cashier, userId, version }: { store: StoreS
     readCatalog(userId).then((kept) => { if (kept && !stop) setCatalog((c) => { if (c) return c; setFromDevice(true); return kept; }); });
     return () => { stop = true; };
   }, [userId]);
+  // A device with no list yet: ask for the first screen alone, which arrives quickly, and show it
+  // unless the kept or the whole list got there first.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch("/admin/pos/catalog?first=1", { cache: "no-store", signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c: PosCatalog | null) => { if (c) setCatalog((now) => now ?? c); })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -103,7 +115,7 @@ export function PosTerminal({ store, cashier, userId, version }: { store: StoreS
     return () => ctrl.abort();
   }, [version, attempt, userId]);
 
-  if (catalog) return <Till {...catalog} store={store} cashier={cashier} refreshing={fromDevice} />;
+  if (catalog) return <Till {...catalog} store={store} cashier={cashier} refreshing={fromDevice} partial={!!catalog.partial} />;
   return (
     <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
       {failed ? (
@@ -119,8 +131,8 @@ export function PosTerminal({ store, cashier, userId, version }: { store: StoreS
   );
 }
 
-function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, activity, refreshing }: PosCatalog & {
-  store: StoreSettings; cashier: string | null; refreshing: boolean;
+function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, activity, refreshing, partial }: PosCatalog & {
+  store: StoreSettings; cashier: string | null; refreshing: boolean; partial: boolean;
 }) {
   const router = useRouter();
   const itemsBy = useMemo(() => new Map(items.map((i) => [i.variantId, i])), [items]);
@@ -619,8 +631,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               <button onClick={() => setPanel("sync")} className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-semibold" aria-label="Connection">
                 {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
                 <span className="max-sm:sr-only lg:max-xl:sr-only">{online ? "Online" : "Offline"}</span>
-                <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && refreshing ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-                  {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
+                <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && (refreshing || partial) ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
+                  {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
                 </span>
               </button>
               {clock && (
@@ -636,7 +648,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             </p>
           )}
 
-          <ProductFinder items={items} categories={categories} sheet={sheet} activity={activity} online={online} idle={!lines.length} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
+          <ProductFinder partial={partial} items={items} categories={categories} sheet={sheet} activity={activity} online={online} idle={!lines.length} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
 
           {/* What can be done with the sale in hand. On a computer these live here, beside the products;
               on a phone or tablet the same ones are inside the sale sheet, so nothing shows twice.
