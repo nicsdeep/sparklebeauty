@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — Orders show one status, led by the payment; "Paid" is green
+
+- **Why:** Nicholas found two status columns unnecessary and did not understand "New". From pictures he chose one Payment column and the soft green "Paid" (look 2 of 4).
+- **What:** `OrderState` (`components/ui.tsx`) is an order's one status in the team's lists: `PaymentBadge`, then a short grey note of what the shop still has to do (`stageNote()` in `lib/format.ts`; nothing for a finished order). A cancelled order that was never paid shows "Cancelled" alone. Used in the Orders table, its phone rows and the preview drawer. `PaymentMark` (added earlier today) is deleted.
+- **"Paid" is green everywhere the team sees it:** `PaymentBadge` shows a pale green pill with a Safaricom-green tick (new colours `paid`, `paid-bg`, `paid-fg` in `app/globals.css`); the others are "Not paid yet", "Payment failed", "Money returned", "Part returned". POS sales pages use it too. **Use `PaymentBadge` for a payment status on a team screen; don't make another green.**
+- **Plainer order words** (`STATUS_META`, so everywhere, the customer's account and order timeline included): "New" is now "To prepare", "Processing" is "Being prepared", "Ready" is "Ready to send", "Dispatched" and "Out for delivery" are "On the way". The Orders tile and filter say "To prepare".
+- **Not changed:** `PAYMENT_STATUS_META` (reports, invoices and the customer's order page still say "Awaiting payment").
+- **Tested:** local build as Admin at 1440 and 390 wide with the preview drawer open: no sideways scroll, no page errors.
+
 ## 2026-12-28 — Claude — Orders list: Order and Payment are two columns
 
 - **Why:** Nicholas found the two pills side by side under one "Status" heading confusing ("Completed" "Paid"). He chose the two-column look from a picture.

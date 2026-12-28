@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { ArrowUp, ChevronDown, CircleAlert, CircleCheck, CircleX, RotateCcw, type LucideIcon } from "lucide-react";
-import { STATUS_META, PAYMENT_STATUS_META, type OrderStatus, type Tone } from "@/lib/format";
+import { ArrowUp, Check, ChevronDown, type LucideIcon } from "lucide-react";
+import { STATUS_META, stageNote, type OrderStatus, type Tone } from "@/lib/format";
 import type { Stock } from "@/lib/catalog";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -51,26 +51,39 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
+const PAYMENT_WORDS: Record<string, { label: string; tone: Tone }> = {
+  pending: { label: "Not paid yet", tone: "amber" },
+  failed: { label: "Payment failed", tone: "rose" },
+  refunded: { label: "Money returned", tone: "rose" },
+  partially_refunded: { label: "Part returned", tone: "rose" },
+};
+
+/** Whether the money is in, for the team's screens. "Paid" is the one green label with a tick. */
 export function PaymentBadge({ status }: { status: string }) {
-  const meta = PAYMENT_STATUS_META[status] ?? { label: status, tone: "neutral" as Tone };
+  if (status === "paid") return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-paid-bg py-0.5 pl-1.5 pr-2.5 text-[13px] font-semibold text-paid-fg">
+      <span className="grid size-4 place-items-center rounded-full bg-paid text-white"><Check className="size-3" strokeWidth={3.5} aria-hidden /></span>Paid
+    </span>
+  );
+  const meta = PAYMENT_WORDS[status] ?? { label: status, tone: "neutral" as Tone };
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
-const PAYMENT_MARK: Record<string, { label: string; Icon: LucideIcon; color: string }> = {
-  paid: { label: "Paid", Icon: CircleCheck, color: "text-mint-fg" },
-  pending: { label: "Not paid yet", Icon: CircleAlert, color: "text-amber-fg" },
-  failed: { label: "Payment failed", Icon: CircleX, color: "text-rose-fg" },
-  refunded: { label: "Money returned", Icon: RotateCcw, color: "text-rose-fg" },
-  partially_refunded: { label: "Part returned", Icon: RotateCcw, color: "text-rose-fg" },
-};
-
 /**
- * Whether the money is in, as an icon and plain words. Used beside an order's status pill (where
- * the order is), so the two are never mistaken for each other: the pill is the order, this is the payment.
+ * An order's one status in the team's lists: the payment, then a short note of what the shop
+ * still has to do (nothing for a finished order). A cancelled order that was never paid shows
+ * "Cancelled" alone, so it does not look like money is still expected.
  */
-export function PaymentMark({ status, className }: { status: string; className?: string }) {
-  const m = PAYMENT_MARK[status] ?? { label: status, Icon: CircleAlert, color: "text-ink-muted" };
-  return <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold", m.color, className)}><m.Icon className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />{m.label}</span>;
+export function OrderState({ status, payment, className }: { status: string; payment: string; className?: string }) {
+  const note = stageNote(status as OrderStatus);
+  const cancelled = status === "cancelled";
+  const unpaid = payment === "pending" || payment === "failed";
+  return (
+    <span className={cx("inline-flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
+      {cancelled && unpaid ? <Badge tone="rose">{note}</Badge> : <PaymentBadge status={payment} />}
+      {note && !(cancelled && unpaid) && <span className={cx("whitespace-nowrap text-[13px]", cancelled ? "text-rose-fg" : "text-ink-muted")}>{note}</span>}
+    </span>
+  );
 }
 
 export function StockBadge({ stock, showCount = false }: { stock?: Stock; showCount?: boolean }) {

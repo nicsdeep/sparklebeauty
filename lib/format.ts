@@ -42,19 +42,28 @@ export function startOfTodayNairobi() {
 export const ORDER_FLOW: OrderStatus[] = ["pending", "confirmed", "paid", "processing", "packed", "dispatched", "delivered", "completed"];
 
 export const STATUS_META: Record<OrderStatus, { label: string; tone: Tone }> = {
-  pending: { label: "New", tone: "amber" },
+  pending: { label: "To prepare", tone: "amber" },
   confirmed: { label: "Confirmed", tone: "info" },
   paid: { label: "Paid", tone: "info" },
-  processing: { label: "Processing", tone: "info" },
+  processing: { label: "Being prepared", tone: "info" },
   packed: { label: "Packed", tone: "info" },
-  dispatched: { label: "Dispatched", tone: "info" },
+  dispatched: { label: "On the way", tone: "info" },
   delivered: { label: "Delivered", tone: "teal" },
   completed: { label: "Completed", tone: "teal" },
   cancelled: { label: "Cancelled", tone: "rose" },
   refunded: { label: "Refunded", tone: "rose" },
-  ready_for_delivery: { label: "Ready", tone: "info" },
-  out_for_delivery: { label: "Out for delivery", tone: "info" },
+  ready_for_delivery: { label: "Ready to send", tone: "info" },
+  out_for_delivery: { label: "On the way", tone: "info" },
 };
+
+/**
+ * The short note beside an order's payment in the team's lists: what the shop still has to do.
+ * Nothing for a finished order, so most rows show the payment alone.
+ */
+export function stageNote(status: OrderStatus): string | null {
+  if (status === "completed" || status === "refunded") return null;
+  return status === "paid" ? STATUS_META.pending.label : STATUS_META[status]?.label ?? status;
+}
 
 /** Button label for moving an order to its next lifecycle step (see nextAction). */
 const NEXT_ACTION: Partial<Record<OrderStatus, string>> = {
