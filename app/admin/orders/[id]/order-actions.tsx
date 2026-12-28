@@ -72,7 +72,10 @@ export function OrderActions({ orderId, status, paid, canCancel: cancellable, de
   }
 
   return (
-    <div className="space-y-3">
+    // The fields sit at the top of the card and the buttons at its bottom edge.
+    <div className="@container flex flex-1 flex-col gap-3">
+      {/* Two fields across where the card is wide enough, so a long form doesn't stretch the row. */}
+      <div className="grid items-start gap-3 @md:grid-cols-2">
       {showEstimate && (
         <Field label="Estimated delivery (Nairobi time)" hint="Shown to the customer on their tracking page.">
           <div className="flex gap-2">
@@ -99,12 +102,19 @@ export function OrderActions({ orderId, status, paid, canCancel: cancellable, de
         </Field>
       )}
       {label && (
-        <>
-          <input className={inputClass} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
-          <Button size="lg" className="w-full" disabled={pending} onClick={() => run(advance)}>
-            {pending ? "Updating…" : label}
-          </Button>
-        </>
+        // The note fills the row when it would otherwise sit alone in it.
+        <div className={(Number(showEstimate) + (askCarrier ? 2 : 0) + Number(askReceiver)) % 2 === 0 ? "@md:col-span-2" : undefined}>
+          <Field label="Note (optional)">
+            <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+        </div>
+      )}
+      </div>
+      <div className="mt-auto space-y-3">
+      {label && (
+        <Button size="lg" className="w-full" disabled={pending} onClick={() => run(advance)}>
+          {pending ? "Updating…" : label}
+        </Button>
       )}
       {canCancel && !confirmCancel && <Button variant="danger" className="w-full" disabled={pending} onClick={() => setConfirmCancel(true)}>Cancel Order</Button>}
       {confirmCancel && (
@@ -121,6 +131,7 @@ export function OrderActions({ orderId, status, paid, canCancel: cancellable, de
         </div>
       )}
       {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
+      </div>
     </div>
   );
 }

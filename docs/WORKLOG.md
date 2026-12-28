@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — One card layout: order page rebuilt, POS sale and suspended sale follow
+
+- **Why:** Nicholas asked for the order page to be balanced (his sketch: progress on top, four equal cards, full-width items) and for one card standard across Admin.
+- **New shared pieces** (`components/ui.tsx`): `CardRow` (equal widths, equal heights in a row, one per row on phones), `CardBody`, `CardFooter` (actions at the card's bottom edge). `CardHeader` now has one height everywhere (`min-h-14`, title centred) — this touches every admin card header by a pixel or two.
+- **Order page** (`app/admin/orders/[id]/page.tsx`): Order Progress across the top (four stages side by side on every screen; on phones the times are in Full history), then Customer Details, Fulfilment Details, Payment Details and Order Actions as a `CardRow` (Order Actions comes first on phones), then Order Items full width with the totals at the right, then Returns and Refund when present. `OrderActions` puts its fields two across where the card is wide enough (container query) and its buttons at the bottom; the note has a visible label now. No function, permission or action changed.
+- **POS sale and suspended sale pages** use the same shape: a `CardRow` (Customer and Payment / Customer and History), then the items full width.
+- **Not changed, on purpose:** Dashboard, Reports, Suggestions and Promotions (their grid rows already stretch to equal heights), the customer page (a long list beside tools), Team and Settings (list beside a form).
+- **New rule:** AGENTS.md section 10, rule 19.
+- **Tested:** local build as Admin at 1440, 820 and 390 wide on five pages (a payment test, a packed order with the dispatch form, a dispatched order, a POS sale, a suspended sale): cards in each row measure the same height, no sideways scroll, no page errors.
+
 ## 2026-12-28 — Claude — Order page: the timeline lies across, under the total
 
 - **Why:** Nicholas found the order page's eight-step timeline in the narrow right column too long, and chose from a picture a four-step timeline across the page under Items and Total.

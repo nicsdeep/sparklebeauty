@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/admin/back-link";
-import { Badge, Card, CardHeader } from "@/components/ui";
+import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatDateTimeFull, kes } from "@/lib/format";
@@ -58,34 +58,15 @@ export default async function SuspensionPage({ params }: Params) {
         {s.order && <Link href={`/admin/pos/sales/${s.order.order_number}`} className="font-semibold text-brand-700">View sale {s.order.order_number} ›</Link>}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <Card>
-          <CardHeader title="Items held" subtitle={s.status === "active" ? "These units are off sale on the website and every till until paid, released or expired." : "No longer held."} />
-          <ul className="divide-y divide-line">
-            {s.pos_suspension_items.map((i) => (
-              <li key={i.variant_id} className="flex justify-between gap-3 px-5 py-3 text-[15px]">
-                <span>{i.quantity} × {i.name}<span className="block text-sm text-ink-muted">{kes(i.unit_price)} each when suspended</span></span>
-                <span className="font-semibold tabular-nums">{kes(Number(i.unit_price) * i.quantity)}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="space-y-1.5 border-t border-line px-5 py-4 text-[15px]">
-            <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{kes(sub)}</dd></div>
-            {Number(s.discount_pct) > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount ({Number(s.discount_pct)}%)</dt><dd className="tabular-nums">-{kes(Math.round((sub * Number(s.discount_pct)) / 100))}</dd></div>}
-            <div className="flex justify-between pt-1 text-lg font-bold"><dt>Total (VAT incl.)</dt><dd className="tabular-nums">{kes(suspensionTotal(s, rates))}</dd></div>
-          </dl>
-          <p className="border-t border-line px-5 py-3 text-sm text-ink-muted">The sale is re-priced by the pricing engine when it&apos;s paid.</p>
-        </Card>
-
-        <div className="space-y-5">
+      <CardRow>
           <Card>
             <CardHeader title="Customer" />
-            <div className="p-5 text-[15px]">
+            <CardBody>
               <p className="font-semibold">{s.customer_name ?? "Walk-in customer"}</p>
               {s.customer_phone && <p className="text-ink-muted">{s.customer_phone}</p>}
-              {s.customer_id && <Link href={`/admin/customers/${s.customer_id}`} className="mt-2 inline-block text-sm font-semibold text-brand-700">Customer profile ›</Link>}
               {s.notes && <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-sm">“{s.notes}”</p>}
-            </div>
+            </CardBody>
+            {s.customer_id && <CardFooter><Link href={`/admin/customers/${s.customer_id}`} className="text-sm font-semibold text-brand-700">Customer profile ›</Link></CardFooter>}
           </Card>
           <Card>
             <CardHeader title="History" />
@@ -98,8 +79,27 @@ export default async function SuspensionPage({ params }: Params) {
               ))}
             </ol>
           </Card>
+      </CardRow>
+
+      <Card>
+        <CardHeader title="Items held" subtitle={s.status === "active" ? "These units are off sale on the website and every till until paid, released or expired." : "No longer held."} />
+        <ul className="divide-y divide-line">
+          {s.pos_suspension_items.map((i) => (
+            <li key={i.variant_id} className="flex justify-between gap-3 px-5 py-3 text-[15px]">
+              <span>{i.quantity} × {i.name}<span className="block text-sm text-ink-muted">{kes(i.unit_price)} each when suspended</span></span>
+              <span className="font-semibold tabular-nums">{kes(Number(i.unit_price) * i.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="border-t border-line">
+        <dl className="space-y-1.5 px-5 py-4 text-[15px] sm:ml-auto sm:w-80">
+          <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{kes(sub)}</dd></div>
+          {Number(s.discount_pct) > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount ({Number(s.discount_pct)}%)</dt><dd className="tabular-nums">-{kes(Math.round((sub * Number(s.discount_pct)) / 100))}</dd></div>}
+          <div className="flex justify-between pt-1 text-lg font-bold"><dt>Total (VAT incl.)</dt><dd className="tabular-nums">{kes(suspensionTotal(s, rates))}</dd></div>
+        </dl>
         </div>
-      </div>
+        <p className="border-t border-line px-5 py-3 text-sm text-ink-muted">The sale is re-priced by the pricing engine when it&apos;s paid.</p>
+      </Card>
     </div>
   );
 }
