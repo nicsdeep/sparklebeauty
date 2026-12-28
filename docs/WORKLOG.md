@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-28 — Claude — M-Pesa KES 1 test passed; Enter sends the test
+
+- **The real-money test works.** Nicholas ran the KES 1 test from Admin, Payments: test order SPK-1278 was paid with a real M-Pesa code and settled by Safaricom's confirmation (checked in `orders`, `payments` and `order_events`: `is_test` true, paid, both events). The "wrong credentials" answer of 2026-12-21 is gone. Checkout is still in demo: switching it live is Nicholas's step. `docs/COMPLETENESS.md` C2 is now Partial.
+- **Enter sends the test** (`app/admin/payments/payment-tools.tsx`): the phone box and button are a form (`keepValues`), so Enter does what the button does, under the same conditions.
+- **Not tested by pressing:** Enter with a full number sends a real prompt to a phone, so it was checked only with a number too short to send (nothing happens, as with the button).
+
 ## 2026-12-28 — Claude — The POS's first screen comes with the page
 
 - **Why:** after the last change a first open on a new device still took about 2.5 s on live: the page opened, then asked for the first screen. Nicholas asked for it to be quicker.

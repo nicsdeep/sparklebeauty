@@ -45,7 +45,7 @@ Do last: I5
 | ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | C1 | M-Pesa online payment built: prompt, Safaricom callback checks, status query, exact-amount matching | BE | 5 | Done | No | | |
-| C2 | M-Pesa live: Safaricom answered "wrong credentials" on the KES 1 tests | BE | 3 | Waiting | Yes | Nicholas, Safaricom | Check shortcode, Passkey and till pairing on the Daraja portal; rerun the KES 1 test; switch live |
+| C2 | M-Pesa live: the KES 1 real-money test passed on 2026-12-28 (SPK-1278); checkout is still in demo | BE | 3 | Partial | Yes | Nicholas | Switch checkout live in Admin, Payments, M-Pesa set-up |
 | C3 | M-Pesa paybill/till confirmation addresses registered with Safaricom | BE | 1 | Waiting | Yes | Nicholas | Register from Admin, Payments once the domain is settled |
 | C4 | Unmatched payments: staff match or resolve them | Both | 2 | Done | No | | |
 | C5 | Payments whose confirmation was lost are settled without anyone opening Admin | BE | 1 | Done | No | | |
