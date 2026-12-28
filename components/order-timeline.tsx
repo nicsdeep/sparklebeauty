@@ -18,7 +18,7 @@ const stagesFor = (pickup: boolean): { label: string; statuses: OrderStatus[] }[
 /**
  * Lifecycle tracker shared by the customer tracking page and the admin order page. Till sales
  * start out completed, so they (and cancelled or fully refunded orders) show a plain list of what happened.
- * `across` (the admin order page): four stages side by side from tablets up, stacked on phones,
+ * `across` (the admin order page): four stages side by side on every screen,
  * with the whole record under "Full history".
  */
 export function OrderTimeline({ status, events, across = false, pickup = false }: { status: OrderStatus; events: OrderEvent[]; across?: boolean; pickup?: boolean }) {  if (status === "cancelled" || status === "refunded" || events[0]?.status === "completed") {
@@ -67,7 +67,8 @@ function Across({ status, events, pickup }: { status: OrderStatus; events: Order
   const reached = stages.findIndex((s) => s.statuses.includes(status));
   return (
     <>
-      <ol className="flex flex-col gap-4 sm:flex-row sm:gap-0">
+      {/* Side by side on every screen; on a phone the labels are small and the times are in Full history. */}
+      <ol className="flex">
         {stages.map((s, i) => {
           const mine = events.filter((e) => s.statuses.includes(e.status));
           const done = i <= reached;
@@ -75,17 +76,19 @@ function Across({ status, events, pickup }: { status: OrderStatus; events: Order
           // Under the stage: when it began, then each later status inside it ("Packed 28 Dec, 19:20").
           const later = mine.filter((e, j) => j > 0 && e.status !== mine[0].status && mine.findIndex((x) => x.status === e.status) === j);
           return (
-            <li key={s.label} className="relative flex gap-3 sm:flex-1 sm:flex-col sm:items-center sm:gap-2 sm:px-1.5 sm:text-center" aria-current={current ? "step" : undefined}>
-              {i < stages.length - 1 && <span className={cx("absolute left-[calc(50%+20px)] right-[calc(-50%+20px)] top-[14px] hidden h-0.5 sm:block", i < reached ? "bg-brand-600" : "bg-line")} aria-hidden />}
+            <li key={s.label} className="relative flex min-w-0 flex-1 flex-col items-center gap-2 px-1 text-center sm:px-1.5" aria-current={current ? "step" : undefined}>
+              {i < stages.length - 1 && <span className={cx("absolute left-[calc(50%+20px)] right-[calc(-50%+20px)] top-[14px] h-0.5", i < reached ? "bg-brand-600" : "bg-line")} aria-hidden />}
               <span className={cx("relative z-10 flex size-[30px] shrink-0 items-center justify-center rounded-full text-xs font-bold",
                 done ? "bg-brand-600 text-white" : "border-2 border-line bg-white text-ink-muted", current && "ring-4 ring-brand-100")}>
                 {done ? <Check className="size-4" /> : i + 1}
               </span>
-              <div className="min-w-0 pt-0.5 sm:pt-0">
-                <p className={cx("font-semibold leading-snug", !done && "text-ink-muted")}>{s.label}</p>
+              <div className="min-w-0">
+                <p className={cx("text-xs font-semibold leading-snug sm:text-[15px]", !done && "text-ink-muted")}>{s.label}</p>
                 {current && <p className="text-xs font-bold text-brand-700">Now</p>}
-                {mine[0] && <p className="text-sm text-ink-muted">{formatDateTime(mine[0].created_at)}</p>}
-                {later.map((e, j) => <p key={j} className="text-sm text-ink-muted">{STATUS_META[e.status]?.label ?? e.status} {formatDateTime(e.created_at)}</p>)}
+                <div className="hidden text-sm text-ink-muted sm:block">
+                  {mine[0] && <p>{formatDateTime(mine[0].created_at)}</p>}
+                  {later.map((e, j) => <p key={j}>{STATUS_META[e.status]?.label ?? e.status} {formatDateTime(e.created_at)}</p>)}
+                </div>
               </div>
             </li>
           );

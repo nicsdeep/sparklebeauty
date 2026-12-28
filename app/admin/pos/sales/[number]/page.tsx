@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { FileText, Printer, ReceiptText } from "lucide-react";
 import { BackLink } from "@/components/admin/back-link";
-import { Badge, Card, CardHeader, PaymentBadge, buttonClass } from "@/components/ui";
+import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow, PaymentBadge, buttonClass } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { channelMeta, formatDateTimeFull, kes, PAYMENT_LABEL, type PaymentMethod } from "@/lib/format";
 import { vatHeading } from "@/lib/invoices";
@@ -53,46 +53,14 @@ export default async function SalePage({ params }: Params) {
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <Card>
-          <CardHeader title={`Items (${units})`} />
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[15px]">
-              <thead className="text-sm text-ink-muted"><tr className="border-b border-line">
-                <th className="px-5 py-2.5 font-medium">Product</th><th className="px-3 py-2.5 font-medium">Qty</th>
-                <th className="px-3 py-2.5 text-right font-medium">Price</th><th className="px-5 py-2.5 text-right font-medium">Total</th></tr></thead>
-              <tbody>
-                {items.map((i) => {
-                  const rule = i.price_rule ? ruleLabel(i.price_rule) : null;
-                  return (
-                    <tr key={i.id} className="border-b border-line last:border-0">
-                      <td className="px-5 py-3">{i.product_name}<span className="block text-xs text-ink-muted">{i.sku}{rule ? ` · ${rule}` : ""}</span></td>
-                      <td className="px-3 py-3">{i.quantity}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{kes(i.unit_price)}</td>
-                      <td className="px-5 py-3 text-right font-semibold tabular-nums">{kes(i.line_total)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <dl className="space-y-1.5 border-t border-line px-5 py-4 text-[15px]">
-            <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{kes(o.subtotal)}</dd></div>
-            {Number(o.discount_amount) > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount</dt><dd className="tabular-nums">-{kes(o.discount_amount)}</dd></div>}
-            {Number(o.tax_amount) > 0 && !o.prices_include_vat && <div className="flex justify-between"><dt>{vatHeading(items.map((i) => Number(i.tax_rate)))}</dt><dd className="tabular-nums">{kes(o.tax_amount)}</dd></div>}
-            <div className="flex justify-between pt-1 text-lg font-bold"><dt>Total</dt><dd className="tabular-nums">{kes(o.total_amount)}</dd></div>
-            {Number(o.tax_amount) > 0 && o.prices_include_vat && <div className="flex justify-between text-sm text-ink-muted"><dt>Includes {vatHeading(items.map((i) => Number(i.tax_rate)))}</dt><dd className="tabular-nums">{kes(o.tax_amount)}</dd></div>}
-          </dl>
-        </Card>
-
-        <div className="space-y-5">
+      <CardRow>
           <Card>
             <CardHeader title="Customer" />
-            <div className="p-5 text-[15px]">
+            <CardBody>
               <p className="font-semibold">{o.customer_name ?? "Walk-in customer"}</p>
               {o.customer_phone && <p className="text-ink-muted">{o.customer_phone}</p>}
-              {o.customer_id && <Link href={`/admin/customers/${o.customer_id}`} className="mt-2 inline-block text-sm font-semibold text-brand-700">Customer profile ›</Link>}
-            </div>
+            </CardBody>
+            {o.customer_id && <CardFooter><Link href={`/admin/customers/${o.customer_id}`} className="text-sm font-semibold text-brand-700">Customer profile ›</Link></CardFooter>}
           </Card>
           <Card>
             <CardHeader title="Payment" />
@@ -106,10 +74,42 @@ export default async function SalePage({ params }: Params) {
               ))}
               {!payments.length && <li className="px-5 py-3 text-ink-muted">No payment recorded.</li>}
             </ul>
-            {invoice && <p className="border-t border-line px-5 py-3 text-sm text-ink-muted">Tax invoice <Link href={`/admin/invoices/${invoice.id}`} className="font-semibold text-brand-700">{invoice.invoice_number}</Link></p>}
+            {invoice && <CardFooter className="text-sm text-ink-muted">Tax invoice <Link href={`/admin/invoices/${invoice.id}`} className="font-semibold text-brand-700">{invoice.invoice_number}</Link></CardFooter>}
           </Card>
+      </CardRow>
+
+      <Card>
+        <CardHeader title={`Items (${units})`} />
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[15px]">
+            <thead className="text-sm text-ink-muted"><tr className="border-b border-line">
+              <th className="px-5 py-2.5 font-medium">Product</th><th className="px-3 py-2.5 font-medium">Qty</th>
+              <th className="px-3 py-2.5 text-right font-medium">Price</th><th className="px-5 py-2.5 text-right font-medium">Total</th></tr></thead>
+            <tbody>
+              {items.map((i) => {
+                const rule = i.price_rule ? ruleLabel(i.price_rule) : null;
+                return (
+                  <tr key={i.id} className="border-b border-line last:border-0">
+                    <td className="px-5 py-3">{i.product_name}<span className="block text-xs text-ink-muted">{i.sku}{rule ? ` · ${rule}` : ""}</span></td>
+                    <td className="px-3 py-3">{i.quantity}</td>
+                    <td className="px-3 py-3 text-right tabular-nums">{kes(i.unit_price)}</td>
+                    <td className="px-5 py-3 text-right font-semibold tabular-nums">{kes(i.line_total)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      </div>
+        <div className="border-t border-line">
+        <dl className="space-y-1.5 px-5 py-4 text-[15px] sm:ml-auto sm:w-80">
+          <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{kes(o.subtotal)}</dd></div>
+          {Number(o.discount_amount) > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount</dt><dd className="tabular-nums">-{kes(o.discount_amount)}</dd></div>}
+          {Number(o.tax_amount) > 0 && !o.prices_include_vat && <div className="flex justify-between"><dt>{vatHeading(items.map((i) => Number(i.tax_rate)))}</dt><dd className="tabular-nums">{kes(o.tax_amount)}</dd></div>}
+          <div className="flex justify-between pt-1 text-lg font-bold"><dt>Total</dt><dd className="tabular-nums">{kes(o.total_amount)}</dd></div>
+          {Number(o.tax_amount) > 0 && o.prices_include_vat && <div className="flex justify-between text-sm text-ink-muted"><dt>Includes {vatHeading(items.map((i) => Number(i.tax_rate)))}</dt><dd className="tabular-nums">{kes(o.tax_amount)}</dd></div>}
+        </dl>
+        </div>
+      </Card>
     </div>
   );
 }

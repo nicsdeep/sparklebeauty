@@ -99,7 +99,8 @@ export function Card({ children, className }: { children: ReactNode; className?:
 
 export function CardHeader({ title, action, subtitle }: { title: string; action?: ReactNode; subtitle?: string }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+    // min-h: every header is the same height, with or without an action beside the title.
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-5 py-3.5">
       {/* On a narrow phone the action moves under the title rather than pushing the card wider. */}
       <div className="min-w-0 flex-1 basis-40">
         <h2 className="text-base font-semibold">{title}</h2>
@@ -108,6 +109,28 @@ export function CardHeader({ title, action, subtitle }: { title: string; action?
       {action}
     </div>
   );
+}
+
+const CARD_COLS = { 2: "md:grid-cols-2", 3: "md:grid-cols-2 xl:grid-cols-3", 4: "md:grid-cols-2 2xl:grid-cols-4" };
+
+/**
+ * Cards side by side: the same width, and the same height within a row, however much each holds;
+ * one per row on phones. Each child is a `Card` made of `CardHeader`, `CardBody` and, for its
+ * actions, `CardFooter`, which stays at the bottom of the card. For cards of information and
+ * forms, not for a wide table or a chart beside a narrow panel (those keep their own widths).
+ */
+export function CardRow({ cols = 2, children, className }: { cols?: 2 | 3 | 4; children: ReactNode; className?: string }) {
+  return <div className={cx("grid items-stretch gap-4 lg:gap-5 [&>*]:flex [&>*]:min-w-0 [&>*]:flex-col", CARD_COLS[cols], className)}>{children}</div>;
+}
+
+/** The content of a card. In a `CardRow` it takes the spare height, so the footer sits at the bottom. */
+export function CardBody({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx("flex min-w-0 flex-1 flex-col p-5 text-[15px] [overflow-wrap:anywhere]", className)}>{children}</div>;
+}
+
+/** A card's actions, in a strip along its bottom edge. */
+export function CardFooter({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx("mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3", className)}>{children}</div>;
 }
 
 /**
