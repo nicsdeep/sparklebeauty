@@ -31,8 +31,12 @@ export function PaymentTest({ ready, merchant, defaultPhone }: { ready: boolean;
     });
   }
 
+  const canSend = ready && !pending && phone.replace(/\D/g, "").length >= 9;
+
   return (
     <div className="space-y-4 text-[15px]">
+      {/* A form, so Enter in the phone box sends the test just as the button does. */}
+      <form onSubmit={keepValues(() => { if (canSend) send(); })} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <Field label="Phone to pay from" hint="A Safaricom number. You'll get the M-Pesa prompt on it.">
           <input className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="0712 345 678" />
@@ -47,7 +51,8 @@ export function PaymentTest({ ready, merchant, defaultPhone }: { ready: boolean;
           </div>
         </fieldset>
       </div>
-      <Button onClick={send} disabled={!ready || pending || phone.replace(/\D/g, "").length < 9}>{pending ? "Sending…" : `Send ${kes(amount)} test payment`}</Button>
+      <Button type="submit" disabled={!canSend}>{pending ? "Sending…" : `Send ${kes(amount)} test payment`}</Button>
+      </form>
       {!ready && <p className="text-sm text-ink-muted">Add the missing environment variables in Vercel and redeploy to run a test.</p>}
       <ErrorNote text={error} />
       {result && (
