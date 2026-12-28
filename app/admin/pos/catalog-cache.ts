@@ -5,6 +5,9 @@ import type { PosCatalog } from "./terminal";
 // loads the list from the database straight away and replaces this, and the server checks price
 // and stock again on every change to a sale and when it is paid. Customers are not kept here.
 
+/** Says this device holds this person's list, so the page need not send the first screen. Holds only the person's id. */
+export const KEPT_COOKIE = "sparkle-pos-kept";
+
 const DB = "sparkle-pos", STORE = "catalog", MAX_AGE = 12 * 60 * 60 * 1000;
 
 function open(): Promise<IDBDatabase> {
@@ -37,5 +40,6 @@ export async function writeCatalog(userId: string, catalog: PosCatalog): Promise
     const db = await open();
     db.transaction(STORE, "readwrite").objectStore(STORE).put({ at: Date.now(), catalog: { ...catalog, customers: [] } }, userId);
     db.close();
+    document.cookie = `${KEPT_COOKIE}=${userId}; path=/admin/pos; max-age=${MAX_AGE / 1000}; samesite=lax`;
   } catch { /* storage unavailable: the POS just loads as before */ }
 }
