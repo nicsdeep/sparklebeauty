@@ -1,7 +1,7 @@
 import { BackLink } from "@/components/admin/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mail, MessageCircle, Phone, Printer } from "lucide-react";
+import { Clock, CreditCard, ExternalLink, Mail, MessageCircle, Package, Phone, Printer, ShoppingBag, Store, Truck, User, Zap } from "lucide-react";
 import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow, PaymentBadge, StatusBadge, buttonClass, cx } from "@/components/ui";
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { OrderActions } from "./order-actions";
@@ -56,7 +56,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
     <div>
       <BackLink fallback="/admin/orders" label="Orders" />
       <div className="mb-6 mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Order {order.order_number}</h1>
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold"><ShoppingBag className="size-7 text-brand-600" aria-hidden /> Order {order.order_number}</h1>
         {order.is_test && <Badge tone="amber">Test order</Badge>}
         <StatusBadge status={status} />
         <Badge tone={channelMeta(order.channel).tone}>{channelMeta(order.channel).label}</Badge>
@@ -65,45 +65,83 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
       </div>
 
       <div className="space-y-4 lg:space-y-5">
-        <Card>
-          <CardHeader title="Order Progress" />
-          <div className="p-5"><OrderTimeline status={status} events={events} across pickup={order.delivery_method === "pickup"} /></div>
-        </Card>
-
-        <CardRow>
+        {/* Two rows of two: each pair is one row, so its cards are always the same height. */}
+        <CardRow cols="wide">
           <Card>
-            <CardHeader title="Customer Details" action={order.customer_id && <Link href={`/admin/customers/${order.customer_id}`} className="text-sm font-semibold text-brand-700">Open CRM profile</Link>} />
-            <CardBody>
-              <p className="text-lg font-semibold">{order.customer_name}</p>
-              {order.customer_phone && <p className="text-lg">{order.customer_phone}</p>}
-              {order.customer_email && <p className="text-ink-muted">{order.customer_email}</p>}
-            </CardBody>
-            {(order.customer_phone || order.customer_email) && (
-              <CardFooter>
-                {order.customer_phone && <a href={`tel:${order.customer_phone.replace(/\s/g, "")}`} className={buttonClass({ variant: "secondary", size: "sm" })}><Phone className="size-4" /> Call</a>}
-                {wa && <a href={wa} target="_blank" rel="noopener" className={buttonClass({ variant: "secondary", size: "sm" })}><MessageCircle className="size-4" /> WhatsApp</a>}
-                {order.customer_email && <a href={`mailto:${order.customer_email}?subject=Your Sparkle order ${order.order_number}`} className={buttonClass({ variant: "secondary", size: "sm" })}><Mail className="size-4" /> Email</a>}
-              </CardFooter>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader title="Fulfilment Details" />
-            <CardBody className="gap-2">
-              <div>
-                <p className="text-lg font-semibold">{order.delivery_method === "pickup" ? "Store pickup" : "Delivery"}</p>
-                {order.delivery_method === "pickup" ? <p className="text-ink-muted">Shop, {store.address}</p> : address && (
-                  <p>{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{address.city}{address.county && address.county !== address.city ? `, ${address.county}` : ""}{address.courier && <><br />Courier: <strong>{address.courier}</strong></>}</p>
-                )}
+            <CardHeader icon={User} title="Customer" action={order.customer_id && <Link href={`/admin/customers/${order.customer_id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">Open CRM profile <ExternalLink className="size-4" aria-hidden /></Link>} />
+            <CardBody className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-0 sm:divide-x sm:divide-line">
+              <div className="sm:pr-5">
+                <p className="text-lg font-semibold">{order.customer_name}</p>
+                {order.customer_phone && <p className="text-lg">{order.customer_phone}</p>}
+                {order.customer_email && <p className="text-ink-muted">{order.customer_email}</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {order.customer_phone && <a href={`tel:${order.customer_phone.replace(/\s/g, "")}`} className={buttonClass({ variant: "secondary", size: "sm" })}><Phone className="size-4" /> Call</a>}
+                  {wa && <a href={wa} target="_blank" rel="noopener" className={buttonClass({ variant: "secondary", size: "sm" })}><MessageCircle className="size-4" /> WhatsApp</a>}
+                  {order.customer_email && <a href={`mailto:${order.customer_email}?subject=Your Sparkle order ${order.order_number}`} className={buttonClass({ variant: "secondary", size: "sm" })}><Mail className="size-4" /> Email</a>}
+                </div>
               </div>
-              {order.delivered_by && <p><span className="text-ink-muted">Carried by</span> {order.delivered_by}{order.delivery_reference ? <> · <span className="font-mono">{order.delivery_reference}</span></> : null}</p>}
-              {order.received_by && <p><span className="text-ink-muted">{order.delivery_method === "pickup" ? "Collected by" : "Received by"}</span> {order.received_by}{order.received_at ? `, ${formatDateTime(order.received_at)}` : ""}</p>}
-              {order.notes && <p className="rounded-lg bg-surface px-3 py-2 text-sm">“{order.notes}”</p>}
+              <div className="flex gap-2.5 sm:pl-5">
+                {order.delivery_method === "pickup" ? <Store className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden /> : <Truck className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden />}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div>
+                    <p className="font-semibold">{order.delivery_method === "pickup" ? "Store pickup" : "Deliver to"}</p>
+                    {order.delivery_method === "pickup" ? <p>Shop, {store.address}</p> : address && (
+                      <p>{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}<br />{address.city}{address.county && address.county !== address.city ? `, ${address.county}` : ""}{address.courier && <><br />Courier: <strong>{address.courier}</strong></>}</p>
+                    )}
+                  </div>
+                  {order.delivered_by && <p><span className="text-ink-muted">Carried by</span> {order.delivered_by}{order.delivery_reference ? <> · <span className="font-mono">{order.delivery_reference}</span></> : null}</p>}
+                  {order.received_by && <p><span className="text-ink-muted">{order.delivery_method === "pickup" ? "Collected by" : "Received by"}</span> {order.received_by}{order.received_at ? `, ${formatDateTime(order.received_at)}` : ""}</p>}
+                  {order.notes && <p className="rounded-lg bg-surface px-3 py-2 text-sm">“{order.notes}”</p>}
+                </div>
+              </div>
             </CardBody>
           </Card>
-
           <Card>
-            <CardHeader title="Payment Details" action={<PaymentBadge status={order.payment_status} />} />
+            <CardHeader icon={Zap} title="Next Step" />
+            <CardBody>
+              <OrderActions orderId={order.id} status={status} paid={order.payment_status === "paid"} canCancel={reserved} delivery={order.delivery_method !== "pickup"} eta={order.estimated_delivery_at}
+                carrier={order.delivered_by ?? address?.courier ?? ""} carrierRef={order.delivery_reference ?? ""} />
+            </CardBody>
+          </Card>
+        </CardRow>
+
+        <CardRow cols="wide">
+          <Card>
+            <CardHeader icon={Package} title="Items" subtitle={reserved ? "Stock is reserved for this order and is deducted when it's dispatched." : status === "cancelled" ? "Reserved stock was released." : status === "refunded" ? "Refunded in full." : "Stock has been deducted."} />
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[15px]">
+                  <thead className="bg-brand-50/70 text-sm text-ink-muted"><tr className="border-b border-line">
+                  <th className="px-5 py-2.5 font-medium">Product</th><th className="px-3 py-2.5 font-medium">Qty</th><th className="px-3 py-2.5 font-medium">Price</th>
+                  <th className="px-3 py-2.5 font-medium">In stock now</th><th className="px-5 py-2.5 text-right font-medium">Total</th></tr></thead>
+                <tbody>
+                  {order.order_items.map((i: { id: string; variant_id: string; product_name: string; sku: string; quantity: number; unit_price: number; line_total: number }) => {
+                    const l = stockBy.get(i.variant_id);
+                    return (
+                      <tr key={i.id} className="border-b border-line last:border-0">
+                        <td className="px-5 py-3">{i.product_name}<span className="block text-xs text-ink-muted">{i.sku}</span></td>
+                        <td className="px-3 py-3">{i.quantity}</td>
+                        <td className="px-3 py-3">{kes(i.unit_price)}</td>
+                        <td className="px-3 py-3 text-sm">{l ? <>{l.quantity - l.reserved} available<span className="block text-ink-muted">{l.quantity} on hand · {l.reserved} reserved</span></> : "-"}</td>
+                        <td className="px-5 py-3 text-right font-semibold">{kes(i.line_total)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="border-t border-line">
+            <dl className="space-y-1 px-5 py-4 text-[15px] sm:ml-auto sm:w-80">
+              <div className="flex justify-between"><dt>Subtotal</dt><dd>{kes(order.subtotal)}</dd></div>
+              {Number(order.discount_amount) > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount</dt><dd>-{kes(order.discount_amount)}</dd></div>}
+              <div className="flex justify-between"><dt>Delivery</dt><dd>{deliveryLabel(order.delivery_method, address, Number(order.delivery_amount))}</dd></div>
+              {Number(order.tax_amount) > 0 && !order.prices_include_vat && <div className="flex justify-between"><dt>VAT</dt><dd>{kes(order.tax_amount)}</dd></div>}
+              <div className="-mx-2 mt-1 flex justify-between rounded-lg bg-brand-50/70 px-2 py-1.5 text-lg font-bold"><dt>Total</dt><dd>{kes(order.total_amount)}</dd></div>
+              {Number(order.tax_amount) > 0 && order.prices_include_vat && <div className="flex justify-between text-sm text-ink-muted"><dt>Includes VAT</dt><dd>{kes(order.tax_amount)}</dd></div>}
+            </dl>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader icon={CreditCard} title="Payment" action={<PaymentBadge status={order.payment_status} />} />
             <CardBody className="gap-1.5">
               <p className="font-semibold">{payments.length > 1 ? "Split payment" : payments[0] ? PAYMENT_LABEL[payments[0].method] : "-"}</p>
               {payments.length ? payments.map((p, i) => (
@@ -132,54 +170,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               </CardFooter>
             )}
           </Card>
-
-          {/* First on a phone: what to do next comes before the details. */}
-          <Card className="max-md:order-first">
-            <CardHeader title="Order Actions" />
-            <CardBody>
-              <OrderActions orderId={order.id} status={status} paid={order.payment_status === "paid"} canCancel={reserved} delivery={order.delivery_method !== "pickup"} eta={order.estimated_delivery_at}
-                carrier={order.delivered_by ?? address?.courier ?? ""} carrierRef={order.delivery_reference ?? ""} />
-            </CardBody>
-          </Card>
         </CardRow>
 
-        <Card>
-          <CardHeader title="Order Items" subtitle={reserved ? "Stock is reserved for this order and is deducted when it's dispatched." : status === "cancelled" ? "Reserved stock was released." : status === "refunded" ? "Refunded in full." : "Stock has been deducted."} />
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[15px]">
-                <thead className="text-sm text-ink-muted"><tr className="border-b border-line">
-                <th className="px-5 py-2.5 font-medium">Product</th><th className="px-3 py-2.5 font-medium">Qty</th><th className="px-3 py-2.5 font-medium">Price</th>
-                <th className="px-3 py-2.5 font-medium">In stock now</th><th className="px-5 py-2.5 text-right font-medium">Total</th></tr></thead>
-              <tbody>
-                {order.order_items.map((i: { id: string; variant_id: string; product_name: string; sku: string; quantity: number; unit_price: number; line_total: number }) => {
-                  const l = stockBy.get(i.variant_id);
-                  return (
-                    <tr key={i.id} className="border-b border-line last:border-0">
-                      <td className="px-5 py-3">{i.product_name}<span className="block text-xs text-ink-muted">{i.sku}</span></td>
-                      <td className="px-3 py-3">{i.quantity}</td>
-                      <td className="px-3 py-3">{kes(i.unit_price)}</td>
-                      <td className="px-3 py-3 text-sm">{l ? <>{l.quantity - l.reserved} available<span className="block text-ink-muted">{l.quantity} on hand · {l.reserved} reserved</span></> : "-"}</td>
-                      <td className="px-5 py-3 text-right font-semibold">{kes(i.line_total)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="border-t border-line">
-          <dl className="space-y-1 px-5 py-4 text-[15px] sm:ml-auto sm:w-80">
-            <div className="flex justify-between"><dt>Subtotal</dt><dd>{kes(order.subtotal)}</dd></div>
-            {Number(order.discount_amount) > 0 && <div className="flex justify-between text-mint-fg"><dt>Discount</dt><dd>-{kes(order.discount_amount)}</dd></div>}
-            <div className="flex justify-between"><dt>Delivery</dt><dd>{deliveryLabel(order.delivery_method, address, Number(order.delivery_amount))}</dd></div>
-            {Number(order.tax_amount) > 0 && !order.prices_include_vat && <div className="flex justify-between"><dt>VAT</dt><dd>{kes(order.tax_amount)}</dd></div>}
-            <div className="flex justify-between pt-1 text-lg font-bold"><dt>Total</dt><dd>{kes(order.total_amount)}</dd></div>
-            {Number(order.tax_amount) > 0 && order.prices_include_vat && <div className="flex justify-between text-sm text-ink-muted"><dt>Includes VAT</dt><dd>{kes(order.tax_amount)}</dd></div>}
-          </dl>
-          </div>
-        </Card>
-
         {(returns.length > 0 || canRefund) && (
-          <CardRow>
+          <CardRow cols={returns.length > 0 && canRefund ? 2 : 1}>
             {returns.length > 0 && (
               <Card>
                 <CardHeader title="Returns" subtitle="Asked for by the customer on their order page." />
@@ -206,6 +200,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             )}
           </CardRow>
         )}
+
+        <Card>
+          <CardHeader icon={Clock} title="Timeline" />
+          <div className="p-5"><OrderTimeline status={status} events={events} across pickup={order.delivery_method === "pickup"} /></div>
+        </Card>
       </div>
     </div>
   );

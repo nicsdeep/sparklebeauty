@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — Order page matches Nicholas's reference; pink card headings with icons everywhere
+
+- **Why:** Nicholas sent an approved reference picture for the order page, replacing the four-equal-cards layout of the entry below.
+- **Order page** (`app/admin/orders/[id]/page.tsx`): row 1 Customer (customer on the left, pickup or delivery on the right) beside Next Step; row 2 Items beside Payment; Returns and Refund when present; Timeline across the bottom. Each pair is a `CardRow cols="wide"` (2:1 from 1280px; stacked below), so its cards are always the same height. Icons on the headings, the page title, the main button, Cancel Order, Open CRM profile and Print receipt; pink band on the items table heading and the Total line.
+- **Every admin card heading** now has the soft pink band (`CardHeader`, `bg-brand-50/70`) and takes an optional `icon`. This changes the look of every `CardHeader` in Admin; pages other than the order page have no icons yet.
+- **Dispatch form** (`order-actions.tsx`): rider and waybill share a line and the note is a placeholder box again, so Next Step is shorter. With that form open the Customer card beside it still has spare room.
+- **Rule 19** in AGENTS.md section 10 rewritten to this reference.
+- **Tested:** local build as Admin at 1440, 820 and 390 wide on the payment test, a packed order, a dispatched order, a POS sale, a suspended sale, a customer, Dashboard, Reports and Inventory: rows equal in height, no sideways scroll, no page errors.
+
 ## 2026-12-28 — Claude — One card layout: order page rebuilt, POS sale and suspended sale follow
 
 - **Why:** Nicholas asked for the order page to be balanced (his sketch: progress on top, four equal cards, full-width items) and for one card standard across Admin.

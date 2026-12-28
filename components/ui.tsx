@@ -97,21 +97,25 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return <div className={cx("min-w-0 rounded-2xl border border-line bg-white", className)}>{children}</div>;
 }
 
-export function CardHeader({ title, action, subtitle }: { title: string; action?: ReactNode; subtitle?: string }) {
+export function CardHeader({ title, action, subtitle, icon: Icon }: { title: string; action?: ReactNode; subtitle?: string; icon?: LucideIcon }) {
   return (
-    // min-h: every header is the same height, with or without an action beside the title.
-    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-5 py-3.5">
+    // One look for every card heading: the same height, a soft pink band, an outline icon where one is given.
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-t-[15px] border-b border-line bg-brand-50/70 px-5 py-3.5">
       {/* On a narrow phone the action moves under the title rather than pushing the card wider. */}
-      <div className="min-w-0 flex-1 basis-40">
-        <h2 className="text-base font-semibold">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+      <div className="flex min-w-0 flex-1 basis-40 items-center gap-2.5">
+        {Icon && <Icon className="size-5 shrink-0 text-brand-600" aria-hidden />}
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+        </div>
       </div>
       {action}
     </div>
   );
 }
 
-const CARD_COLS = { 2: "md:grid-cols-2", 3: "md:grid-cols-2 xl:grid-cols-3", 4: "md:grid-cols-2 2xl:grid-cols-4" };
+// "wide": a main card with a narrower one beside it (an order's Customer and Next Step).
+const CARD_COLS = { 1: "", wide: "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]", 2: "md:grid-cols-2", 3: "md:grid-cols-2 xl:grid-cols-3", 4: "md:grid-cols-2 2xl:grid-cols-4" };
 
 /**
  * Cards side by side: the same width, and the same height within a row, however much each holds;
@@ -119,7 +123,7 @@ const CARD_COLS = { 2: "md:grid-cols-2", 3: "md:grid-cols-2 xl:grid-cols-3", 4: 
  * actions, `CardFooter`, which stays at the bottom of the card. For cards of information and
  * forms, not for a wide table or a chart beside a narrow panel (those keep their own widths).
  */
-export function CardRow({ cols = 2, children, className }: { cols?: 2 | 3 | 4; children: ReactNode; className?: string }) {
+export function CardRow({ cols = 2, children, className }: { cols?: 1 | 2 | 3 | 4 | "wide"; children: ReactNode; className?: string }) {
   return <div className={cx("grid items-stretch gap-4 lg:gap-5 [&>*]:flex [&>*]:min-w-0 [&>*]:flex-col", CARD_COLS[cols], className)}>{children}</div>;
 }
 
