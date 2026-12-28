@@ -5,11 +5,23 @@ import { formatDateTime, ORDER_FLOW, STATUS_META, type OrderStatus } from "@/lib
 export type OrderEvent = { status: OrderStatus; note: string | null; created_at: string };
 
 /**
+ * The four stages the team follows on the order page (`across`). The order still moves through
+ * every status; a stage only groups them, and the statuses inside it show as small lines under it.
+ */
+const stagesFor = (pickup: boolean): { label: string; statuses: OrderStatus[] }[] => [
+  { label: "Order received", statuses: ["pending", "confirmed", "paid"] },
+  { label: STATUS_META.processing.label, statuses: pickup ? ["processing"] : ["processing", "packed", "ready_for_delivery"] },
+  pickup ? { label: "Ready for pickup", statuses: ["packed", "ready_for_delivery", "dispatched", "out_for_delivery"] } : { label: STATUS_META.dispatched.label, statuses: ["dispatched", "out_for_delivery"] },
+  { label: pickup ? "Collected" : STATUS_META.delivered.label, statuses: ["delivered", "completed"] },
+];
+
+/**
  * Lifecycle tracker shared by the customer tracking page and the admin order page. Till sales
  * start out completed, so they (and cancelled or fully refunded orders) show a plain list of what happened.
+ * `across` (the admin order page): four stages side by side from tablets up, stacked on phones,
+ * with the whole record under "Full history".
  */
-export function OrderTimeline({ status, events }: { status: OrderStatus; events: OrderEvent[] }) {
-  if (status === "cancelled" || status === "refunded" || events[0]?.status === "completed") {
+export function OrderTimeline({ status, events, across = false, pickup = false }: { status: OrderStatus; events: OrderEvent[]; across?: boolean; pickup?: boolean }) {  if (status === "cancelled" || status === "refunded" || events[0]?.status === "completed") {
     return (
       <ol className="space-y-3">
         {events.map((e, i) => (
@@ -22,6 +34,7 @@ export function OrderTimeline({ status, events }: { status: OrderStatus; events:
       </ol>
     );
   }
+  if (across) return <Across status={status} events={events} pickup={pickup} />;
   const reached = ORDER_FLOW.indexOf(status);
   return (
     <ol className="relative space-y-0">
@@ -46,5 +59,49 @@ export function OrderTimeline({ status, events }: { status: OrderStatus; events:
         );
       })}
     </ol>
+  );
+}
+
+function Across({ status, events, pickup }: { status: OrderStatus; events: OrderEvent[]; pickup: boolean }) {
+  const stages = stagesFor(pickup);
+  const reached = stages.findIndex((s) => s.statuses.includes(status));
+  return (
+    <>
+      <ol className="flex flex-col gap-4 sm:flex-row sm:gap-0">
+        {stages.map((s, i) => {
+          const mine = events.filter((e) => s.statuses.includes(e.status));
+          const done = i <= reached;
+          const current = i === reached;
+          // Under the stage: when it began, then each later status inside it ("Packed 28 Dec, 19:20").
+          const later = mine.filter((e, j) => j > 0 && e.status !== mine[0].status && mine.findIndex((x) => x.status === e.status) === j);
+          return (
+            <li key={s.label} className="relative flex gap-3 sm:flex-1 sm:flex-col sm:items-center sm:gap-2 sm:px-1.5 sm:text-center" aria-current={current ? "step" : undefined}>
+              {i < stages.length - 1 && <span className={cx("absolute left-[calc(50%+20px)] right-[calc(-50%+20px)] top-[14px] hidden h-0.5 sm:block", i < reached ? "bg-brand-600" : "bg-line")} aria-hidden />}
+              <span className={cx("relative z-10 flex size-[30px] shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                done ? "bg-brand-600 text-white" : "border-2 border-line bg-white text-ink-muted", current && "ring-4 ring-brand-100")}>
+                {done ? <Check className="size-4" /> : i + 1}
+              </span>
+              <div className="min-w-0 pt-0.5 sm:pt-0">
+                <p className={cx("font-semibold leading-snug", !done && "text-ink-muted")}>{s.label}</p>
+                {current && <p className="text-xs font-bold text-brand-700">Now</p>}
+                {mine[0] && <p className="text-sm text-ink-muted">{formatDateTime(mine[0].created_at)}</p>}
+                {later.map((e, j) => <p key={j} className="text-sm text-ink-muted">{STATUS_META[e.status]?.label ?? e.status} {formatDateTime(e.created_at)}</p>)}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <details className="mt-5 border-t border-line pt-3">
+        <summary className="cursor-pointer text-sm font-semibold text-brand-700">Full history</summary>
+        <ol className="mt-3 space-y-2.5">
+          {events.map((e, i) => (
+            <li key={i} className="text-sm [overflow-wrap:anywhere]">
+              <span className="font-semibold">{STATUS_META[e.status]?.label ?? e.status}</span> <span className="text-ink-muted">· {formatDateTime(e.created_at)}</span>
+              {e.note && <p className="text-ink-muted">{e.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </>
   );
 }
