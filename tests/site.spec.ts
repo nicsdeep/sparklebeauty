@@ -442,7 +442,8 @@ test("Team: users, roles and the audit trail, on a phone and a desktop, without 
   await page.locator("table").getByRole("link", { name: "Sparkle Admin" }).click();
   await expect(page).toHaveURL(/user=/);
   await expect(page.locator("input[name=username]")).toHaveValue("admin");
-  await expect(page.locator("table")).toBeVisible();
+  // The list stays beside the opened person. (While a page is still arriving it can hold spare, hidden tables.)
+  await expect(page.locator("table:visible").first()).toBeVisible();
   await page.goBack();
   await expect(page.locator("input[name=username]")).toHaveCount(0);
   // Roles: four roles; the Admin cannot be changed; a cashier can never be given stock.
