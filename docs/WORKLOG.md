@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — The page gatekeeper runs beside the database
+
+- **Why:** Nicholas asked for a faster first open of sign-in and POS. The browser download is small (sign-in 113 kB, POS 218 kB); the time is on the server. `middleware.ts` ran at the edge location nearest the visitor (`x-vercel-id: iad1::dub1`), and its session check and `my_permissions()` call each crossed to Ireland and back on every page. Measured signed in, from one place: a static file 45 ms, `/login` 520 ms, `/admin/pos` 560 to 1,060 ms.
+- **What:** `middleware.ts` `config.runtime = "nodejs"` (stable in Next.js 15.5), so it runs in the Dublin function region next to Supabase. No check was changed or removed.
+- **Tested:** build lists `/_middleware` with `runtime: nodejs`; on the local copy a signed-out `/admin/orders` goes to sign-in, `/devch` to `/devCH`, the cashier lands on `/admin/pos` and is sent back there from `/admin/orders`, `/admin/team` and `/admin`; `tsc`, lint, source tests. Timings measured again on live after merge.
+- **Not done:** the full POS catalogue request (`/admin/pos/catalog`) takes about 2.4 s; it loads behind the first screen.
+
 ## 2026-12-29 — Claude — The automatic visit wakes the staff pages too
 
 - **Why:** the 30-minute idle test after the keep-awake change: shop home 3.4 s to 1.6 s and POS usable 3.3 s to 2.0 s, but sign-in ready (2.3 s), signing in (2.1 s) and Orders (1.6 s) were no better; awake they take 0.5 to 0.9 s. The visit only opened `/` and `/login`. Nicholas approved extending it.
