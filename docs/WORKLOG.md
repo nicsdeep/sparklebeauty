@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — POS M-Pesa says what it really does
+
+- **Why:** checking that payment works with real money. At the POS, an M-Pesa part with a phone number and no code showed "M-Pesa request sent… ask the customer to enter their PIN", but nothing is sent: `pos_complete_sale()` records it with an invented code (`mpesa_reference()`). With real M-Pesa on, `mpesa_reference()` already refuses, so the cashier would have been told a request was sent and then got an error.
+- **What:** `app/admin/pos/terminal.tsx`. Real M-Pesa on (`store.mpesa_live`): the M-Pesa part asks only for the code from the customer's payment message, and the sale cannot be completed without it. Practice mode: the button reads "M-Pesa (practice)", the note says nothing was sent and no money is taken, and the last button reads "Record Practice M-Pesa and Complete". No database change.
+- **Tested:** practice mode on a local copy as the cashier, up to the last button (not pressed); `tsc`, lint, source tests. The real-M-Pesa layout was not seen on screen, because the switch is Nicholas's.
+- **Still open (C6):** a typed code is checked for its shape and for reuse, not against Safaricom. A real prompt from the POS, or matching against Safaricom's confirmations (C3), closes that.
+
 ## 2026-12-29 — Claude — The page gatekeeper runs beside the database
 
 - **Why:** Nicholas asked for a faster first open of sign-in and POS. The browser download is small (sign-in 113 kB, POS 218 kB); the time is on the server. `middleware.ts` ran at the edge location nearest the visitor (`x-vercel-id: iad1::dub1`), and its session check and `my_permissions()` call each crossed to Ireland and back on every page. Measured signed in, from one place: a static file 45 ms, `/login` 520 ms, `/admin/pos` 560 to 1,060 ms.

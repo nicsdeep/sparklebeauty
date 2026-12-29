@@ -49,7 +49,7 @@ Do last: I5
 | C3 | M-Pesa paybill/till confirmation addresses registered with Safaricom | BE | 1 | Waiting | Yes | Nicholas | Register from Admin, Payments once the domain is settled |
 | C4 | Unmatched payments: staff match or resolve them | Both | 2 | Done | No | | |
 | C5 | Payments whose confirmation was lost are settled without anyone opening Admin | BE | 1 | Done | No | | |
-| C6 | Real M-Pesa prompt at the till (today the cashier types the customer's M-Pesa code) | Both | 2 | Open | No | | Send the prompt from the POS and wait for Safaricom |
+| C6 | Real M-Pesa prompt at the POS (today the cashier types the code from the customer's payment message; the code is checked for its shape and for reuse, not against Safaricom) | Both | 2 | Open | No | Nicholas | Decide if this must be ready before real sales, then send the prompt from the POS and wait for Safaricom |
 | C7 | Card payments | Both | 2 | Waiting | No | Nicholas | Choose the provider after the domain |
 | C8 | Refunds and part refunds recorded against the order, with a credit note | Both | 3 | Done | Yes | | |
 
