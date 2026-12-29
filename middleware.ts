@@ -38,6 +38,10 @@ export async function middleware(request: NextRequest) {
 
 // /api/health and /api/pay (Safaricom's M-Pesa callbacks) are left out: they need no session
 // (docs/supabase-keep-alive.md, docs/mpesa.md).
+// It runs on the Node.js server in Dublin (vercel.json), beside the database in Ireland, not at the
+// edge location nearest the visitor: its session and permission checks are database round trips,
+// and from a distant edge each one crossed half the world on every page (measured 2026-12-29).
 export const config = {
+  runtime: "nodejs",
   matcher: ["/((?!api/health|api/pay/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };
