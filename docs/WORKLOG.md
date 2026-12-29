@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — Keep the site awake, with a switch in Settings
+
+- **Why:** a clean 30-minute idle test showed the first page after a quiet spell takes 3.4 s (0.4 s when awake). Nicholas asked for an automatic visit, with a button in Admin to remove it.
+- **What:** migration `20261229010000_keep_awake.sql`: `store_settings.keep_awake` (default on), `keep_awake_tick()` and pg_cron job `keep-awake` every 5 minutes, which opens the home page and the sign-in page through `pg_net`. Public pages only; nothing is written.
+- **Switch:** Settings, "Keep the site awake" (`app/admin/settings/keep-awake.tsx`, `setKeepAwake()` in `app/admin/actions.ts`; `can("settings.shop")`, and RLS lets only the Admin update `store_settings`). The change is written to the activity log by the existing settings trigger.
+- **Tested:** the migration in a rollback-only trial on the live database (nothing left behind); `tsc`, lint, source tests. The switch was not pressed on live.
+- **After merge:** apply the migration (done by the ship step).
+
 ## 2026-12-29 — Claude — Cashier live test no longer runs out of time
 
 - The live-site run after #247 failed on "role cashier…": seven blocked pages each send the cashier back to the POS, which loads its product list, and the test hit its 60 s limit (and an aborted navigation). Not caused by #247.

@@ -9,7 +9,7 @@ import type { PaymentMethod } from "@/lib/format";
 import { KRA_PIN, type TaxType } from "@/lib/tax";
 import { toQuoteLine, type PriceBreak, type PriceRule, type QuoteLine } from "@/lib/pricing";
 import { ANNOUNCEMENT_ICONS } from "@/lib/announcement-types";
-import { getProfile } from "@/lib/auth";
+import { can, getProfile } from "@/lib/auth";
 import { isStockPhoto } from "@/lib/images";
 import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
 import { mpesaSetup, msisdn, registerC2bUrls } from "@/lib/mpesa";
@@ -622,6 +622,18 @@ export async function setMpesaLive(on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("payment_set_live", { p_on: on });
   if (error) return fail(error);
+  revalidatePath("/", "layout");
+  return { ok: true, data: undefined };
+}
+
+/** Settings: the automatic visit that keeps the site's server awake, on or off (store_settings.keep_awake). */
+export async function setKeepAwake(on: boolean): Promise<ActionResult> {
+  if (!(await can("settings.shop"))) return { ok: false, error: "Only an admin can change this." };
+  const supabase = await createClient();
+  // Row level security lets only the Admin update the settings row.
+  const { data, error } = await supabase.from("store_settings").update({ keep_awake: on }).not("id", "is", null).select("id");
+  if (error) return fail(error);
+  if (!data?.length) return { ok: false, error: "Only an admin can change this." };
   revalidatePath("/", "layout");
   return { ok: true, data: undefined };
 }
