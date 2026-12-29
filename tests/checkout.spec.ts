@@ -7,8 +7,40 @@ import { signInAs } from "./sign-in";
 // While checkout payments are simulated it pays with the simulated M-Pesa prompt. Once real M-Pesa
 // is on (store_settings.mpesa_live) it never sends a real prompt or takes money: it chooses
 // "Pay at the shop" and only checks the M-Pesa option is offered (docs/mpesa.md).
+//
+// The same order also proves there is one stock count everywhere, live (Nicholas, 2026-12-29:
+// "POS sells a wig, that wig disappears in both POS and website"). A cashier's POS and a visitor's
+// shop page are open, untouched, while the order is placed and cancelled: the POS count goes down
+// by one and back up, and the shop page re-reads itself, with no reload on either screen.
 
 const PRODUCT = "/product/amara-baobab-lotion-ama-1339";
+const PRODUCT_NAME = "Amara Baobab Lotion";
+
+/** A POS screen left open on this product: what it says is available, read without touching it. */
+async function watchPos(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto("/login");
+  await signInAs(page, "cashier");
+  await page.waitForURL("**/admin/pos");
+  await expect(page.getByText("Frequently Sold")).toBeVisible({ timeout: 60_000 });
+  await page.getByPlaceholder(/Search by product/).fill(PRODUCT_NAME);
+  const rows = page.getByRole("option").filter({ hasText: PRODUCT_NAME });
+  await expect(rows.first()).toBeVisible({ timeout: 60_000 }); // the whole list has arrived
+  const available = async () => (await rows.allInnerTexts()).reduce((sum, t) => sum + Number(t.match(/(\d+) available/)?.[1] ?? 0), 0);
+  return { available, close: () => context.close() };
+}
+
+/** A visitor's shop page left open on this product: how many times it has re-read itself. */
+async function watchShop(browser: Browser) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  let reads = 0;
+  page.on("request", (r) => { if (r.url().includes(PRODUCT) && r.url().includes("_rsc=")) reads += 1; });
+  await page.goto(PRODUCT);
+  await page.waitForLoadState("networkidle");
+  return { reads: () => reads, close: () => context.close() };
+}
 
 export async function cancelAsTest(browser: Browser, orderNumber: string) {
   const admin = await browser.newContext();
@@ -35,10 +67,15 @@ export async function cancelAsTest(browser: Browser, orderNumber: string) {
 }
 
 test("checkout: place an order, pay (simulated M-Pesa, or pay at the shop when M-Pesa is live), then cancel it as a test", async ({ page, browser }) => {
-  test.setTimeout(240_000); // room for the cancel retries, so a slow run never leaves its order behind
+  test.setTimeout(360_000); // room for the cancel retries, so a slow run never leaves its order behind
   let orderNumber: string | null = null;
   let cancelled = false;
+  const pos = await watchPos(browser);
+  const shop = await watchShop(browser);
   try {
+    const before = await pos.available();
+    const readsBefore = shop.reads();
+    expect(before).toBeGreaterThan(0);
     await page.goto("/login");
     await signInAs(page, "customer");
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
@@ -78,12 +115,17 @@ test("checkout: place an order, pay (simulated M-Pesa, or pay at the shop when M
     await expect(confirmed).toBeVisible({ timeout: 30_000 });
     orderNumber = ((await confirmed.textContent()) ?? "").match(/SPK-\d+/)![0];
 
+    // One stock count everywhere: the open POS shows one fewer and the open shop page re-read itself.
+    await expect.poll(pos.available, { message: "the open POS shows the item taken by the order", timeout: 45_000 }).toBe(before - 1);
+    await expect.poll(shop.reads, { message: "the open shop page re-reads itself when stock changes", timeout: 45_000 }).toBeGreaterThan(readsBefore);
+
     await page.goto(`/order/${orderNumber}`);
     await expect(page.getByText(orderNumber).first()).toBeVisible();
     if (!live) await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
 
     await cancelAsTest(browser, orderNumber);
     cancelled = true;
+    await expect.poll(pos.available, { message: "the open POS shows the item back on sale", timeout: 45_000 }).toBe(before);
 
     // Grace's order list no longer shows it (her notifications about it may remain).
     await page.goto("/account");
@@ -92,5 +134,7 @@ test("checkout: place an order, pay (simulated M-Pesa, or pay at the shop when M
   } finally {
     // If a step after placing failed, still cancel the order so its stock is released.
     if (orderNumber && !cancelled) await cancelAsTest(browser, orderNumber).catch(() => {});
+    await pos.close();
+    await shop.close();
   }
 });

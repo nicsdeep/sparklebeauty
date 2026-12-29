@@ -11,8 +11,10 @@ import { OrderPreview } from "../../orders/order-preview";
 import { createClient } from "@/lib/supabase/server";
 import { channelMeta, formatDateTimeFull, kes, PAYMENT_LABEL, type PaymentMethod } from "@/lib/format";
 import { pageParams } from "@/lib/pagination";
+import { getPermissions } from "@/lib/auth";
+import { homeFor } from "@/lib/permissions";
 
-export const metadata: Metadata = { title: "Recent Sales" };
+export const metadata: Metadata = { title: "POS Sales" };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || "";
@@ -27,6 +29,8 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
   const q = one(sp.q), method = one(sp.method), customer = one(sp.customer), channel = one(sp.channel);
   const dateFrom = one(sp.from), dateTo = one(sp.to), min = Number(one(sp.min)) || 0, max = Number(one(sp.max)) || 0;
   const supabase = await createClient();
+  // Someone who only sells sees their own sales, and their menu calls this page My Sales.
+  const own = homeFor(await getPermissions()) === "/admin/pos";
 
   // A payment reference typed in the search box finds its sale.
   let refOrders: string[] = [];
@@ -62,7 +66,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
 
   return (
     <PreviewSpace param="sale"><div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={Receipt} title="Recent Sales" subtitle="View and manage completed POS transactions." back={<BackLink fallback="/admin/pos" label="POS" />}
+      <PageHeader icon={Receipt} title={own ? "My Sales" : "Recent Sales"} subtitle={own ? "Sales you have made. Open one to see it or print its receipt." : "Sales made at the POS. Open one to see it or print its receipt."} back={<BackLink fallback="/admin/pos" label="POS" />}
         action={<ButtonLink href="/admin/pos/close" variant="secondary">Close Shift</ButtonLink>} />
 
       <LiveSearch placeholder="Search order, customer, payment reference…" className="w-full lg:max-w-md" />

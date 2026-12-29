@@ -37,7 +37,7 @@ export function describeActivity(r: ActivityRow): { text: string; note: string |
   if (r.action === "pos.sale") return { text: `POS sale ${order ?? ""} for ${kes(Number(d.total) || 0)}`, note: d.offline ? "Made offline" : null, href: orderHref, tone: "mint" };
   if (r.action === "till.closed") {
     const diff = (Number(d.counted) || 0) - (Number(d.expected) || 0);
-    return { text: `End-of-day cash count: counted ${kes(Number(d.counted) || 0)}, expected ${kes(Number(d.expected) || 0)}`,
+    return { text: `Shift closed: counted ${kes(Number(d.counted) || 0)}, expected ${kes(Number(d.expected) || 0)}`,
       note: [diff === 0 ? "Matched" : `${diff < 0 ? "Short" : "Over"} by ${kes(Math.abs(diff))}`, str(d.note)].filter(Boolean).join(" · "), href: "/admin/pos/close", tone: diff === 0 ? "mint" : "rose" };
   }
   if (r.action === "payment.linked") return { text: "Linked an M-Pesa payment to an order", note: order, href: "/admin/payments", tone: "neutral" };
