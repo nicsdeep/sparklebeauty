@@ -555,13 +555,17 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   useEffect(() => { if (!lines.length) setStep("cart"); }, [lines.length]);
 
   const allCash = tenders.every((t) => t.method === "cash");
-  // M-Pesa parts without a code the customer already has go through the (simulated) phone prompt.
+  // Real M-Pesa on (store_settings.mpesa_live): the cashier enters the code from the customer's
+  // payment message; nothing here sends a prompt, and the database refuses an M-Pesa part without
+  // a code (mpesa_reference()). In practice mode a part without a code is a pretend payment.
+  const mpesaLive = store.mpesa_live;
   const promptTenders = tenders.filter((t, i) => t.method === "mpesa" && !isMpesaCode(t.reference) && pay.amounts[i] > 0);
   const needsPrompt = promptTenders.length > 0;
   const promptAmount = tenders.reduce((a, t, i) => a + (promptTenders.includes(t) ? pay.amounts[i] : 0), 0);
   const paymentProblem = !online && !allCash ? "Offline: only cash can be taken."
     : pay.overCharged ? "M-Pesa, card and bank add up to more than the total."
     : tenders.some((t) => t.method === "mpesa" && t.reference.trim() && !isMpesaCode(t.reference)) ? "An M-Pesa code is 10 letters and numbers, e.g. SGH7K2LMQP."
+    : mpesaLive && needsPrompt ? "Enter the M-Pesa code from the customer's payment message."
     : promptTenders.some((t) => t.phone.replace(/\D/g, "").length < 9) ? "Enter the M-Pesa number, or the code if already paid."
     : null;
   const canCharge = priced.length > 0 && !pending && allConfirmed && pay.balance === 0 && !paymentProblem;
@@ -803,17 +807,17 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               </>
             ) : (
               <>
-                <PaymentPanel tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0}
+                <PaymentPanel tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0} mpesaLive={mpesaLive}
                   onUpdate={updateTender} onAdd={addTender} onRemove={removeTender} onBack={() => { setStep("cart"); setMpesaSent(false); }} />
                 {mpesaSent && needsPrompt && (
-                  <p className="rounded-xl bg-mint-bg p-3 text-sm text-mint-fg">M-Pesa request sent to <strong>{promptTenders.map((t) => maskPhone(t.phone)).join(", ")}</strong> for <strong>{kes(promptAmount)}</strong>. Ask the customer to enter their PIN.</p>
+                  <p className="rounded-xl bg-amber-bg p-3 text-sm text-amber-fg">Practice mode: nothing was sent to <strong>{promptTenders.map((t) => maskPhone(t.phone)).join(", ")}</strong> and no money is taken. Pressing the button records <strong>{kes(promptAmount)}</strong> as a practice M-Pesa payment.</p>
                 )}
                 {priced.length > 0 && paymentProblem && <p className="text-xs text-amber-fg">{paymentProblem}</p>}
                 {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
                 <Button className="h-12 w-full text-base" disabled={!canCharge} onClick={charge}>
                   {pending ? "Completing…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
                     : !online ? `Pay ${kes(total)} cash (offline)`
-                    : needsPrompt && mpesaSent ? "Simulate M-Pesa and Complete" : needsPrompt ? `Send M-Pesa – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
+                    : needsPrompt && mpesaSent ? "Record Practice M-Pesa and Complete" : needsPrompt ? `M-Pesa (practice) – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
                 </Button>
               </>
             )}
@@ -891,8 +895,10 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 /** The notes a customer hands over (Nicholas, 2026-12-27). Tapping one adds it to the cash received. */
 const CASH_NOTES = [50, 100, 200, 500, 1000];
 
-function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, onRemove, onBack }: {
+function PaymentPanel({ tenders, pay, online, total, hasItems, mpesaLive, onUpdate, onAdd, onRemove, onBack }: {
   tenders: Tender[]; pay: ReturnType<typeof settle>; online: boolean; total: number; hasItems: boolean;
+  /** Real M-Pesa is on: only the code from the customer's message is asked for. */
+  mpesaLive: boolean;
   onUpdate: (id: string, patch: Partial<Tender>) => void; onAdd: (m: PosPaymentMethod) => void; onRemove: (id: string) => void;
   /** Back to the cart (discount, customer, suspend). */
   onBack: () => void;
@@ -943,7 +949,11 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, onUpdate, onAdd, 
                 ))}
               </div>
             )}
-            {t.method === "mpesa" && (
+            {t.method === "mpesa" && mpesaLive && (
+              <input value={t.reference} onChange={(e) => onUpdate(t.id, { reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) })}
+                className={cx(inputClass, "font-mono")} placeholder="M-Pesa code from the customer's message" aria-label="M-Pesa code from the customer's payment message" />
+            )}
+            {t.method === "mpesa" && !mpesaLive && (
               <div className="grid grid-cols-2 gap-2">
                 <input value={t.phone} onChange={(e) => onUpdate(t.id, { phone: e.target.value })} className={inputClass} placeholder="Customer M-Pesa number"
                   inputMode="tel" aria-label="M-Pesa phone" disabled={isMpesaCode(t.reference)} />
