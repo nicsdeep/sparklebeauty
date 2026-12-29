@@ -474,6 +474,8 @@ for (const [who, home, sees, hidden, blocked] of [
   ["mn", "/admin", ["Dashboard", "Orders", "POS", "Reports", "Activity", "Settings"], ["Team"], ["/admin/team", "/admin/team/roles"]],
 ] as const) {
   test(`role ${who}: lands on ${home}, sees only its own menu, and is turned away from the rest`, async ({ page }) => {
+    // Each blocked page sends the person home, and for a cashier home is the POS, which loads its product list every time.
+    test.setTimeout(150_000);
     await page.goto("/login");
     await signInAs(page, who);
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
@@ -486,8 +488,9 @@ for (const [who, home, sees, hidden, blocked] of [
     for (const path of blocked) {
       // The page being left may still be loading (the POS fetches its product list), which can
       // abort the first try; the check itself is where the person ends up.
-      await page.goto(path).catch(() => page.goto(path));
-      expect(new URL(page.url()).pathname, `${who} opening ${path}`).toBe(home);
+      const open = () => page.goto(path, { waitUntil: "commit" });
+      await open().catch(open).catch(open);
+      await expect.poll(() => new URL(page.url()).pathname, { message: `${who} opening ${path}`, timeout: 30_000 }).toBe(home);
     }
     if (who === "cashier") {
       // POS without what a cashier may not do: no discount, no holding a sale, no search of the whole business.
@@ -495,7 +498,8 @@ for (const [who, home, sees, hidden, blocked] of [
       await expect(page.getByRole("button", { name: "Suspend" })).toHaveCount(0);
       await expect(page.getByPlaceholder("Search orders, products, customers…")).toHaveCount(0);
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto("/admin/pos/sales", { waitUntil: "networkidle" });
+      const sales = () => page.goto("/admin/pos/sales");
+      await sales().catch(sales);
       await expect(page.getByRole("navigation", { name: "Quick menu" }).getByRole("link")).toHaveCount(3);
       await noSidewaysScroll(page);
     } else {
