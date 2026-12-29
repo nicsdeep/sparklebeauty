@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — The automatic visit wakes the staff pages too
+
+- **Why:** the 30-minute idle test after the keep-awake change: shop home 3.4 s to 1.6 s and POS usable 3.3 s to 2.0 s, but sign-in ready (2.3 s), signing in (2.1 s) and Orders (1.6 s) were no better; awake they take 0.5 to 0.9 s. The visit only opened `/` and `/login`. Nicholas approved extending it.
+- **What:** migration `20261229020000_keep_awake_staff.sql` replaces `keep_awake_tick()`: it also opens `/admin`, `/admin/pos`, `/admin/orders` and `/admin/products`, with no account, so each only redirects to sign-in. Nothing is read or changed. The Settings text says so.
+- **Tested:** signed-out requests to those four addresses on live answer 307 to `/login`; the migration in a rollback-only trial on the live database; `tsc`, lint, source tests.
+- **After merge:** apply the migration (done by the ship step), then one more 30-minute idle test.
+
 ## 2026-12-29 — Claude — Keep the site awake, with a switch in Settings
 
 - **Why:** a clean 30-minute idle test showed the first page after a quiet spell takes 3.4 s (0.4 s when awake). Nicholas asked for an automatic visit, with a button in Admin to remove it.
