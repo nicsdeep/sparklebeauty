@@ -26,6 +26,8 @@ export type StoreSettings = {
   vat_registered: boolean;
   /** Real M-Pesa (Daraja) at checkout; false keeps simulated payments. Switched in Admin → Payments. */
   mpesa_live: boolean;
+  /** The database opens the site every 5 minutes so its server never goes to sleep. */
+  keep_awake: boolean;
 };
 
 const ksh = (n: number) => "KES " + Math.round(n).toLocaleString("en-KE");

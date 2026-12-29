@@ -1,9 +1,10 @@
-import { Settings, Tag } from "lucide-react";
+import { Settings, Tag, Zap } from "lucide-react";
 import { CollapsibleCard, PageHeader } from "@/components/ui";
 import { can, requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
 import { StoreSettingsForm } from "./store-form";
+import { KeepAwake } from "./keep-awake";
 import { HeroForm } from "./hero-form";
 import { getHeroBanner } from "@/lib/hero";
 import { getAnnouncements } from "@/lib/announcements";
@@ -58,6 +59,12 @@ export default async function SettingsPage() {
             </ul>
             <p className="border-t border-line px-4 py-3 text-sm text-ink-muted sm:px-5">Each product&apos;s own retail and wholesale prices are set on the product.</p>
           </CollapsibleCard>
+
+          {canShop && (
+            <CollapsibleCard id="keep-awake" icon={Zap} title="Keep the site awake" subtitle={store.keep_awake ? "On: the first page opens quickly, even after a quiet spell." : "Off: the first visitor after a quiet spell waits a few seconds."}>
+              <KeepAwake on={store.keep_awake} />
+            </CollapsibleCard>
+          )}
 
           {canContent && (
             <>
