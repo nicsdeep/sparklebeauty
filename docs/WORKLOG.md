@@ -1,5 +1,10 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — Cashier live test no longer runs out of time
+
+- The live-site run after #247 failed on "role cashier…": seven blocked pages each send the cashier back to the POS, which loads its product list, and the test hit its 60 s limit (and an aborted navigation). Not caused by #247.
+- `tests/site.spec.ts`: this test gets 150 s; a blocked page is opened up to three times and the check polls the address until it settles; the phone check no longer waits for the network to go quiet. No check was removed.
+
 ## 2026-12-29 — Claude — Sign-in pressed too early no longer puts the password in the address bar
 
 - **Found by** the 30-minute idle test: on a slow first load, Sign In pressed before the page's script was ready was sent by the browser itself as a GET, so the address became `/login?email=…&password=…` (kept in browser history and request logs).
