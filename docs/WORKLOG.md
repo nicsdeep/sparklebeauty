@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-29 — Claude — One stock count everywhere is now tested live; cashier wording
+
+- **Why:** Nicholas: "POS sells a wig, that wig disappears in both POS and website", and use words his client understands.
+- **Live stock test:** `tests/checkout.spec.ts` now keeps a cashier's POS and a visitor's shop page open, untouched, while the one test order is placed and cancelled. The POS search row for the product must show one fewer, then the original number again, and the shop page must re-read itself, all without a reload. It is the existing path (`inventory_levels_broadcast` to the `catalog` topic, `LiveRefresh`); nothing in it was changed. Passed on the live site (SPK-1291, cancelled as a test order; stock back to 10 and 10).
+- **Wording:** the sales list is "My Sales" for someone who only sells (heading, Back links) and "Recent Sales" for the others, with a plain subtitle. Migration `20261229030000_close_shift_wording.sql` renames two permission labels ("Close own shift and count the cash", "See other cashiers' sales and shift closes"). The activity log says "Shift closed". `docs/COMPLETENESS.md` says POS, not till; new row J5.
+- **Tested:** `tsc`, lint, source tests; the migration in a rollback-only trial; the checkout test on live.
+- **After merge:** apply the migration (done by the ship step).
+
 ## 2026-12-29 — Claude — POS M-Pesa says what it really does
 
 - **Why:** checking that payment works with real money. At the POS, an M-Pesa part with a phone number and no code showed "M-Pesa request sent… ask the customer to enter their PIN", but nothing is sent: `pos_complete_sale()` records it with an invented code (`mpesa_reference()`). With real M-Pesa on, `mpesa_reference()` already refuses, so the cashier would have been told a request was sent and then got an error.

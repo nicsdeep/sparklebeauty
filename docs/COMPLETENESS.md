@@ -6,7 +6,7 @@ This is the one list of what is done and what remains before Sparkle is 100% com
 
 - Close one gap at a time. The PR that closes a gap changes that row's Status here in the same PR (and adds its WORKLOG entry as always). Nothing else needs updating: `/devCH` follows this file.
 - Status is one of: `Done`, `Partial` (works, but something named in Next step is missing), `Open` (not built), `Waiting` (cannot move until the person in "Waiting on" decides or supplies something).
-- Size is how big the item is, 1 (small) to 5 (a whole area such as the till). Score: each item counts its Size when Done, half when Partial, nothing when Open or Waiting; the score is the points earned out of all points. "Blocks go-live" marks what must be closed before real customers pay real money.
+- Size is how big the item is, 1 (small) to 5 (a whole area such as the POS). Score: each item counts its Size when Done, half when Partial, nothing when Open or Waiting; the score is the points earned out of all points. "Blocks go-live" marks what must be closed before real customers pay real money.
 - Side: FE is what people see, BE is the database and server, Both is both.
 - Keep the tables in this exact shape (the page reads them): `| ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |`.
 - To push an item to the end of the order whatever its size, add its ID to the "Do last:" line below (comma-separated).
@@ -46,7 +46,7 @@ Do last: I5
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | C1 | M-Pesa online payment built: prompt, Safaricom callback checks, status query, exact-amount matching | BE | 5 | Done | No | | |
 | C2 | M-Pesa live: the KES 1 real-money test passed on 2026-12-28 (SPK-1278); checkout is still in demo | BE | 3 | Partial | Yes | Nicholas | Switch checkout live in Admin, Payments, M-Pesa set-up |
-| C3 | M-Pesa paybill/till confirmation addresses registered with Safaricom | BE | 1 | Waiting | Yes | Nicholas | Register from Admin, Payments once the domain is settled |
+| C3 | M-Pesa confirmation addresses (paybill or till number) registered with Safaricom | BE | 1 | Waiting | Yes | Nicholas | Register from Admin, Payments once the domain is settled |
 | C4 | Unmatched payments: staff match or resolve them | Both | 2 | Done | No | | |
 | C5 | Payments whose confirmation was lost are settled without anyone opening Admin | BE | 1 | Done | No | | |
 | C6 | Real M-Pesa prompt at the POS (today the cashier types the code from the customer's payment message; the code is checked for its shape and for reuse, not against Safaricom) | Both | 2 | Open | No | Nicholas | Decide if this must be ready before real sales, then send the prompt from the POS and wait for Safaricom |
@@ -89,7 +89,7 @@ Do last: I5
 | G2 | Stock: adjustments, deliveries received, low-stock and out-of-stock alerts, suggestions | Both | 4 | Done | No | | |
 | G3 | Suppliers and purchase orders | Both | 2 | Open | No | | Decide if Sparkle wants them in this system |
 | G4 | More than one shop or store room | BE | 1 | Open | No | Sparkle | Only if a second location opens |
-| G5 | Offline till: works only if already open; queued sales live in that browser | FE | 1 | Partial | No | | Cache the till so it opens offline |
+| G5 | Offline POS: works only if already open; queued sales live in that browser | FE | 1 | Partial | No | | Keep the POS on the device so it opens offline |
 
 ## H. Customers and accounts
 
@@ -126,4 +126,5 @@ Do last: I5
 | J2 | Hosting sized for the number of screens: the Supabase and Vercel plans limit live connections and requests | BE | 2 | Open | No | Nicholas | Before more than a few dozen screens are used at once, check the plans' limits against the number of cashiers and upgrade if needed |
 | J3 | Live-update speed measured on the live site under load (target under one second) | BE | 1 | Open | No | | Measure with real screens once the plans are sized; the database test cannot measure the network |
 | J4 | A cash refund and its cashier's Close Shift never overlap: every refund falls in exactly one shift | BE | 1 | Done | No | | |
+| J5 | One stock count everywhere, live: an order or sale changes what an open POS and an open shop page show, with no reload (checked on the live site after every deploy) | Both | 2 | Done | No | | |
 

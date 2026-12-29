@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
+import { usePosOnly } from "@/components/admin/perms";
 
 // Back navigation for admin pages (Nicholas, 2026-11-04): Back follows the way the user actually
 // came (browser history, so search, filters, page and scroll come back as they were). Someone who
@@ -60,6 +61,9 @@ export function BackLink({ fallback, label }: { fallback: string; label: string 
   const router = useRouter();
   const pathname = usePathname();
   const [prev, setPrev] = useState<string | null>(null);
+  // Someone who only sells knows the sales list as My Sales (their menu says so).
+  const mine = usePosOnly();
+  const named = (name: string) => (mine && name === "Recent Sales" ? "My Sales" : name);
   useEffect(() => {
     const trail = read();
     const last = trail[trail.length - 1]?.split("?")[0] === pathname ? trail.length - 2 : trail.length - 1;
@@ -69,7 +73,7 @@ export function BackLink({ fallback, label }: { fallback: string; label: string 
   return (
     <Link href={prev ?? fallback} onClick={(e) => { if (prev) { e.preventDefault(); router.back(); } }}
       className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
-      <ChevronLeft className="size-4" aria-hidden /> Back to {prev ? nameOf(prev) : label}
+      <ChevronLeft className="size-4" aria-hidden /> Back to {named(prev ? nameOf(prev) : label)}
     </Link>
   );
 }
