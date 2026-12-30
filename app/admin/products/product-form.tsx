@@ -15,6 +15,7 @@ import { safeAction } from "@/lib/safe-action";
 import { EXTRA_SECTIONS, FAMILIES, FIELDS, cleanDetails, familyFields, familyOf, fieldLabel, productInfo, type DetailKey, type FieldId, type SectionId } from "@/lib/product-details";
 import { TAX_TYPES, type TaxType } from "@/lib/tax";
 import { createProduct, updateProduct, writeDescription, type ProductInput } from "../actions";
+import { NameSuggest } from "./name-suggest";
 
 // Add / Edit Product as one guided journey (Nicholas, 2026-12-01; UX doctrine §2, §3, §13, §16, §17,
 // §22): 1 Product · 2 Price & stock · 3 Details (optional) · 4 Review, with Back and Next. Each step
@@ -150,7 +151,9 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     if (SIZED.has(p.option_type)) f.delete("size");
     return f;
   }, [family, p.option_type]);
-  const [openSections, setOpenSections] = useState<Set<SectionId>>(() => new Set(["basic"]));
+  // Sections the person opened or closed themselves. Until then "basic" is open, and in Edit so is
+  // every section that already holds something, so nothing the shop shows is hidden in the form.
+  const [sectionChoice, setSectionChoice] = useState<Partial<Record<SectionId, boolean>>>({});
   const set = (patch: Partial<ProductFormValues>) => { setP((v) => ({ ...v, ...patch })); setSaved(false); };
   const setRow = (i: number, patch: Partial<ProductRow>) => { setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))); setSaved(false); };
   const existing = rows.filter((r) => r.id).length;
@@ -357,7 +360,8 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     set({ description: res.data.description, details: { ...p.details, short_description: res.data.short_description } });
     setWriteNote({ tone: "ok", text: "Written by AI from what you typed. Read it, correct anything that is not true of this product, then save." });
   }
-  const toggleSection = (id: SectionId) => setOpenSections((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const sectionOpen = (sec: { id: SectionId; fields: (FieldId | "benefits")[] }) => sectionChoice[sec.id] ?? (sec.id === "basic" || (!!edit && sec.fields.some(hasValue)));
+  const toggleSection = (sec: { id: SectionId; fields: (FieldId | "benefits")[] }) => setSectionChoice((c) => ({ ...c, [sec.id]: !sectionOpen(sec) }));
   const setField = (f: FieldId, v: string) => (COLUMN_FIELDS.has(f) ? set({ [f]: v } as Partial<ProductFormValues>) : set({ details: { ...p.details, [f]: v } }));
   /** One step 3 field, labelled for the category (e.g. "Pack size" for Health & Wellness). */
   const fieldInput = (f: FieldId | "benefits") => {
@@ -507,8 +511,9 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
           <div className="space-y-4">
             <div>
               <Field label="Product name *">
-                <input value={p.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={!!err("product.name")} className={cx(inputClass, err("product.name") && "border-rose-fg")} placeholder="e.g. Body Wave Lace Front Wig" />
+                <input value={p.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={!!err("product.name")} className={cx(inputClass, err("product.name") && "border-rose-fg")} placeholder="e.g. Body Wave Lace Front Wig" autoComplete="off" />
               </Field>
+              <NameSuggest typed={p.name} exceptId={edit?.id} onPick={(name) => set({ name })} />
               {err("product.name") && <p className="mt-1 text-xs text-rose-fg">{err("product.name")}</p>}
             </div>
             <Combobox variant="form" label="Category" required value={p.category_slug} onChange={(v) => set({ category_slug: v })} allLabel="Choose category" options={categoryOptions} error={err("product.category")} />
@@ -630,10 +635,10 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
             )}
             {sections.map((sec) => {
               const filled = sec.fields.filter(hasValue).length;
-              const open = openSections.has(sec.id);
+              const open = sectionOpen(sec);
               return (
                 <div key={sec.id} className="rounded-xl border border-line">
-                  <button type="button" aria-expanded={open} aria-controls={`section-${sec.id}`} onClick={() => toggleSection(sec.id)}
+                  <button type="button" aria-expanded={open} aria-controls={`section-${sec.id}`} onClick={() => toggleSection(sec)}
                     className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
                     <span className="font-semibold">{sec.title}</span>
                     <span className="flex items-center gap-2 text-sm text-ink-muted">

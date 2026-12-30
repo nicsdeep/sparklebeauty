@@ -567,6 +567,25 @@ test("admin card descriptions: products to check, a draft button each, and nothi
   await noSidewaysScroll(page);
 });
 
+test("add product: typing a name offers names already in the shop, and choosing one fills the box", async ({ page }) => {
+  await page.goto("/login");
+  await signInAs(page, "admin");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/products/new");
+  const name = page.getByPlaceholder("e.g. Body Wave Lace Front Wig");
+  await name.fill("vase");
+  const offered = page.getByRole("group", { name: "Names already in the shop" }).getByRole("button");
+  await expect(offered.first()).toBeVisible({ timeout: 15_000 });
+  expect(await offered.count()).toBeLessThanOrEqual(10);
+  const first = (await offered.first().locator("span").first().innerText()).trim();
+  expect(first.toLowerCase()).toContain("vase");
+  await offered.first().click();
+  await expect(name).toHaveValue(first);
+  // Typing is never blocked: the box still takes more words. Nothing is saved.
+  await name.pressSequentially(" 400ml");
+  await expect(name).toHaveValue(`${first} 400ml`);
+});
+
 test("admin products: one Add Product action, photos and export under More, rows on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
