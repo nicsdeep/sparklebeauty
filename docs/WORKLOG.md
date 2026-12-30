@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — Smoke test follows the ten-row Shop page
+
+- **Why:** after the ten-row change (#264) the live-site run failed on "shop filters run in the database": the test still expected "Showing 1–10 of N" and the page now says "Showing 1–50". The site was right; the test was missed.
+- **What:** `tests/site.spec.ts` expects 1–50 on a computer.
+- **Tested:** the other 41 live tests passed on the deployed site; this one re-run after the change. Live search, typed to results on a computer: 0.8 to 2.0 s after #264 (2 to 7 s before).
+
 ## 2026-12-30 — Claude — White shop, cards without boxes, one-screen product page, ten rows, faster search
 
 - **Why:** Nicholas chose, from pictures: a white page with no card boxes (look 2 of 4), the product page with everything on one screen (look A of 2), and ten rows per Shop page; and asked for search to be quick.
