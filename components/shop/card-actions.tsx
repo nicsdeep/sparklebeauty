@@ -14,26 +14,38 @@ import { variantLabel } from "@/lib/variant";
 import { toggleWishlist } from "@/app/(shop)/actions";
 import { safeAction } from "@/lib/safe-action";
 
-export function WishlistHeart({ productId, slug, initial }: { productId: string; slug: string; initial: boolean }) {
+/**
+ * The heart turns the moment it is pressed, with a small beat, and the save follows; if the save
+ * fails it turns back. Saving needs an account, so a visitor is taken to sign in.
+ */
+export function useWishlist(productId: string, slug: string, initial: boolean) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
-  const [pending, start] = useTransition();
+  const [beat, setBeat] = useState(0);
+  const [, start] = useTransition();
+  const toggle = () => {
+    const before = saved;
+    setSaved(!before); setBeat((n) => n + 1);
+    start(async () => {
+      const res = await safeAction(() => toggleWishlist(productId));
+      if (res.ok) setSaved(res.data.saved);
+      else { setSaved(before); if (res.error === "signin") router.push(`/login?next=/product/${slug}`); }
+    });
+  };
+  return { saved, beat, toggle };
+}
+
+export function WishlistHeart({ productId, slug, initial }: { productId: string; slug: string; initial: boolean }) {
+  const { saved, beat, toggle } = useWishlist(productId, slug, initial);
   return (
     <button
       type="button"
       aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
       aria-pressed={saved}
-      disabled={pending}
-      onClick={() =>
-        start(async () => {
-          const res = await safeAction(() => toggleWishlist(productId));
-          if (!res.ok && res.error === "signin") router.push(`/login?next=/product/${slug}`);
-          else if (res.ok) setSaved(res.data.saved);
-        })
-      }
+      onClick={toggle}
       className="absolute right-1.5 top-1.5 z-10 grid size-7 place-items-center before:absolute before:-inset-2 before:content-[''] sm:before:-inset-1 sm:right-2 sm:top-2 sm:size-9 desk:size-8 rounded-full bg-white/95 shadow-sm transition hover:scale-105"
     >
-      <Heart className={cx("size-4 sm:size-[18px]", saved ? "fill-brand-600 text-brand-600" : "text-ink")} />
+      <Heart key={beat} className={cx("size-4 sm:size-[18px]", beat > 0 && "heart-beat", saved ? "fill-brand-600 text-brand-600" : "text-ink")} />
     </button>
   );
 }

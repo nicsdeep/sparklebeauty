@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { Check, Heart, Minus, Plus, ShoppingCart } from "lucide-react";
 import { Button, StockBadge, cx } from "@/components/ui";
 import { MAX_LINE_QTY, useCart } from "@/lib/cart";
@@ -9,8 +9,7 @@ import { breakFor, nextBreak, ruleLabel, type PriceBreak } from "@/lib/pricing";
 import { discountPercent, kes } from "@/lib/format";
 import type { Product, Stock } from "@/lib/catalog";
 import { variantLabel } from "@/lib/variant";
-import { toggleWishlist } from "@/app/(shop)/actions";
-import { safeAction } from "@/lib/safe-action";
+import { useWishlist } from "@/components/shop/card-actions";
 import { useSelectedVariant } from "@/components/shop/selected-variant";
 
 export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product: Product; stock: Record<string, Stock>; breaks?: Record<string, PriceBreak[]>; wishlisted: boolean }) {
@@ -19,8 +18,7 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
   const { variantId, setVariantId } = useSelectedVariant();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const [saved, setSaved] = useState(wishlisted);
-  const [pending, startTransition] = useTransition();
+  const { saved, beat, toggle: wishlist } = useWishlist(product.id, product.slug, wishlisted);
 
   const variant = product.variants.find((v) => v.id === variantId)!;
   const s = stock[variant.id];
@@ -47,14 +45,6 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
     setAdded(true);
     setQty(1);
     setTimeout(() => setAdded(false), 2500);
-  }
-
-  function wishlist() {
-    startTransition(async () => {
-      const res = await safeAction(() => toggleWishlist(product.id));
-      if (!res.ok && res.error === "signin") router.push(`/login?next=/product/${product.slug}`);
-      else if (res.ok) setSaved(res.data.saved);
-    });
   }
 
   const details = [
@@ -123,8 +113,8 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
         </Button>
         <Button size="lg" variant="secondary" className="min-w-0 flex-1 basis-24 whitespace-nowrap px-4" disabled={maxQty < 1} onClick={() => addToCart(true)}>Buy Now</Button>
         {/* A heart, like the one on every card; its name is read out. */}
-        <Button size="lg" variant="secondary" className="size-12 shrink-0 px-0" onClick={wishlist} disabled={pending} aria-pressed={saved} title={saved ? "Saved to your wishlist" : "Add to wishlist"}>
-          <Heart className={cx("size-5 shrink-0", saved && "fill-brand-600 text-brand-600")} /><span className="sr-only">{saved ? "Saved" : "Wishlist"}</span>
+        <Button size="lg" variant="secondary" className="size-12 shrink-0 px-0" onClick={wishlist} aria-pressed={saved} title={saved ? "Saved to your wishlist" : "Add to wishlist"}>
+          <Heart key={beat} className={cx("size-5 shrink-0", beat > 0 && "heart-beat", saved && "fill-brand-600 text-brand-600")} /><span className="sr-only">{saved ? "Saved" : "Wishlist"}</span>
         </Button>
       </div>
       {inCart > 0 && <p className="-mt-1 text-sm text-ink-muted">{inCart} already in your cart</p>}
