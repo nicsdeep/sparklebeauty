@@ -10,9 +10,11 @@ import { getStoreSettings } from "@/lib/store";
 import { getAnnouncements, resolveAnnouncement } from "@/lib/announcements";
 import { WhatsAppChat } from "@/components/shop/whatsapp-chat";
 import { ShopTrail } from "@/components/shop/shop-back-link";
+import { AskSparkle } from "@/components/shop/ask-sparkle";
+import { aiAssistantReady } from "@/lib/ai";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const [profile, store, announcements] = await Promise.all([getProfile(), getStoreSettings(), getAnnouncements()]);
+  const [profile, store, announcements, askOn] = await Promise.all([getProfile(), getStoreSettings(), getAnnouncements(), aiAssistantReady()]);
   const messages = announcements.filter((a) => a.is_active).map((a) => ({
     id: a.id, icon: a.icon, href: a.href,
     text: resolveAnnouncement(a.text, store.free_delivery_threshold),
@@ -33,6 +35,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </div>
         <ShopFooter store={store} />
         <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />
+        {askOn && <AskSparkle />}
       </CartProvider>
     </StoreProvider>
   );

@@ -604,7 +604,7 @@ export async function saveAiSettings(form: FormData): Promise<ActionResult> {
   const { error } = await supabase.rpc("ai_settings_save", {
     p_enabled: form.get("enabled") === "on", p_default_model: text("default_model"), p_complex_model: text("complex_model"), p_image_model: text("image_model"),
     p_monthly_limit_usd: Number(text("monthly_limit_usd")), p_describe_on: form.get("describe_on") === "on", p_studio_on: form.get("studio_on") === "on",
-    p_insights_on: form.get("insights_on") === "on",
+    p_insights_on: form.get("insights_on") === "on", p_assistant_on: form.get("assistant_on") === "on",
   });
   if (error) return fail(error);
   revalidatePath("/admin/settings");

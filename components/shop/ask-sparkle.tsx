@@ -1,0 +1,135 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, SendHorizontal, Sparkles, X } from "lucide-react";
+import { QuickAdd } from "@/components/shop/card-actions";
+import { ProductImage } from "@/components/shop/product-image";
+import { WhatsAppLogo } from "@/components/shop/social-icons";
+import { useStore } from "@/components/store-provider";
+import { cx } from "@/components/ui";
+import { kes } from "@/lib/format";
+import { keepValues, safeAction } from "@/lib/safe-action";
+import { askAnswer, whatsappHref, type AskTopic } from "@/lib/store-types";
+import { askSparkle, type AskReply } from "@/app/(shop)/actions";
+
+type Message = { from: "customer" | "sparkle"; text: string; products?: AskReply["products"]; stock?: AskReply["stock"]; search?: string };
+
+const HELLO = "Hello. What can I help you find today?";
+// Answered from Settings on the spot: no AI, no waiting, no cost.
+const READY: [AskTopic, string][] = [["delivery", "Delivery"], ["pay", "How to pay"], ["hours", "Opening hours"]];
+
+/**
+ * "Ask Sparkle", the shop's chat assistant (Look 1, approved by Nicholas 2026-12-30). A typed
+ * question goes to the server (askSparkle), which shows real products in stock and the shop's own
+ * facts; the three ready questions are answered here from Settings. The chat lives only while the
+ * shop is open in this tab: nothing is stored. A person on WhatsApp is always one tap away.
+ */
+export function AskSparkle() {
+  const store = useStore();
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([{ from: "sparkle", text: HELLO }]);
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => { if (open) end.current?.scrollIntoView({ block: "end" }); }, [open, messages, busy]);
+  useEffect(() => {
+    if (!open) return;
+    input.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+  const close = () => { setOpen(false); opener.current?.focus(); };
+
+  const say = (m: Message) => setMessages((all) => [...all, m]);
+  const ready = (topic: AskTopic, label: string) => { say({ from: "customer", text: label }); say({ from: "sparkle", text: askAnswer(topic, store) }); };
+
+  async function ask() {
+    const question = text.trim();
+    if (!question || busy) return;
+    // The last few messages give "a cheaper one" its meaning; the server cuts them short again.
+    const earlier = messages.slice(1).slice(-6).map((m) => ({ role: m.from === "customer" ? "user" as const : "assistant" as const, content: m.text }));
+    setText(""); say({ from: "customer", text: question }); setBusy(true);
+    const res = await safeAction(() => askSparkle(question, earlier));
+    setBusy(false);
+    say(res.ok ? { from: "sparkle", ...res.data } : { from: "sparkle", text: res.error });
+    input.current?.focus({ preventScroll: true });
+  }
+
+  const whatsapp = store.whatsapp_number && (
+    <a href={whatsappHref(store.whatsapp_number, `Hi ${store.name}, I'd like help with…`)} target="_blank" rel="noopener"
+      className="inline-flex items-center gap-2 self-start rounded-full bg-mint-solid px-3.5 py-2 text-sm font-bold text-white">
+      <WhatsAppLogo className="size-4" /> Talk to a person on WhatsApp
+    </a>
+  );
+
+  return (
+    <>
+      {!open && (
+        <button ref={opener} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
+          className="fixed bottom-20 left-4 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-4 font-bold text-white shadow-lg shadow-brand-600/30 transition hover:bg-brand-700 md:bottom-6">
+          <Sparkles className="size-5" aria-hidden /> Ask Sparkle
+        </button>
+      )}
+      {open && (
+        <div role="dialog" aria-label="Ask Sparkle, the shop's AI assistant"
+          className="fixed inset-0 z-[55] flex flex-col bg-white md:inset-auto md:bottom-6 md:left-4 md:h-[min(40rem,calc(100dvh-3rem))] md:w-[24rem] md:overflow-hidden md:rounded-2xl md:border md:border-line md:shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full border border-brand-200 bg-brand-50 text-brand-600"><Sparkles className="size-5" aria-hidden /></span>
+            <div className="min-w-0">
+              <p className="font-bold leading-tight">Ask Sparkle</p>
+              <p className="text-xs font-bold text-mint-fg">AI assistant, here to help</p>
+            </div>
+            <button type="button" onClick={close} aria-label="Close Ask Sparkle" className="ml-auto grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
+          </div>
+
+          <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3" aria-live="polite">
+            {messages.map((m, i) => (
+              <div key={i} className="contents">
+                <p className={cx("max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-[15px]",
+                  m.from === "customer" ? "self-end rounded-br-md bg-brand-600 text-white" : "self-start rounded-bl-md bg-surface")}>{m.text}</p>
+                {m.products?.map((p) => (
+                  <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2">
+                    <Link href={`/product/${p.slug}`} onClick={close} className="flex min-w-0 flex-1 items-center gap-3">
+                      <span className="w-14 shrink-0 overflow-hidden rounded-xl"><ProductImage category={p.category.slug} name={p.name} image={p.image} size="sm" /></span>
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 text-sm font-bold leading-snug">{p.name}</span>
+                        <span className="font-bold text-brand-600">{new Set(p.variants.map((v) => v.price)).size > 1 ? "From " : ""}{kes(p.variants[0]?.price)}</span>
+                      </span>
+                    </Link>
+                    <QuickAdd product={p} stock={m.stock ?? {}} />
+                  </div>
+                ))}
+                {m.products && m.search && (
+                  <Link href={`/shop?q=${encodeURIComponent(m.search)}`} onClick={close} className="self-start text-sm font-bold text-brand-700 underline underline-offset-2">See all for “{m.search}”</Link>
+                )}
+              </div>
+            ))}
+            {busy && <p className="inline-flex items-center gap-2 self-start rounded-2xl rounded-bl-md bg-surface px-3.5 py-2.5 text-[15px] text-ink-muted"><Loader2 className="size-4 animate-spin" aria-hidden /> Looking…</p>}
+            {messages.length > 1 && !busy && whatsapp}
+            <div ref={end} />
+          </div>
+
+          <div className="border-t border-line bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {READY.map(([topic, label]) => (
+                <button key={topic} type="button" onClick={() => ready(topic, label)}
+                  className="h-9 shrink-0 rounded-full border border-brand-600 bg-white px-3 text-sm font-bold text-brand-700 hover:bg-brand-50">{label}</button>
+              ))}
+            </div>
+            <form onSubmit={keepValues(ask)} className="flex gap-2">
+              <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Type your question…" aria-label="Your question" enterKeyHint="send"
+                className="h-11 min-w-0 flex-1 rounded-full border border-line px-4 text-base outline-none focus:border-brand-600" />
+              <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-600 text-white disabled:bg-brand-200"><SendHorizontal className="size-5" /></button>
+            </form>
+            <p className="pt-1.5 text-center text-xs text-ink-muted">AI finds the products; prices and stock come from our shop.</p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

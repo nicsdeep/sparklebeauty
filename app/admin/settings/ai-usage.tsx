@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { openaiReady } from "@/lib/openai";
 import { formatDateTime } from "@/lib/format";
 
-const FEATURE: Record<string, string> = { describe: "Product descriptions", insights: "Report summaries", studio_photo: "Studio pictures" };
+const FEATURE: Record<string, string> = { assistant: "Ask Sparkle (customer questions)", describe: "Product descriptions", insights: "Report summaries", studio_photo: "Studio pictures" };
 const usd = (n: number) => `USD ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 0.01 ? 4 : 2 })}`;
 
 /** This month's AI use (ai_usage): estimated spend against the limit, by feature, and the last failure. */
@@ -34,7 +34,7 @@ export async function AiUsage({ limit }: { limit: number }) {
         })}
       </ul>
       {failed[0] && <p className="text-sm text-ink-muted">{failed.length} not completed this month. Last: {formatDateTime(failed[0].created_at)}. {failed[0].error}</p>}
-      <p className="text-sm text-ink-muted">Each person may ask 60 times an hour (30 studio pictures). Product suggestions, stock alerts and the Suggestions page do not use AI.</p>
+      <p className="text-sm text-ink-muted">Each staff member may ask 60 times an hour (30 studio pictures); a shop visitor may type 10 questions an hour. Product suggestions, stock alerts and the Suggestions page do not use AI.</p>
     </div>
   );
 }

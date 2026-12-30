@@ -12,7 +12,7 @@ import { ViewAll } from "@/components/shop/view-all";
 import { getProduct, getReviews, getStock, getWishlistIds, reviewEligibility, searchShop, soldLabel, type Review, inStockOnly } from "@/lib/catalog";
 import { getUser } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/store";
-import { deliverySummary, whatsappHref } from "@/lib/store-types";
+import { PAY_WITH, deliverySummary, whatsappHref } from "@/lib/store-types";
 import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
 import { productInfo } from "@/lib/product-details";
@@ -188,7 +188,7 @@ function Points({ heading, text }: { heading?: string; text: string }) {
 function GoodToKnow({ store, productName }: { store: Awaited<ReturnType<typeof getStoreSettings>>; productName: string }) {
   const rows = [
     { Icon: Truck, label: "Delivery", text: deliverySummary(store) },
-    { Icon: CreditCard, label: "Pay with", text: "M-Pesa, card, or cash when you receive it" },
+    { Icon: CreditCard, label: "Pay with", text: PAY_WITH },
     { Icon: Store, label: "Collect", text: `${store.address}. ${store.hours}` },
   ];
   return (

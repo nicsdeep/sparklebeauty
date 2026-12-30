@@ -8,11 +8,12 @@ import { saveAiSettings } from "../actions";
 
 export type AiSettingsRow = {
   enabled: boolean; default_model: string; complex_model: string; image_model: string; monthly_limit_usd: number;
-  describe_on: boolean; studio_on: boolean; insights_on: boolean;
+  describe_on: boolean; studio_on: boolean; insights_on: boolean; assistant_on: boolean;
 };
 
 const SWITCHES = [
   ["enabled", "AI is on", "Off stops every AI request at once."],
+  ["assistant_on", "Ask Sparkle", "The chat assistant customers see on the shop."],
   ["describe_on", "Product descriptions", "The Write with AI button on a product."],
   ["insights_on", "Report summaries", "In plain words, on the Reports page."],
   ["studio_on", "Studio pictures", "The sparkle button on a product photo."],
