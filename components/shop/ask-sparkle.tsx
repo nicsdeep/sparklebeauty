@@ -55,8 +55,9 @@ export function AskSparkle() {
     const earlier = messages.slice(1).slice(-6).map((m) => ({ role: m.from === "customer" ? "user" as const : "assistant" as const, content: m.text }));
     setText(""); say({ from: "customer", text: question }); setBusy(true);
     // The products on screen (the latest ones shown), so "which is best?" is answered about them.
-    const shown = [...messages].reverse().find((m) => m.products?.length)?.products?.map((p) => p.id) ?? [];
-    const res = await safeAction(() => askSparkle(question, earlier, shown));
+    const last = [...messages].reverse().find((m) => m.products?.length);
+    const lastSearch = [...messages].reverse().find((m) => m.search)?.search ?? "";
+    const res = await safeAction(() => askSparkle(question, earlier, last?.products?.map((p) => p.id) ?? [], lastSearch));
     setBusy(false);
     say(res.ok ? { from: "sparkle", ...res.data } : { from: "sparkle", text: res.error });
     input.current?.focus({ preventScroll: true });
