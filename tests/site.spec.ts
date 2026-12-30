@@ -660,7 +660,7 @@ test("shop filters run in the database: a price filter holds on every card, and 
     const price = Number(text.match(/KES\s*([\d,]+)/)![1].replace(/,/g, ""));
     expect(price).toBeLessThanOrEqual(300);
   }
-  await expect(page.getByText(new RegExp(`^Showing 1\\D10 of ${total} products$`)).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Showing 1\\D50 of ${total} products$`)).filter({ visible: true })).toBeVisible();
 });
 
 test("every announcement bar message links to a page that exists", async ({ page }) => {
