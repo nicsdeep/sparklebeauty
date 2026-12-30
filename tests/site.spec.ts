@@ -710,3 +710,18 @@ test("product page: photo, buying and Good to know on one screen; the informatio
   await expect(info.getByRole("heading", { name: "How to use" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("Ask Sparkle: the ready questions are answered from Settings, and Escape closes it", async ({ page }) => {
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "Ask Sparkle", exact: true });
+  // The assistant shows only when the OpenAI key is set and it is switched on in Admin, Settings.
+  test.skip(!(await opener.isVisible().catch(() => false)), "Ask Sparkle is switched off or not set up on this site");
+  await opener.click();
+  const chat = page.getByRole("dialog", { name: /Ask Sparkle/ });
+  // No typed question here: a ready question costs nothing and sends nothing to OpenAI.
+  await chat.getByRole("button", { name: "Opening hours" }).click();
+  await expect(chat.getByText(/Find us at/)).toBeVisible();
+  await expect(chat.getByRole("link", { name: "Talk to a person on WhatsApp" })).toHaveAttribute("href", /wa\.me\/254702388724/);
+  await page.keyboard.press("Escape");
+  await expect(chat).toBeHidden();
+});

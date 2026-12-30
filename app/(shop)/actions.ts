@@ -7,6 +7,12 @@ import { mpesaSetup, msisdn, stkPush, verifyStk } from "@/lib/mpesa";
 import { LATEST_PROMPT_SELECT, mpesaState, ORDER_PAYMENT_SELECT, STK_NOT_SENT, type MpesaState } from "@/lib/mpesa-status";
 import type { PaymentMethod } from "@/lib/format";
 import { toQuoteLine, type QuoteLine } from "@/lib/pricing";
+import { createHash, randomUUID } from "node:crypto";
+import { cookies, headers } from "next/headers";
+import { aiAssistant, type AskTurn } from "@/lib/ai";
+import { getStock, searchShop, type Product, type Stock } from "@/lib/catalog";
+import { getStoreSettings } from "@/lib/store";
+import { askAnswer } from "@/lib/store-types";
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -204,4 +210,36 @@ export async function changePassword(formData: FormData): Promise<ActionResult> 
   const { error } = await supabase.auth.updateUser({ password: next });
   if (error) return fail(error);
   return { ok: true, data: undefined };
+}
+
+export type AskReply = { text: string; products?: Product[]; stock?: Record<string, Stock>; search?: string };
+
+/**
+ * "Ask Sparkle": answers a visitor's typed question. The AI only sorts the question (lib/ai.ts);
+ * the products (in stock only), their prices and every shop fact are read here from the database
+ * and Settings. The visitor is known only by a random cookie and a hashed network address, for
+ * the hourly limits; no name, phone or order is read or sent.
+ */
+export async function askSparkle(question: string, earlier: AskTurn[]): Promise<ActionResult<AskReply>> {
+  const q = String(question ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (q.length < 2) return { ok: false, error: "Please type your question." };
+  const turns = (Array.isArray(earlier) ? earlier : []).filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.content === "string").slice(-6);
+  const jar = await cookies();
+  let id = jar.get("ask_id")?.value;
+  if (!id || !/^[0-9a-f-]{36}$/.test(id)) {
+    id = randomUUID();
+    jar.set("ask_id", id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30, path: "/" });
+  }
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  const plan = await aiAssistant(q, turns, { id, ipHash: ip ? createHash("sha256").update(ip).digest("hex").slice(0, 32) : null });
+  if (!plan.ok) return plan;
+  const { intent, search, reply } = plan.value;
+  if (intent === "products" && search) {
+    const { products } = await searchShop({ q: search }, 0, 3);
+    if (!products.length) return { ok: true, data: { text: `I could not find "${search}" in stock right now. Try other words, or ask our team on WhatsApp.` } };
+    const stock = await getStock(products.flatMap((p) => p.variants.map((v) => v.id)));
+    return { ok: true, data: { text: products.length === 1 ? "This one is in stock now:" : `These ${products.length} are in stock now:`, products, stock, search } };
+  }
+  if (intent === "delivery" || intent === "pay" || intent === "hours" || intent === "health") return { ok: true, data: { text: askAnswer(intent, await getStoreSettings()) } };
+  return { ok: true, data: { text: reply || "I can help you find a product, or answer questions about delivery, paying and opening hours." } };
 }

@@ -66,8 +66,8 @@ export type TextRequest = {
   model: string;
   /** What the model is and must not do. Sent first and unchanged, so OpenAI can reuse it between requests. */
   instructions: string;
-  /** The facts for this one request, already trimmed to what the task needs. */
-  input: string;
+  /** The facts for this one request, already trimmed to what the task needs; or a short conversation, oldest first. */
+  input: string | { role: "user" | "assistant"; content: string }[];
   /** A hard ceiling on the reply's length (and so on its cost). */
   maxOutputTokens: number;
   /** When given, the reply is JSON of exactly this shape. */
@@ -81,7 +81,7 @@ export type TextRequest = {
 export async function askText(req: TextRequest): Promise<AiReply<string>> {
   const sent = await send({
     model: req.model,
-    input: [{ role: "developer", content: req.instructions }, { role: "user", content: req.input }],
+    input: [{ role: "developer", content: req.instructions }, ...(typeof req.input === "string" ? [{ role: "user", content: req.input }] : req.input)],
     max_output_tokens: req.maxOutputTokens,
     reasoning: { effort: "none" },
     text: { verbosity: "low", ...(req.schema ? { format: { type: "json_schema", name: req.schema.name, schema: req.schema.schema, strict: true } } : {}) },

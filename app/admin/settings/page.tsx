@@ -34,7 +34,7 @@ export default async function SettingsPage() {
     getHeroBanner(),
     getAnnouncements(),
     supabase.from("pricing_tiers").select("name, code, min_order_quantity, is_wholesale"),
-    supabase.from("ai_settings").select("enabled, default_model, complex_model, image_model, monthly_limit_usd, describe_on, studio_on, insights_on").maybeSingle<AiSettingsRow>(),
+    supabase.from("ai_settings").select("enabled, default_model, complex_model, image_model, monthly_limit_usd, describe_on, studio_on, insights_on, assistant_on").maybeSingle<AiSettingsRow>(),
   ]);
 
   return (
