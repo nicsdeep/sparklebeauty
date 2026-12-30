@@ -6,6 +6,7 @@ import { getStoreSettings } from "@/lib/store";
 import { StoreSettingsForm } from "./store-form";
 import { KeepAwake } from "./keep-awake";
 import { AiUsage } from "./ai-usage";
+import { AiSettingsForm, type AiSettingsRow } from "./ai-settings";
 import { HeroForm } from "./hero-form";
 import { getHeroBanner } from "@/lib/hero";
 import { getAnnouncements } from "@/lib/announcements";
@@ -28,11 +29,12 @@ export default async function SettingsPage() {
   const canContent = await can("settings.content");
   const canStudio = await can("products.ai_photo");
   const supabase = await createClient();
-  const [store, hero, announcements, { data: tiers }] = await Promise.all([
+  const [store, hero, announcements, { data: tiers }, { data: ai }] = await Promise.all([
     getStoreSettings(),
     getHeroBanner(),
     getAnnouncements(),
     supabase.from("pricing_tiers").select("name, code, min_order_quantity, is_wholesale"),
+    supabase.from("ai_settings").select("enabled, default_model, complex_model, image_model, monthly_limit_usd, describe_on, studio_on, insights_on").maybeSingle<AiSettingsRow>(),
   ]);
 
   return (
@@ -68,9 +70,10 @@ export default async function SettingsPage() {
             </CollapsibleCard>
           )}
 
-          {canStudio && (
-            <CollapsibleCard id="studio-pictures" icon={Sparkles} title="Studio pictures (AI)" subtitle="How many were made, by whom, and any that failed.">
-              <AiUsage />
+          {(canShop || canStudio) && ai && (
+            <CollapsibleCard id="ai" icon={Sparkles} title="AI (OpenAI)" subtitle={ai.enabled ? "On. This month's spending, the limit and the models." : "Off: no AI request is made."}>
+              <AiUsage limit={Number(ai.monthly_limit_usd)} />
+              {canShop && <AiSettingsForm settings={{ ...ai, monthly_limit_usd: Number(ai.monthly_limit_usd) }} />}
             </CollapsibleCard>
           )}
 

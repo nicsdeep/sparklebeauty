@@ -8,6 +8,7 @@ import { loadReport, reportDoc } from "@/lib/report";
 import { DONUT_COLOURS, REPORT_TABS, type Cell, type Column, type ReportParams, type ReportSection } from "@/lib/report-types";
 import { formatDateTimeFull, kes } from "@/lib/format";
 import { ExportMenu, ReportFilters } from "./report-controls";
+import { ReportInsight } from "./report-insight";
 
 export const metadata = { title: "Reports" };
 
@@ -66,6 +67,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             change={k.change} note={k.change != null ? "vs period before" : undefined} />
         ))}
       </StatGrid>
+
+      <ReportInsight />
 
       {overview ? (
         <>

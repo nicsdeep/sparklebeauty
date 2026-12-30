@@ -1,7 +1,6 @@
 "use server";
 
 import { TEAM_ROLES } from "@/lib/team";
-import type { ProductDetails } from "@/lib/product-details";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -15,7 +14,10 @@ import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
 import { mpesaSetup, msisdn, registerC2bUrls, stkPush, verifyStk } from "@/lib/mpesa";
 import { STK_NOT_SENT, stkFailureMessage } from "@/lib/mpesa-status";
 import { createServiceClient } from "@/lib/supabase/service";
-import { openaiReady, studioPhoto } from "@/lib/openai";
+import { aiDescribeProduct, aiReportInsight, aiStudioPhoto, type ProductWords } from "@/lib/ai";
+import { FIELDS, familyOf, fieldLabel, type FieldId, type ProductDetails } from "@/lib/product-details";
+import { loadReport, reportDoc } from "@/lib/report";
+import type { ReportParams } from "@/lib/report-types";
 import { startMpesaPayment } from "@/app/(shop)/actions";
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -534,10 +536,10 @@ export async function createProduct(input: ProductInput): Promise<ActionResult<{
 const PHOTO_PREFIX = "/storage/v1/object/public/product-images/";
 
 /**
- * Makes a studio picture of a product from one of its own photos (lib/openai.ts) and stores it in
- * the shop's photo bucket. The database opens the request first (permission and limits,
- * ai_usage_begin) and records how it ended. The picture is only offered: it joins the product when
- * the person saves the form, beside the original, which is never changed.
+ * Makes a studio picture of a product from one of its own photos and stores it in the shop's photo
+ * bucket. lib/ai.ts opens the request (switch, permission, limits, spending) and records how it
+ * ended. The picture is only offered: it joins the product when the person saves the form, beside
+ * the original, which is never changed.
  */
 export async function makeStudioPhoto(photoUrl: string, folder: string): Promise<ActionResult<{ photo: string }>> {
   const supabase = await createClient();
@@ -545,25 +547,68 @@ export async function makeStudioPhoto(photoUrl: string, folder: string): Promise
   // Only a photo already uploaded to the shop's own storage is sent out, never an arbitrary link.
   if (!photoUrl.startsWith(own) || /[?#\s]/.test(photoUrl)) return { ok: false, error: "Upload the product's own photo first; a studio picture is made from that." };
   if (!/^products\/[a-z0-9-]+$/.test(folder)) return { ok: false, error: "Save the product first, then try again." };
-  if (!openaiReady()) return { ok: false, error: "Studio pictures are not set up yet. Ask the Admin to add OPENAI_API_KEY in the hosting settings." };
-  const { data: id, error } = await supabase.rpc("ai_usage_begin", { p_feature: "studio_photo", p_subject: photoUrl.slice(own.length) });
-  if (error || !id) return fail(error);
-  const made = await studioPhoto(photoUrl);
-  let problem = made.ok ? null : made.detail;
-  let photo: string | null = null;
-  if (made.ok) {
-    const path = `${folder}/studio-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const { error: e } = await supabase.storage.from("product-images").upload(path, made.jpeg, { contentType: "image/jpeg", cacheControl: "31536000" });
-    if (e) problem = `storage: ${e.message}`;
-    else photo = supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
-  }
-  await supabase.rpc("ai_usage_finish", {
-    p_id: id, p_ok: !!photo, p_model: made.usage.model, p_input_tokens: made.usage.inputTokens, p_output_tokens: made.usage.outputTokens,
-    p_total_tokens: made.usage.totalTokens, p_request_id: made.usage.requestId, p_error: problem,
+  const made = await aiStudioPhoto(photoUrl, photoUrl.slice(own.length));
+  if (!made.ok) return made;
+  const path = `${folder}/studio-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await supabase.storage.from("product-images").upload(path, made.value, { contentType: "image/jpeg", cacheControl: "31536000" });
+  if (error) return { ok: false, error: "The studio picture was made but could not be stored. Try again." };
+  return { ok: true, data: { photo: supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl } };
+}
+
+/**
+ * Writes a product's short description and "About this product" from what staff have typed
+ * (lib/ai.ts). The words are only offered: staff read them, change them and save the form.
+ * Health and wellness products are left out: their wording is typed from the label.
+ */
+export async function writeDescription(input: { name: string; brand: string; category_slug: string; facts: Record<string, string> }): Promise<ActionResult<ProductWords>> {
+  if (!(await can("products.edit"))) return { ok: false, error: "You do not have permission to edit products." };
+  const name = input.name.trim().slice(0, 200);
+  if (name.length < 3) return { ok: false, error: "Type the product's name first." };
+  const supabase = await createClient();
+  const { data: cat } = await supabase.from("categories").select("slug, name, parent:parent_id(slug, name)").eq("slug", input.category_slug).maybeSingle();
+  if (!cat) return { ok: false, error: "Choose the product's category first." };
+  const parent = cat.parent as unknown as { slug: string; name: string } | null;
+  const family = familyOf(cat.slug, parent?.slug);
+  if (family === "wellness") return { ok: false, error: "Health and wellness wording is typed from the product's label, not written by AI." };
+  // Only the fields this form knows, labelled as staff see them; nothing else from the browser is passed on.
+  const facts = Object.entries(input.facts ?? {})
+    .filter(([k, v]) => k in FIELDS && k !== "short_description" && k !== "description" && typeof v === "string" && v.trim())
+    .map(([k, v]): [string, string] => [fieldLabel(family, k as FieldId), v.trim().slice(0, 600)]);
+  const res = await aiDescribeProduct({ name, brand: input.brand.trim().slice(0, 80) || null, category: parent ? `${parent.name}, ${cat.name}` : cat.name, facts });
+  return res.ok ? { ok: true, data: res.value } : res;
+}
+
+/**
+ * The report on screen, in plain words (lib/ai.ts). The figures are read again here from the same
+ * report as the page (loadReport), never taken from the browser. `detailed` uses the dearer model
+ * and is for the Admin only; the database refuses it for anyone else.
+ */
+export async function summariseReport(params: ReportParams, detailed: boolean): Promise<ActionResult<{ points: string[]; fromCache: boolean }>> {
+  if (!(await can("reports.view"))) return { ok: false, error: "You do not have permission to see reports." };
+  const doc = reportDoc(await loadReport(params));
+  const figures = [
+    `${doc.title}. ${doc.rangeLabel}.${doc.filters.map(([l, v]) => ` ${l}: ${v}.`).join("")}`,
+    ...doc.kpis.map((k) => `${k.label}: ${k.value}${k.change != null ? ` (${k.change > 0 ? "+" : ""}${k.change}% against the period before)` : ""}`),
+    ...doc.sections.map((sec) => `${sec.title} (${sec.columns.map((c) => c.label).join(" | ")}):\n${sec.rows.slice(0, 6).map((r) => r.map((v, i) => (typeof v !== "number" ? v : sec.columns[i]?.kind === "kes" ? `KES ${v.toLocaleString("en-KE")}` : sec.columns[i]?.kind === "pct" ? `${v}%` : v.toLocaleString("en-KE"))).join(" | ")).join("\n")}`),
+  ].join("\n");
+  const res = await aiReportInsight(figures, `${doc.title}, ${doc.rangeLabel}`, detailed);
+  if (!res.ok) return res;
+  const points = res.value.split("\n").map((l) => l.replace(/^[-•*\s]+/, "").trim()).filter(Boolean).slice(0, 6);
+  return { ok: true, data: { points, fromCache: res.fromCache } };
+}
+
+/** Settings: the AI's switches, models and monthly spending limit. The database lets only the Admin save. */
+export async function saveAiSettings(form: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const text = (k: string) => String(form.get(k) ?? "").trim();
+  const { error } = await supabase.rpc("ai_settings_save", {
+    p_enabled: form.get("enabled") === "on", p_default_model: text("default_model"), p_complex_model: text("complex_model"), p_image_model: text("image_model"),
+    p_monthly_limit_usd: Number(text("monthly_limit_usd")), p_describe_on: form.get("describe_on") === "on", p_studio_on: form.get("studio_on") === "on",
+    p_insights_on: form.get("insights_on") === "on",
   });
-  if (!made.ok) return { ok: false, error: made.error };
-  if (!photo) return { ok: false, error: "The studio picture was made but could not be stored. Try again." };
-  return { ok: true, data: { photo } };
+  if (error) return fail(error);
+  revalidatePath("/admin/settings");
+  return { ok: true, data: undefined };
 }
 
 /**

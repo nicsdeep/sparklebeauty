@@ -40,7 +40,9 @@ test("the Sparkles icon is kept for real AI features (§11)", () => {
   // The admin Suggestions page is rule-based. Add a file here only for a real AI feature.
   const allowed: string[] = [
     join("components", "admin", "photo-manager.tsx"), // studio pictures made by OpenAI (lib/openai.ts)
-    join("app", "admin", "settings", "page.tsx"), // their usage card
+    join("app", "admin", "settings", "page.tsx"), // the AI card: spending, limit, models
+    join("app", "admin", "products", "product-form.tsx"), // Write with AI (lib/ai.ts)
+    join("app", "admin", "reports", "report-insight.tsx"), // the report in plain words
   ];
   const offenders = sources.filter((f) => !allowed.includes(f.path) && /\bSparkles\b[^"\n]*from "lucide-react"|<Sparkles\b/.test(f.text)).map((f) => f.path);
   expect(offenders).toEqual([]);
@@ -69,9 +71,14 @@ test("M-Pesa keys stay on the server (docs/mpesa.md)", () => {
   const all = ["app", "components", "lib"].flatMap(code).map((path) => ({ path, text: readFileSync(path, "utf8") }));
   // No browser code imports the Daraja client, the OpenAI client or the service-role client, and no key is public.
   const leaks = all.filter((f) =>
-    (/^["']use client["']/.test(f.text) && /from "@\/lib\/(mpesa|openai|supabase\/service)"/.test(f.text))
+    (/^["']use client["']/.test(f.text) && /from "@\/lib\/(mpesa|openai|ai|supabase\/service)"/.test(f.text))
     || /NEXT_PUBLIC_(MPESA|OPENAI|SUPABASE_SERVICE)/.test(f.text)).map((f) => f.path);
   expect(leaks).toEqual([]);
+  // One door to OpenAI: only lib/openai.ts talks to it, and only lib/ai.ts (permission, limits,
+  // spending, cache, usage record) calls that. The Settings card only asks whether the key is set.
+  expect(all.filter((f) => /api\.openai\.com/.test(f.text)).map((f) => f.path)).toEqual([join("lib", "openai.ts")]);
+  expect(all.filter((f) => /from "@\/lib\/openai"/.test(f.text)).map((f) => f.path).sort())
+    .toEqual([join("app", "admin", "settings", "ai-usage.tsx"), join("lib", "ai.ts")]);
   expect([msisdn("0712 345 678"), msisdn("+254 112 345 678"), msisdn("254712345678"), msisdn("12345")])
     .toEqual(["254712345678", "254112345678", "254712345678", null]);
   expect(darajaTime("20261221093015")).toBe("2026-12-21T06:30:15.000Z");
