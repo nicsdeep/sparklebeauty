@@ -66,6 +66,17 @@ customers who pay the shortcode directly. Added 2026-12-21 (migration `202612211
 Stock is never touched by payments. It is reserved when the order is placed and deducted at
 dispatch, exactly as before.
 
+## At the POS
+
+With real M-Pesa on, a cashier takes M-Pesa the same way the checkout does, and the sale is recorded only after Safaricom confirms the money (migration `20261230010000_pos_mpesa_request.sql`).
+
+1. The cashier types the customer's number and presses **Send M-Pesa Request**. The server (`sendPosMpesa`, `app/admin/actions.ts`) checks the cashier and the sale with `payment_pos_stk_check()`, sends the request with `stkPush()` and records it with `payment_pos_stk_record()`: a `payment_transactions` row with `pos_client_ref` (the sale's one reference, `orders.client_ref`) and no order yet. Both functions are server only.
+2. Safaricom's answer goes through `payment_stk_result()` like every other request (same `callbackChecks()`, same audit trail, same status-query fallback and sweep). A confirmed POS request is held as `unmatched` with the note "Paid at the POS. Waiting for the sale to be recorded.", so it shows under Admin, Payments, Needs matching until its sale uses it.
+3. The cashier's screen (`app/admin/pos/mpesa-request.tsx`) reads its own request through `pos_mpesa_status()` when the live `admin` topic says something changed; after 20 seconds without an answer the server asks Safaricom itself (`checkPosMpesa`, at most every 15 seconds).
+4. `pos_complete_sale()` takes the request as that sale's M-Pesa payment only if Safaricom confirmed it, it carries the same sale reference, the amount is equal and it has not been used. It locks the row, records the payment with Safaricom's receipt code, and links the request to the order (`paid`). The browser only passes the request's id; it marks nothing paid.
+
+If the cashier stops waiting and the customer pays anyway, pressing the button again picks that payment up instead of asking twice. If the sale is never recorded, the payment stays under Needs matching for staff to link or refund. A code typed instead of a number is still accepted, for a customer who paid the shop's number directly; it is checked for shape and reuse as before. In practice mode nothing is sent.
+
 ## Demo or live
 
 `store_settings.mpesa_live` is the switch, set in Admin → Payments by an admin.

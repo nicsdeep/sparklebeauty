@@ -248,6 +248,22 @@ def main():
     paid, settled, flagged = sql("select (select count(*) from public.payments where order_id = %s and status = 'paid'), (select count(*) from public.payment_transactions where order_id = %s and status = 'paid'), (select count(*) from public.payment_transactions where order_id = %s and status = 'unmatched')", (o["order_id"],) * 3)[0]
     report(f"15. {N} separate M-Pesa payments arrive for one order at once", f"order paid once; the other {N - 1} are kept and flagged for staff, none lost", f"{paid} payment on the order; {settled} settled; {flagged} flagged for staff", paid == 1 and settled == 1 and flagged == N - 1)
 
+    # A real M-Pesa request sent from the POS (payment_pos_stk_record): held once, used once.
+    stock(50); n0 = orders(); ref = str(uuid.uuid4())
+    pid_ = service[0].call("payment_pos_stk_record", {"p_user": cashiers[0].uid, "p_client_ref": ref, "p_phone": "254712345678", "p_amount": total,
+                                                      "p_merchant_request_id": "cc-m-1", "p_checkout_request_id": "cc-pos-1", "p_error": None, "p_payload": J({})})["data"]
+    early = sale(cashiers[0], [a], ref=ref, payments=[{"method": "mpesa", "amount": total, "prompt": pid_}])
+    together([lambda s=s: s.call("payment_stk_result", {"p_checkout_request_id": "cc-pos-1", "p_kind": "stk_callback", "p_result_code": 0, "p_result_desc": "ok", "p_receipt": "CCPOSCODE1",
+                                                        "p_amount": total, "p_phone": "254712345678", "p_transaction_at": None, "p_verified": True, "p_payload": J({}), "p_source_ip": None}) for s in service])
+    others = tally(together([lambda c=c: sale(c, [a], payments=[{"method": "mpesa", "amount": total, "prompt": pid_}]) for c in cashiers[1:]]))
+    t = tally(together([lambda s=s: sale(s, [a], ref=ref, payments=[{"method": "mpesa", "amount": total, "prompt": pid_}]) for s in [Session(cashiers[0].uid) for _ in range(N)]]))
+    used = sql("select count(*) from public.payments where upper(provider_reference) = 'CCPOSCODE1' and status = 'paid'")[0][0]
+    state = sql("select status, order_id is not null from public.payment_transactions where checkout_request_id = 'cc-pos-1'")[0]
+    report(f"15b. One M-Pesa request from the POS: used before Safaricom confirms, confirmed {N} times at once, tried by {N - 1} other sales, then its own sale sent {N} times",
+           "refused before confirming; refused for other sales; 1 sale, paid once, linked to the request",
+           f"before confirming: {'refused' if not early['ok'] else 'ACCEPTED'}; other sales accepted: {others['ok']}; {orders() - n0} sale(s); payment recorded {used} time(s); request is {state[0]}{' and linked' if state[1] else ''}",
+           not early["ok"] and others["ok"] == 0 and orders() - n0 == 1 and used == 1 and state == ("paid", True) and t["ok"] == N, f"errors: {t['errors']}")
+
     # Load.
     stock(100000); t0 = time.perf_counter()
     def burst(c):

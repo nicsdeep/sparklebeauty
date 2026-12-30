@@ -12,6 +12,8 @@ import {
 import { Badge, Button, cx, inputClass } from "@/components/ui";
 import { ProductImage } from "@/components/shop/product-image";
 import { formatDateTime, kes, maskPhone } from "@/lib/format";
+import { safeAction } from "@/lib/safe-action";
+import { MpesaRequest } from "./mpesa-request";
 import { useLiveTopic } from "@/lib/live";
 import { orderTax, type TaxType } from "@/lib/tax";
 import { vatHeading } from "@/lib/invoices";
@@ -22,8 +24,8 @@ import { breakFor, ruleLabel, type PriceBreak, type PriceRule, type QuoteLine } 
 import { incentives } from "@/lib/incentives";
 import type { StoreSettings } from "@/lib/store-types";
 import {
-  completeSale, listSuspensions, posPriceSheet, posQuote, releaseSuspension, suspendSale,
-  type PosPaymentMethod, type PosReceiptLine, type PosRecordedPayment, type PosSaleResult, type PosSuspension,
+  completeSale, listSuspensions, posPriceSheet, posQuote, releaseSuspension, sendPosMpesa, suspendSale,
+  type PosMpesaState, type PosPaymentMethod, type PosReceiptLine, type PosRecordedPayment, type PosSaleResult, type PosSuspension,
 } from "../actions";
 import { newClientRef } from "@/lib/client-ref";
 import { loadQueue, saveQueue, type QueuedSale } from "./offline-queue";
@@ -44,7 +46,8 @@ export type PosCategory = { slug: string; name: string; top: boolean };
 
 type Line = { variantId: string; qty: number };
 /** One part of the payment. amount "" means "whatever is left to pay" (for M-Pesa, card or bank). */
-type Tender = { id: string; method: PosPaymentMethod; amount: string; phone: string; reference: string };
+/** `promptId`: the M-Pesa request Safaricom confirmed for this part (real M-Pesa only). */
+type Tender = { id: string; method: PosPaymentMethod; amount: string; phone: string; reference: string; promptId?: string };
 /** The shared receipt (lib/receipt.ts) plus the customer, to prefill where it's sent. */
 type Receipt = ReceiptData & { customerRef: PosCustomer | null };
 type Sheet = Record<string, PriceBreak[]>;
@@ -157,6 +160,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const [discountPct, setDiscountPct] = useState("");
   const [tenders, setTenders] = useState<Tender[]>(() => [newTender("mpesa")]);
   const [mpesaSent, setMpesaSent] = useState(false);
+  // Real M-Pesa: the request now on a customer's phone, and which part of the payment it is for.
+  const [request, setRequest] = useState<{ id: string; tenderId: string; phone: string; amount: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -314,22 +319,26 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   }
 
   // Payment editing. Any change means a sent M-Pesa request no longer matches, so it is re-sent.
+  // A part Safaricom has confirmed is fixed: the money is already received for exactly that.
+  const paidPart = (id: string) => tenders.some((t) => t.id === id && t.promptId);
   function updateTender(id: string, patch: Partial<Tender>) {
+    if (paidPart(id)) return;
     setTenders((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch, phone: patch.method === "mpesa" && !t.phone ? customer?.phone ?? "" : patch.phone ?? t.phone } : t)));
-    setMpesaSent(false); setError(null);
+    setMpesaSent(false); setError(null); setRequest(null);
   }
   function addTender(method: PosPaymentMethod) {
     setTenders((ts) => (ts.length >= MAX_TENDERS ? ts : [...ts, newTender(method, method === "mpesa" ? customer?.phone ?? "" : "")]));
     setMpesaSent(false); setError(null);
   }
   function removeTender(id: string) {
+    if (paidPart(id)) return;
     setTenders((ts) => (ts.length > 1 ? ts.filter((t) => t.id !== id) : ts));
     setMpesaSent(false);
   }
 
   function resetSale() {
     setLines([]); setDiscountPct(""); setMpesaSent(false); setError(null); setCustomer(null); setResumed(null); setStep("cart"); setShowDiscount(false);
-    setTenders([newTender(online ? "mpesa" : "cash")]); setConfirmed(null);
+    setTenders([newTender(online ? "mpesa" : "cash")]); setConfirmed(null); setRequest(null);
     saleRef.current = null;
   }
   function newSale() {
@@ -383,7 +392,35 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       queueOffline();
       return;
     }
+    if (mpesaLive && needsPrompt) { await sendRequest(); return; }
     if (needsPrompt && !mpesaSent) { setMpesaSent(true); return; }
+    await recordSale(tenders);
+  }
+
+  // Real M-Pesa: send the request for the first part still to be paid and wait for Safaricom.
+  async function sendRequest() {
+    const t = promptTenders[0];
+    const amount = Math.ceil(pay.amounts[tenders.indexOf(t)]); // M-Pesa takes whole shillings
+    setPending(true);
+    const res = await safeAction(() => sendPosMpesa(currentSaleRef(), t.phone, amount));
+    setPending(false);
+    if (!res.ok) { setError(res.error); return; }
+    if (res.data.status === "waiting") { setRequest({ id: res.data.id, tenderId: t.id, phone: t.phone, amount }); return; }
+    await requestAnswered(t.id, res.data);
+  }
+
+  // Safaricom answered. Confirmed: keep the request with its part and, when nothing else is owed,
+  // record the sale at once. Anything else: say why, in the cashier's words.
+  async function requestAnswered(tenderId: string, state: PosMpesaState) {
+    setRequest(null);
+    if (state.status !== "received") { setError(state.message ?? "M-Pesa did not complete. No money was taken."); return; }
+    const next = tenders.map((t) => (t.id === tenderId ? { ...t, promptId: state.id, reference: state.reference ?? "" } : t));
+    setTenders(next);
+    const more = next.some((t, i) => t.method === "mpesa" && !t.promptId && !isMpesaCode(t.reference) && pay.amounts[i] > 0);
+    if (!more && pay.balance === 0) await recordSale(next);
+  }
+
+  async function recordSale(paidWith: Tender[]) {
     setPending(true);
     const clientRef = currentSaleRef();
     try {
@@ -391,7 +428,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
         customerId: customer?.id ?? null,
         items: lines.map((l) => ({ variant_id: l.variantId, quantity: l.qty })),
         discount, clientRef, suspensionId: resumed?.id,
-        payments: tenders.map((t, i) => ({ method: t.method, amount: pay.amounts[i], phone: t.method === "mpesa" ? t.phone : undefined, reference: t.reference.trim() || undefined }))
+        payments: paidWith.map((t, i) => ({ method: t.method, amount: pay.amounts[i], phone: t.method === "mpesa" ? t.phone : undefined, reference: t.reference.trim() || undefined, prompt: t.promptId }))
           .filter((p) => p.amount > 0),
       });
       setMpesaSent(false);
@@ -555,20 +592,20 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   useEffect(() => { if (!lines.length) setStep("cart"); }, [lines.length]);
 
   const allCash = tenders.every((t) => t.method === "cash");
-  // Real M-Pesa on (store_settings.mpesa_live): the cashier enters the code from the customer's
-  // payment message; nothing here sends a prompt, and the database refuses an M-Pesa part without
-  // a code (mpesa_reference()). In practice mode a part without a code is a pretend payment.
+  // Real M-Pesa on (store_settings.mpesa_live): an M-Pesa part without a code sends a real request
+  // to the customer's phone (sendPosMpesa) and the sale is recorded only once Safaricom confirms it;
+  // a code typed instead is for a customer who already paid the shop's number. In practice mode a
+  // part without a code is a pretend payment (the database refuses that while real M-Pesa is on).
   const mpesaLive = store.mpesa_live;
-  const promptTenders = tenders.filter((t, i) => t.method === "mpesa" && !isMpesaCode(t.reference) && pay.amounts[i] > 0);
+  const promptTenders = tenders.filter((t, i) => t.method === "mpesa" && !t.promptId && !isMpesaCode(t.reference) && pay.amounts[i] > 0);
   const needsPrompt = promptTenders.length > 0;
   const promptAmount = tenders.reduce((a, t, i) => a + (promptTenders.includes(t) ? pay.amounts[i] : 0), 0);
   const paymentProblem = !online && !allCash ? "Offline: only cash can be taken."
     : pay.overCharged ? "M-Pesa, card and bank add up to more than the total."
-    : tenders.some((t) => t.method === "mpesa" && t.reference.trim() && !isMpesaCode(t.reference)) ? "An M-Pesa code is 10 letters and numbers, e.g. SGH7K2LMQP."
-    : mpesaLive && needsPrompt ? "Enter the M-Pesa code from the customer's payment message."
+    : tenders.some((t) => t.method === "mpesa" && !t.promptId && t.reference.trim() && !isMpesaCode(t.reference)) ? "An M-Pesa code is 10 letters and numbers, e.g. SGH7K2LMQP."
     : promptTenders.some((t) => t.phone.replace(/\D/g, "").length < 9) ? "Enter the M-Pesa number, or the code if already paid."
     : null;
-  const canCharge = priced.length > 0 && !pending && allConfirmed && pay.balance === 0 && !paymentProblem;
+  const canCharge = priced.length > 0 && !pending && !request && allConfirmed && pay.balance === 0 && !paymentProblem;
   const conflicts = queue.filter((s) => s.status === "conflict").length;
   const waiting = queue.filter((s) => s.status === "pending").length;
 
@@ -808,16 +845,24 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             ) : (
               <>
                 <PaymentPanel tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0} mpesaLive={mpesaLive}
-                  onUpdate={updateTender} onAdd={addTender} onRemove={removeTender} onBack={() => { setStep("cart"); setMpesaSent(false); }} />
+                  onUpdate={updateTender} onAdd={addTender} onRemove={removeTender} onBack={() => { setStep("cart"); setMpesaSent(false); setRequest(null); }} />
+                {request && (
+                  <MpesaRequest key={request.id} id={request.id} phone={request.phone} amount={request.amount}
+                    onAnswer={(state) => requestAnswered(request.tenderId, state)}
+                    onStop={() => { setRequest(null); setError("Stopped waiting. If the customer still pays, press the button again: the payment is picked up, not asked for twice."); }} />
+                )}
+                {tenders.filter((t) => t.promptId).map((t) => (
+                  <p key={t.id} className="rounded-xl bg-mint-bg p-3 text-sm text-mint-fg">M-Pesa payment received{t.reference ? <> (<strong className="font-mono">{t.reference}</strong>)</> : null}, confirmed by Safaricom.</p>
+                ))}
                 {mpesaSent && needsPrompt && (
                   <p className="rounded-xl bg-amber-bg p-3 text-sm text-amber-fg">Practice mode: nothing was sent to <strong>{promptTenders.map((t) => maskPhone(t.phone)).join(", ")}</strong> and no money is taken. Pressing the button records <strong>{kes(promptAmount)}</strong> as a practice M-Pesa payment.</p>
                 )}
                 {priced.length > 0 && paymentProblem && <p className="text-xs text-amber-fg">{paymentProblem}</p>}
                 {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
                 <Button className="h-12 w-full text-base" disabled={!canCharge} onClick={charge}>
-                  {pending ? "Completing…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
+                  {request ? "Waiting for the customer…" : pending ? "Working…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
                     : !online ? `Pay ${kes(total)} cash (offline)`
-                    : needsPrompt && mpesaSent ? "Record Practice M-Pesa and Complete" : needsPrompt ? `M-Pesa (practice) – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
+                    : needsPrompt && mpesaSent ? "Record Practice M-Pesa and Complete" : mpesaLive && needsPrompt ? `Send M-Pesa Request – ${kes(Math.ceil(pay.amounts[tenders.indexOf(promptTenders[0])]))}` : needsPrompt ? `M-Pesa (practice) – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
                 </Button>
               </>
             )}
@@ -949,13 +994,9 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, mpesaLive, onUpda
                 ))}
               </div>
             )}
-            {t.method === "mpesa" && mpesaLive && (
-              <input value={t.reference} onChange={(e) => onUpdate(t.id, { reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) })}
-                className={cx(inputClass, "font-mono")} placeholder="M-Pesa code from the customer's message" aria-label="M-Pesa code from the customer's payment message" />
-            )}
-            {t.method === "mpesa" && !mpesaLive && (
+            {t.method === "mpesa" && !t.promptId && (
               <div className="grid grid-cols-2 gap-2">
-                <input value={t.phone} onChange={(e) => onUpdate(t.id, { phone: e.target.value })} className={inputClass} placeholder="Customer M-Pesa number"
+                <input value={t.phone} onChange={(e) => onUpdate(t.id, { phone: e.target.value })} className={inputClass} placeholder={mpesaLive ? "Customer's M-Pesa number" : "Customer M-Pesa number"}
                   inputMode="tel" aria-label="M-Pesa phone" disabled={isMpesaCode(t.reference)} />
                 <input value={t.reference} onChange={(e) => onUpdate(t.id, { reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) })}
                   className={cx(inputClass, "font-mono")} placeholder="or M-Pesa code" aria-label="M-Pesa code, if the customer already paid" />

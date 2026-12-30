@@ -189,6 +189,7 @@ test("live updates and one reference per sale (AGENTS §10 rule 18, CONCURRENCY_
   const timers = [
     join("app", "admin", "pos", "terminal.tsx"), // the clock; sending the offline queue while sales are waiting
     join("app", "admin", "pos", "suspension-actions.tsx"), // a countdown on the screen
+    join("app", "admin", "pos", "mpesa-request.tsx"), // a countdown; asks Safaricom itself only when its answer has not come after 20 seconds
     join("app", "devCH", "auto-refresh.tsx"), // health page: no event to listen to
     join("components", "admin", "nav-nudge.tsx"), // a short safeguard after navigation, not a server call
     join("components", "shop", "mpesa-modal.tsx"), // a countdown; checks the payment only while the live connection is down

@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — A real M-Pesa request at the POS (C6)
+
+- **Why:** Nicholas: "Yes, build the real M-Pesa prompt at the POS". Until now a cashier typed the code from the customer's message, checked only for shape and reuse.
+- **What:** with real M-Pesa on, the POS sends the same M-Pesa Express request as checkout and waits; the sale is recorded only after Safaricom confirms. Migration `20261230010000_pos_mpesa_request.sql` (`payment_transactions.pos_client_ref`, `payment_pos_stk_check()`, `payment_pos_stk_record()`, `pos_mpesa_status()`, and changes to `payment_stk_result()` and `pos_complete_sale()`); server actions `sendPosMpesa` and `checkPosMpesa`; the waiting panel `app/admin/pos/mpesa-request.tsx`. How it works: `docs/mpesa.md`, "At the POS". A typed code still works; practice mode is unchanged.
+- **Rules kept:** only Safaricom's answer through `payment_stk_result()` makes a request usable; the browser passes only the request id; no stock in payment code; one request pays one sale (row lock, same `client_ref`, equal amount). The new timer file is in the source test's list with its reason.
+- **Tested:** `tsc`, lint, source tests; the migration in a rollback-only trial on live (confirm, refuse early use, other sale, wrong amount, typed code of another sale, late receipt code, cancelled); concurrency case 15b (20 of 20 pass); the three screens in a private copy with Safaricom's answer stood in. **Not tested:** a real request, which needs real M-Pesa on (Nicholas's step).
+- **After merge:** apply the migration (done by the ship step).
+
 ## 2026-12-29 — Claude — One stock count everywhere is now tested live; cashier wording
 
 - **Why:** Nicholas: "POS sells a wig, that wig disappears in both POS and website", and use words his client understands.
