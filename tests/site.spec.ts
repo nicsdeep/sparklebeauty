@@ -164,7 +164,7 @@ test("search suggestions leave out a sold-out product", async ({ page }) => {
 });
 
 test("every product card has a photo: the product's own, or a stock photo of its kind", async ({ page }) => {
-  await page.goto("/shop?category=skincare&page=3");
+  await page.goto("/shop?category=skincare&page=2");
   const cards = page.locator("article:visible");
   const count = await cards.count();
   expect(count).toBeGreaterThan(0);
@@ -687,7 +687,9 @@ test("shop filters run in the database: a price filter holds on every card, and 
     const price = Number(text.match(/KES\s*([\d,]+)/)![1].replace(/,/g, ""));
     expect(price).toBeLessThanOrEqual(300);
   }
-  await expect(page.getByText(new RegExp(`^Showing 1\\D${Math.min(total, 420)} of ${total} products$`)).filter({ visible: true })).toBeVisible();
+  // A list that fits one page (420 on a computer) shows every product and no page numbers.
+  if (total <= 420) await expect(cards).toHaveCount(total);
+  else await expect(page.getByText(new RegExp(`^Showing 1\\D420 of ${total} products$`)).filter({ visible: true })).toBeVisible();
 });
 
 test("every announcement bar message links to a page that exists", async ({ page }) => {
