@@ -7,6 +7,9 @@ import { sized } from "@/lib/images";
 import { ProductImage } from "@/components/shop/product-image";
 import { useSelectedVariant } from "@/components/shop/selected-variant";
 
+/** A small card beside the photo: it lifts and tilts a little under the mouse. */
+const thumb = "w-18 shrink-0 overflow-hidden rounded-2xl border-2 bg-brand-50 transition duration-200 hover:z-10 hover:scale-110 hover:-rotate-3 hover:shadow-lg motion-reduce:transform-none lg:w-20";
+
 /**
  * Product photos (products.image_urls): a main image with previous/next controls, swipe on touch
  * screens, small square photos beside it, and a full-screen view. With a mouse, moving over the
@@ -14,11 +17,15 @@ import { useSelectedVariant } from "@/components/shop/selected-variant";
  * "photo coming soon" tile (ProductImage).
  * When the chosen option has its own photo (product_variants.image_url, e.g. the 400 ml bottle),
  * the gallery shows it as soon as that option is picked.
+ * A product with several options in stock (`options`: sizes, colours, lengths) lists them as small
+ * cards beside the photo, each with its name: choosing one there is the same as choosing it beside
+ * the price, and its photo and price show at once. With a mouse a small card lifts and tilts a
+ * little under the pointer.
  */
-export function ProductGallery({ images, category, name, variantImages = {} }:
-  { images: string[]; category: string; name: string; variantImages?: Record<string, string> }) {
+export function ProductGallery({ images, category, name, variantImages = {}, options = [] }:
+  { images: string[]; category: string; name: string; variantImages?: Record<string, string>; options?: { id: string; label: string }[] }) {
   const photos = useMemo(() => [...new Set([...images, ...Object.values(variantImages)])], [images, variantImages]);
-  const { variantId } = useSelectedVariant();
+  const { variantId, setVariantId } = useSelectedVariant();
   const chosen = variantImages[variantId];
   const [index, setIndex] = useState(() => Math.max(0, chosen ? photos.indexOf(chosen) : 0));
   const shown = useRef(chosen);
@@ -49,9 +56,9 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
   const current = photos[index];
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-4">
+    <div className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-3">
       <div
-        className="relative aspect-square w-full overflow-hidden rounded-3xl border border-line bg-white"
+        className="relative aspect-square w-full min-w-0 overflow-hidden rounded-3xl bg-brand-50"
         onPointerMove={(e) => {
           if (e.pointerType !== "mouse") return;
           const box = e.currentTarget.getBoundingClientRect();
@@ -92,16 +99,31 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
         </button>
       </div>
 
-      {many && (
-        <div className="flex gap-2.5 overflow-x-auto lg:w-20 lg:shrink-0 lg:flex-col lg:overflow-visible" role="group" aria-label="Product photos">
-          {photos.map((p, i) => (
-            <button key={p} type="button" onClick={() => setIndex(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setIndex(i); }} aria-label={`Show photo ${i + 1}`} aria-current={i === index}
-              className={cx("size-18 shrink-0 overflow-hidden rounded-2xl border-2 bg-brand-50 transition lg:size-20",
-                i === index ? "border-brand-600" : "border-transparent opacity-80 hover:opacity-100")}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sized(p, 160, 160)} alt="" className="h-full w-full object-cover" />
-            </button>
-          ))}
+      {(many || options.length > 1) && (
+        <div className="flex gap-2.5 overflow-x-auto p-1 lg:w-[5.5rem] lg:shrink-0 lg:flex-col lg:overflow-visible" role="group" aria-label={options.length > 1 ? "Options and photos" : "Product photos"}>
+          {options.length > 1 && options.map((o) => {
+            const photo = variantImages[o.id] ?? photos[0];
+            const on = o.id === variantId;
+            return (
+              <button key={o.id} type="button" aria-pressed={on} aria-label={`Show ${o.label}`}
+                onClick={() => { setVariantId(o.id); setIndex(Math.max(0, photos.indexOf(photo))); }}
+                className={cx(thumb, "h-auto", on ? "border-brand-600" : "border-transparent")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sized(photo, 160, 160)} alt="" className="aspect-square w-full object-cover" />
+                <span className={cx("block truncate px-1 py-0.5 text-center text-xs font-semibold", on ? "text-brand-700" : "text-ink")}>{o.label}</span>
+              </button>
+            );
+          })}
+          {many && photos.filter((p) => options.length < 2 || !Object.values(variantImages).includes(p)).map((p) => {
+            const i = photos.indexOf(p);
+            return (
+              <button key={p} type="button" onClick={() => setIndex(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setIndex(i); }} aria-label={`Show photo ${i + 1}`} aria-current={i === index}
+                className={cx(thumb, "aspect-square", i === index ? "border-brand-600" : "border-transparent opacity-80 hover:opacity-100")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sized(p, 160, 160)} alt="" className="h-full w-full object-cover" />
+              </button>
+            );
+          })}
         </div>
       )}
 

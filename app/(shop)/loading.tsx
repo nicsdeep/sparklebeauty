@@ -4,10 +4,10 @@ export default function Loading() {
     <div className="animate-pulse space-y-6" aria-busy="true" aria-label="Loading">
       <div className="h-9 w-64 rounded-xl bg-surface" />
       <div className="product-grid">
-        {Array.from({ length: 10 }, (_, i) => (
-          <div key={i} className="overflow-hidden rounded-2xl border border-line bg-white">
-            <div className="aspect-square bg-surface" />
-            <div className="space-y-2 p-3.5"><div className="h-3 w-1/3 rounded bg-surface" /><div className="h-4 w-4/5 rounded bg-surface" /><div className="h-5 w-1/2 rounded bg-surface" /></div>
+        {Array.from({ length: 14 }, (_, i) => (
+          <div key={i}>
+            <div className="aspect-square rounded-2xl bg-surface" />
+            <div className="space-y-2 px-0.5 pt-2"><div className="h-3 w-1/3 rounded bg-surface" /><div className="h-4 w-4/5 rounded bg-surface" /><div className="h-5 w-1/2 rounded bg-surface" /></div>
           </div>
         ))}
       </div>
