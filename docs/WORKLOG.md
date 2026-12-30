@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — One AI centre: models, spending limit, cache; product descriptions and report summaries
+
+- **Why:** Nicholas: a centralised, cost-efficient OpenAI integration with `gpt-6-luna` as the default, token saving, caching, rate limits, a configurable spending limit, usage monitoring, model choice without a redeploy; AI only where a query can't answer; dearer models only when explicitly authorised.
+- **What:** `lib/ai.ts` is now the one door (`runAi()`): the database opens every request (`ai_usage_begin()`: switch, permission, hourly limit, monthly spending limit; it also names the model), a repeated question is answered from `ai_cache`, and `ai_usage_finish()` prices the request from `ai_models`. `lib/openai.ts` only talks to OpenAI (`askText()`: no reasoning tokens, brief wording, a ceiling on the reply, nothing stored at OpenAI; `studioPhoto()`). Migration `20261230030000_ai_centre.sql`: `ai_settings` (one row; saved by `ai_settings_save()`, Admin only, written to the activity log), `ai_models` (prices), `ai_cache`, cost and cache columns on `ai_usage`. Two new uses: **Write with AI** on a product's Basic description (not for Health and Wellness), and **In plain words** on Reports (made only when asked; the Admin may ask for a more detailed one, which uses the dearer model). Settings card "AI (OpenAI)": spending against the limit, use by feature, switches, models, limit. Studio pictures now go through the same door.
+- **Not built, on purpose:** product recommendations stay database queries (no AI). The customer chat assistant is not built: it is customer-facing, so its look and its rules go to Nicholas first; conversation memory arrives with it.
+- **New rule:** AGENTS section 10, rule 20 (one door to AI).
+- **Tested:** `tsc`, lint, source tests; the migration in a rollback-only trial on live (cashier refused; manager gets the everyday model; the dearer model refused for a manager and given to the Admin; an unknown model priced as the dearest; a switched-off feature and a reached limit both refused; cache hit and expiry; settings change logged). Real requests to `gpt-6-luna` from the cloud container: three descriptions (one tried to make it claim a cure; it did not), a report summary (462 tokens in, 132 out), a wrong model name and a wrong key (both answered in plain words). **Not tested:** a real studio picture (OpenAI answers "no credits" for pictures), and the buttons on the live site until `OPENAI_API_KEY` is in Vercel.
+- **After merge:** apply the migration (done by the ship step).
+
 ## 2026-12-30 — Claude — OpenAI (Responses API) on the server: studio pictures of products
 
 - **Why:** Nicholas: integrate the OpenAI Responses API through the backend, with system instructions, rate limiting, error handling, usage monitoring and secure access to data; never expose the key. The owner wants product photos with a clean studio background.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Info, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, Info, Loader2, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Field, cx, inputClass } from "@/components/ui";
 import { PhotoManager } from "@/components/admin/photo-manager";
 import { useCan } from "@/components/admin/perms";
@@ -14,7 +14,7 @@ import { formatDateTime, kes } from "@/lib/format";
 import { safeAction } from "@/lib/safe-action";
 import { EXTRA_SECTIONS, FAMILIES, FIELDS, cleanDetails, familyFields, familyOf, fieldLabel, productInfo, type DetailKey, type FieldId, type SectionId } from "@/lib/product-details";
 import { TAX_TYPES, type TaxType } from "@/lib/tax";
-import { createProduct, updateProduct, type ProductInput } from "../actions";
+import { createProduct, updateProduct, writeDescription, type ProductInput } from "../actions";
 
 // Add / Edit Product as one guided journey (Nicholas, 2026-12-01; UX doctrine §2, §3, §13, §16, §17,
 // §22): 1 Product · 2 Price & stock · 3 Details (optional) · 4 Review, with Back and Next. Each step
@@ -345,6 +345,18 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
     ...FAMILIES[family].sections.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => keepFields.has(f)) })).filter((sec) => sec.fields.length),
     ...EXTRA_SECTIONS.filter((x) => !FAMILIES[family].sections.some((sec) => sec.id === x.id) && x.fields.some(hasValue)),
   ];
+  // "Write with AI": offers a short description and "About this product" from what is typed so far.
+  const [writing, setWriting] = useState(false);
+  const [writeNote, setWriteNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  async function writeWords() {
+    setWriting(true); setWriteNote(null);
+    const facts = Object.fromEntries([...keepFields].filter((f) => f !== "benefits").map((f) => [f, valueOf(f as FieldId)]));
+    const res = await safeAction(() => writeDescription({ name: p.name, brand: p.brand, category_slug: p.category_slug, facts: { ...facts, benefits: benefits.filter(Boolean).join("; ") } }));
+    setWriting(false);
+    if (!res.ok) { setWriteNote({ tone: "error", text: res.error }); return; }
+    set({ description: res.data.description, details: { ...p.details, short_description: res.data.short_description } });
+    setWriteNote({ tone: "ok", text: "Written by AI from what you typed. Read it, correct anything that is not true of this product, then save." });
+  }
   const toggleSection = (id: SectionId) => setOpenSections((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const setField = (f: FieldId, v: string) => (COLUMN_FIELDS.has(f) ? set({ [f]: v } as Partial<ProductFormValues>) : set({ details: { ...p.details, [f]: v } }));
   /** One step 3 field, labelled for the category (e.g. "Pack size" for Health & Wellness). */
@@ -631,6 +643,14 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
                   </button>
                   {open && (
                     <div id={`section-${sec.id}`} className="grid gap-4 border-t border-line p-4 sm:grid-cols-2">
+                      {sec.id === "basic" && family !== "wellness" && (
+                        <div className="space-y-2 sm:col-span-2">
+                          <Button type="button" variant="secondary" size="sm" onClick={writeWords} disabled={writing || p.name.trim().length < 3 || !p.category_slug}>
+                            {writing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} {writing ? "Writing…" : hasValue("description") ? "Write again with AI" : "Write with AI"}
+                          </Button>
+                          {writeNote && <p role={writeNote.tone === "error" ? "alert" : "status"} className={cx("text-sm", writeNote.tone === "error" ? "text-rose-fg" : "text-ink-muted")}>{writeNote.text}</p>}
+                        </div>
+                      )}
                       {sec.fields.map((f) => <div key={f} className={cx((f === "benefits" || FIELDS[f as FieldId]?.long || f === "short_description") && "sm:col-span-2")}>{fieldInput(f)}</div>)}
                     </div>
                   )}

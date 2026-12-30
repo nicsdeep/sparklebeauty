@@ -29,7 +29,8 @@ Do last: I5
 | A8 | Whether shelf prices include VAT | BE | 1 | Waiting | Yes | Sparkle | Decide, then set prices once |
 | A9 | Search engines: sitemap, robots file, product data for Google | FE | 1 | Open | No | | Add `sitemap.xml`, `robots.txt` and product structured data when the domain is live |
 | A10 | Customer reviews and ratings (demo products still carry seeded ratings) | Both | 1 | Partial | No | | Clear seeded ratings at go-live |
-| A11 | Studio pictures: a product's own photo given a clean studio background by OpenAI, with the pack and label left as they are (built 2026-12-30; no real picture made yet) | Both | 2 | Partial | No | Nicholas | Add credit to the OpenAI account and OPENAI_API_KEY in Vercel, then make one picture and check its label against the pack |
+| A11 | AI help for staff (OpenAI, through one door with a monthly spending limit): product descriptions written from what staff typed, the report in plain words, and studio pictures of a product's own photo. Descriptions and summaries answered correctly in tests; no studio picture made yet | Both | 2 | Partial | No | Nicholas | Add OPENAI_API_KEY in Vercel and redeploy; add credit for pictures at OpenAI; then make one studio picture and check its label against the pack |
+| A12 | Customer chat assistant on the website (answers from the shop's own products, delivery and opening hours) | Both | 3 | Waiting | No | Nicholas | Approve its look and what it may and may not answer; then it is built on the AI centre |
 
 ## B. Cart and checkout
 
