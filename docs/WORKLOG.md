@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Choosing a suggested product name puts the cursor back at the end of the name
+
+- **Why:** the live-site test for the name suggestions failed: after choosing a name, typing went to the start of the box (" 400mlVaselina Lip Balm").
+- **What:** `product-form.tsx` returns focus to the name box with the cursor after the chosen name.
+- **Tested:** `tsc`, lint; the smoke test on live after release.
+
 ## 2026-12-31 — Claude — Add Product offers names already in the shop; Edit opens every filled section
 
 - **Why:** Nicholas asked that typing a product name (e.g. "VASE") offers about ten names to pick from without blocking typing, and that Edit Product shows every detail the shop's product page shows.

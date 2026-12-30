@@ -153,6 +153,7 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
   }, [family, p.option_type]);
   // Sections the person opened or closed themselves. Until then "basic" is open, and in Edit so is
   // every section that already holds something, so nothing the shop shows is hidden in the form.
+  const nameBox = useRef<HTMLInputElement>(null);
   const [sectionChoice, setSectionChoice] = useState<Partial<Record<SectionId, boolean>>>({});
   const set = (patch: Partial<ProductFormValues>) => { setP((v) => ({ ...v, ...patch })); setSaved(false); };
   const setRow = (i: number, patch: Partial<ProductRow>) => { setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))); setSaved(false); };
@@ -511,9 +512,13 @@ export function ProductForm({ categories, brands, optionValues, initial = EMPTY_
           <div className="space-y-4">
             <div>
               <Field label="Product name *">
-                <input value={p.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={!!err("product.name")} className={cx(inputClass, err("product.name") && "border-rose-fg")} placeholder="e.g. Body Wave Lace Front Wig" autoComplete="off" />
+                <input ref={nameBox} value={p.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={!!err("product.name")} className={cx(inputClass, err("product.name") && "border-rose-fg")} placeholder="e.g. Body Wave Lace Front Wig" autoComplete="off" />
               </Field>
-              <NameSuggest typed={p.name} exceptId={edit?.id} onPick={(name) => set({ name })} />
+              <NameSuggest typed={p.name} exceptId={edit?.id} onPick={(name) => {
+                set({ name });
+                // Back in the box, at the end of the name, ready to add a size or a colour.
+                requestAnimationFrame(() => { nameBox.current?.focus(); nameBox.current?.setSelectionRange(name.length, name.length); });
+              }} />
               {err("product.name") && <p className="mt-1 text-xs text-rose-fg">{err("product.name")}</p>}
             </div>
             <Combobox variant="form" label="Category" required value={p.category_slug} onChange={(v) => set({ category_slug: v })} allLabel="Choose category" options={categoryOptions} error={err("product.category")} />
