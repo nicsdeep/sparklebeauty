@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Shop footer in one colour: charcoal grey
+
+- **Why:** Nicholas chose look 1 of 4 from pictures: a charcoal footer, white one-colour logo keeping the original design, white and light grey text, outlined payment marks, five columns, no pink, gradients or boxes, and a small developer credit.
+- **What:** `components/shop/footer.tsx` rewritten as one layout (five columns on a computer; stacked on tablets and phones); `--color-charcoal`; `public/brand/sparkle-logo-dark.svg` is now the approved vector with every fill white (same proportions as the logo). Rule 13's footer sentence, the design system and PROJECT_STATE updated. The phone footer's wave, gradient line and chevron list are gone.
+- **Tests:** three smoke tests counted the Shop page's cards the instant the page loaded; a sixty-row page streams in, so on a busy moment they counted none (the live run after #267). They now wait for the first card (up to 20 s) before counting. Cold pages measured 1 to 1.6 s.
+- **Also fixed:** "Draft with AI" on the new Card descriptions screen (#267) answered "Product not found": its read named a `brand` column that does not exist (the brand is `brands.name`). Found on the live site within minutes of release; nothing was saved wrongly.
+- **Tested:** `tsc`, lint, source tests; private copy on a computer and an iPhone 13; the corrected read tried in the private copy against the live database.
+
 ## 2026-12-31 — Claude — Admin, Products, Card descriptions: AI drafts, staff tick and publish
 
 - **Why:** Nicholas wants fuller, more appealing words on product cards using AI. Rule 20 keeps a person in charge of every AI text, so this is a screen for approving drafts, not a bulk rewrite.

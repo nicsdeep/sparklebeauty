@@ -592,8 +592,9 @@ export async function draftCardLine(productId: string): Promise<ActionResult<str
   if (!(await can("products.edit"))) return { ok: false, error: "You do not have permission to edit products." };
   const supabase = await createClient();
   const { data: p } = await supabase.from("products")
-    .select("name, brand, description, benefits, details, category:category_id(slug, name, parent:parent_id(slug, name))").eq("id", productId).maybeSingle();
+    .select("name, description, benefits, details, brand:brands(name), category:categories(slug, name, parent:parent_id(slug, name))").eq("id", productId).maybeSingle();
   if (!p) return { ok: false, error: "Product not found." };
+  const brand = (p.brand as unknown as { name: string } | null)?.name ?? null;
   const cat = p.category as unknown as { slug: string; name: string; parent: { slug: string; name: string } | null } | null;
   if (isWellness(cat)) return { ok: false, error: "Health and wellness wording is typed from the product's label, not written by AI." };
   const family = familyOf(cat!.slug, cat!.parent?.slug);
@@ -603,7 +604,7 @@ export async function draftCardLine(productId: string): Promise<ActionResult<str
   const benefits = ((p.benefits ?? []) as string[]).filter(Boolean).join("; ");
   if (benefits) facts.push([fieldLabel(family, "benefits"), benefits.slice(0, 600)]);
   if (p.description?.trim()) facts.push(["About this product", p.description.trim().slice(0, 600)]);
-  const res = await aiDescribeProduct({ name: p.name, brand: p.brand, category: cat!.parent ? `${cat!.parent.name}, ${cat!.name}` : cat!.name, facts });
+  const res = await aiDescribeProduct({ name: p.name, brand, category: cat!.parent ? `${cat!.parent.name}, ${cat!.name}` : cat!.name, facts });
   if (!res.ok) return res;
   const line = res.value.short_description.replace(/&/g, "and").trim().slice(0, 150);
   return line.length >= 3 ? { ok: true, data: line } : { ok: false, error: "The AI gave no line for this product. Try again, or type one." };
@@ -619,7 +620,7 @@ export async function publishCardLines(items: { id: string; text: string }[]): P
     .map((i) => ({ id: String(i?.id ?? ""), text: String(i?.text ?? "").replace(/\s+/g, " ").trim().slice(0, 150) })).filter((i) => i.id && i.text.length >= 3);
   if (!lines.length) return { ok: false, error: "Tick at least one line first." };
   const supabase = await createClient();
-  const { data: rows, error } = await supabase.from("products").select("id, details, category:category_id(slug, parent:parent_id(slug))").in("id", lines.map((l) => l.id));
+  const { data: rows, error } = await supabase.from("products").select("id, details, category:categories(slug, parent:parent_id(slug))").in("id", lines.map((l) => l.id));
   if (error) return fail(error);
   let saved = 0;
   for (const line of lines) {

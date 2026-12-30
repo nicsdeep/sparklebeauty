@@ -83,7 +83,7 @@ Used for:
 - Less important text
 
 The Sparkle logo must remain unchanged and should always retain its original colors and proportions. The approved primary logo is `public/brand/sparkle-logo.svg` (a true vector with a transparent background, traced from the supplied picture and approved by Nicholas on 2026-12-27), used exactly as it is. One approved exception, the same design and proportions:
-- `public/brand/sparkle-logo-dark.svg`: **all white** (icon and wordmark), for dark backgrounds such as the navy shop footer (Nicholas, 2026-12-02: a black-and-white logo in the footer).
+- `public/brand/sparkle-logo-dark.svg`: the approved vector with every shape white, for the charcoal shop footer only (Nicholas, 2026-12-31; it replaced the earlier white drawing of 2026-12-02).
 
 ---
 

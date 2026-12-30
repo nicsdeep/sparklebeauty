@@ -80,13 +80,14 @@ test("shop pages hold sixty whole rows: 2 per row on a phone, 3 on a tablet (upr
     const context = await browser.newContext({ ...devices[device] });
     const devicePage = await context.newPage();
     await devicePage.goto("/shop?page=2");
-    await expect(devicePage.locator("article:visible"), device).toHaveCount(count);
+    // A long page streams in: give the cards time to arrive before counting them.
+    await expect(devicePage.locator("article:visible"), device).toHaveCount(count, { timeout: 20_000 });
     expect(await perRow(devicePage), device).toBe(row);
     await context.close();
   }
   await page.goto("/shop?page=2");
   const cards = page.locator("article:visible");
-  await expect(cards).toHaveCount(420);
+  await expect(cards).toHaveCount(420, { timeout: 20_000 });
   expect(await perRow(page)).toBe(7);
   const first = await cards.first().locator("h3").textContent();
   await cards.first().locator("h3 a").click();
@@ -166,6 +167,7 @@ test("search suggestions leave out a sold-out product", async ({ page }) => {
 test("every product card has a photo: the product's own, or a stock photo of its kind", async ({ page }) => {
   await page.goto("/shop?category=skincare&page=2");
   const cards = page.locator("article:visible");
+  await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   const count = await cards.count();
   expect(count).toBeGreaterThan(0);
   await expect(cards.locator('[data-photo="coming-soon"]')).toHaveCount(0);
@@ -178,6 +180,7 @@ test("every product card has a photo: the product's own, or a stock photo of its
 test("every product card shows a line about the product, a previous price, a discount badge and In stock", async ({ page }) => {
   await page.goto("/shop?category=skincare");
   const cards = page.locator("article:visible");
+  await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   const count = await cards.count();
   expect(count).toBeGreaterThan(0);
   await expect(cards.locator("[data-discount]")).toHaveCount(count);
