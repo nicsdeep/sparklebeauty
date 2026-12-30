@@ -10,7 +10,7 @@ import { toQuoteLine, type QuoteLine } from "@/lib/pricing";
 import { createHash, randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { aiAssistant, type AskTurn } from "@/lib/ai";
-import { getStock, inStockOnly, listProducts, searchShop, type Product, type Stock } from "@/lib/catalog";
+import { getCategories, getStock, inStockOnly, listProducts, searchShop, type Product, type Stock } from "@/lib/catalog";
 import { familyOf } from "@/lib/product-details";
 import { getStoreSettings } from "@/lib/store";
 import { askAnswer } from "@/lib/store-types";
@@ -235,22 +235,31 @@ function askFacts({ product: p, sold }: Onscreen): string {
   ].filter(Boolean).join(" | ");
 }
 
-/** The products on screen compared from the shop's records alone: which sells most, which costs least, and what each is. */
+/** The products on screen compared from the shop's records alone: what each is and comes in, which sells most, which costs least. */
 function askCompare(list: Onscreen[]): string {
-  const cheapest = [...list].sort((a, b) => lowest(a.product) - lowest(b.product))[0];
-  const top = [...list].sort((a, b) => b.sold - a.sold)[0];
+  const options = (p: Product, pick: (v: Product["variants"][number]) => string | null) => [...new Set(p.variants.map(pick).filter(Boolean))].slice(0, 4).join(", ");
   const lines = list.map(({ product: p }) => {
-    const about = familyOf(p.category.slug, p.category.parentSlug) !== "wellness" ? firstSentence(p.description) : "";
-    return about ? `${p.name}: ${about}` : p.name;
+    const plain = familyOf(p.category.slug, p.category.parentSlug) !== "wellness";
+    // "Celine Wig is a ready-to-wear wig…" reads as "a ready-to-wear wig…" after its own name.
+    const sentence = firstSentence(p.description);
+    const about = plain ? (sentence.toLowerCase().startsWith(`${p.name.toLowerCase()} is `) ? sentence.slice(p.name.length + 4) : sentence).replace(/[.!?]$/, "") : "";
+    const comes = [options(p, (v) => v.hair_length), options(p, (v) => v.color ?? v.shade), options(p, (v) => v.size)].filter(Boolean).join("; ");
+    return `${p.name}: ${[about, comes && `comes in ${comes}`].filter(Boolean).join(". ") || p.category.name}.`;
   });
-  return [
-    ...lines,
-    top.sold > 0 && list.some((o) => o.sold < top.sold) ? `Our customers have bought ${top.product.name} the most.` : "",
-    list.some((o) => lowest(o.product) > lowest(cheapest.product)) ? `${cheapest.product.name} is the lowest priced.` : "",
-  ].filter(Boolean).join("\n");
+  return [...lines, askStandouts(list)].filter(Boolean).join("\n");
 }
 
-const NOT_FOUND = "I could not find that in our shop. Try the product's name, for example \"wig\" or \"body lotion\", or talk to our team on WhatsApp.";
+/** Which of the products on screen customers buy most and which costs least, when they differ. */
+function askStandouts(list: Onscreen[]): string {
+  const cheapest = [...list].sort((a, b) => lowest(a.product) - lowest(b.product))[0];
+  const top = [...list].sort((a, b) => b.sold - a.sold)[0];
+  return [
+    top.sold > 0 && list.some((o) => o.sold < top.sold) ? `Our customers have bought ${top.product.name} the most.` : "",
+    list.some((o) => lowest(o.product) > lowest(cheapest.product)) ? `${cheapest.product.name} is the lowest priced.` : "",
+  ].filter(Boolean).join(" ");
+}
+
+const NOT_FOUND = "I did not find that in our shop. Tell me the product you are looking for, for example \"wig\" or \"body lotion\", or ask about delivery, paying or opening hours.";
 const CAN_HELP = "I can help you find a product, or answer questions about delivery, paying and opening hours.";
 
 /**
@@ -261,15 +270,17 @@ const CAN_HELP = "I can help you find a product, or answer questions about deliv
  * visitor wants it for). Only what is left goes to the AI (lib/ai.ts): to find the search words
  * in an unusual sentence, or to answer in words about the products on screen from their own
  * facts. If the AI cannot answer, the records still do. `shown` is the ids of the products on
- * the visitor's screen and `lastSearch` the words that found them; both are read again here. The
+ * the visitor's screen, `lastSearch` the words that found them and `seen` every product shown in
+ * this chat ("show me others" leaves those out); all are read again here. The
  * visitor is known only by a random cookie and a hashed network address, for the hourly limits;
  * no name, phone or order is read or sent.
  */
-export async function askSparkle(question: string, earlier: AskTurn[], shown: string[] = [], lastSearch = ""): Promise<ActionResult<AskReply>> {
+export async function askSparkle(question: string, earlier: AskTurn[], shown: string[] = [], lastSearch = "", seen: string[] = []): Promise<ActionResult<AskReply>> {
   const q = String(question ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   if (q.length < 2) return { ok: false, error: "Please type your question." };
   const turns = (Array.isArray(earlier) ? earlier : []).filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.content === "string").slice(-6);
   const ids = (Array.isArray(shown) ? shown : []).filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id)).slice(0, 3);
+  const skip = new Set([...ids, ...(Array.isArray(seen) ? seen : []).filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id)).slice(0, 30)]);
   const said = (text: string, extra: Partial<AskReply> = {}): ActionResult<AskReply> => ({ ok: true, data: { text, ...extra } });
 
   // 1. Fixed answers and Settings facts.
@@ -289,8 +300,8 @@ export async function askSparkle(question: string, earlier: AskTurn[], shown: st
   const onScreen: Onscreen[] = ids.map((id) => inStock.find((p) => p.id === id)).filter((p): p is Product => !!p).map((product) => ({ product, sold: soldOf.get(product.id) ?? 0 }));
   const again = (text: string, list: Onscreen[] = onScreen) => said(text, { products: list.map((o) => o.product), stock: listedStock });
   const search = async (words: string, sort: string | undefined, more: boolean) => {
-    const found = (await searchShop({ q: words, sort }, 0, more ? 3 + ids.length : 3)).products;
-    return { found, products: (more ? found.filter((p) => !ids.includes(p.id)) : found).slice(0, 3) };
+    const found = (await searchShop({ q: words, sort }, 0, more ? 3 + skip.size : 3)).products;
+    return { found, products: (more ? found.filter((p) => !skip.has(p.id)) : found).slice(0, 3) };
   };
   const show = async (products: Product[], words: string, sort: string | undefined, more: boolean) => {
     const n = products.length;
@@ -326,7 +337,10 @@ export async function askSparkle(question: string, earlier: AskTurn[], shown: st
 
   // 3. A message that names a product: search the shop, in stock only.
   if (!followUp && !answering) {
-    for (const tryWords of askSearches(q)) {
+    // Then any single word that is one of the shop's own kinds of product ("braids" in "something for my daughter's braids").
+    const kinds = (await getCategories()).map((c) => c.name.toLowerCase());
+    const single = (askSearches(q)[1] ?? askSearches(q)[0] ?? "").split(" ").filter((w) => w.length > 2 && kinds.some((k) => k.split(/[^a-z]+/).some((part) => part === w || part === `${w}s`)));
+    for (const tryWords of [...askSearches(q), ...single]) {
       const { products } = await search(tryWords, undefined, false);
       if (products.length) return show(products, tryWords, undefined, false);
     }
@@ -343,18 +357,15 @@ export async function askSparkle(question: string, earlier: AskTurn[], shown: st
   const plan = await aiAssistant(q, turns, onScreen.map(askFacts), { id, ipHash: ip ? createHash("sha256").update(ip).digest("hex").slice(0, 32) : null });
   if (!plan.ok) {
     // The AI could not answer (busy, switched off, limit reached): the records still can.
-    if (onScreen.length && (followUp || answering)) return again(`${askCompare(onScreen)}\nOur team on WhatsApp can help you choose.`);
-    for (const word of (askSearches(q)[0]?.split(" ") ?? []).filter((w) => w.length > 3).sort((a, b) => b.length - a.length)) {
-      const { products } = await search(word, undefined, false);
-      if (products.length) return show(products, word, undefined, false);
-    }
+    if (onScreen.length && answering) return again(`Thank you. ${askStandouts(onScreen)} Our team on WhatsApp can point you to the right one for that.`.replace(/\s+/g, " "));
+    if (onScreen.length && followUp) return again(askCompare(onScreen));
     return said(NOT_FOUND);
   }
   const { intent, reply, sort, more, picks } = plan.value;
   if (intent === "delivery" || intent === "pay" || intent === "hours" || intent === "health") return said(askAnswer(intent, await getStoreSettings()));
   // The price is the shop's to state, beside each product: an answer that names money is not shown.
   if (intent === "about" && onScreen.length) {
-    if (!reply || /kes|ksh|shilling|\bbob\b/i.test(reply)) return again(askCompare(onScreen));
+    if (!reply || /kes|ksh|shilling|\bbob\b/i.test(reply)) return again(answering ? askStandouts(onScreen) || askCompare(onScreen) : askCompare(onScreen));
     const chosen = [...new Set(picks)].map((n) => onScreen[n - 1]).filter((o): o is Onscreen => !!o);
     return again(reply, chosen.length ? chosen : onScreen);
   }

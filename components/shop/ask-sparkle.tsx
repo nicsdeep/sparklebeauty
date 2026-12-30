@@ -54,10 +54,11 @@ export function AskSparkle() {
     // The last few messages give "a cheaper one" its meaning; the server cuts them short again.
     const earlier = messages.slice(1).slice(-6).map((m) => ({ role: m.from === "customer" ? "user" as const : "assistant" as const, content: m.text }));
     setText(""); say({ from: "customer", text: question }); setBusy(true);
-    // The products on screen (the latest ones shown), so "which is best?" is answered about them.
-    const last = [...messages].reverse().find((m) => m.products?.length);
-    const lastSearch = [...messages].reverse().find((m) => m.search)?.search ?? "";
-    const res = await safeAction(() => askSparkle(question, earlier, last?.products?.map((p) => p.id) ?? [], lastSearch));
+    // The products on screen are the latest ones a search found: "which is best?" is about them,
+    // and "show me others" leaves out every product already shown in this chat.
+    const last = [...messages].reverse().find((m) => m.search && m.products?.length);
+    const seen = [...new Set(messages.flatMap((m) => m.products?.map((p) => p.id) ?? []))];
+    const res = await safeAction(() => askSparkle(question, earlier, last?.products?.map((p) => p.id) ?? [], last?.search ?? "", seen));
     setBusy(false);
     say(res.ok ? { from: "sparkle", ...res.data } : { from: "sparkle", text: res.error });
     input.current?.focus({ preventScroll: true });
