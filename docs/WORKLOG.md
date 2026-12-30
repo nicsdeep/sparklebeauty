@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — Signed-out visits to Admin no longer record an error
+
+- **Why:** a status check for Nicholas found "Product list failed: Staff only" in `error_log` every five minutes since 2026-12-29. The keep-awake visit opens `/admin/products` signed out; the admin layout sent it to sign-in, but the page beside it had already asked the database, was refused, and the refusal was recorded as an error. No visitor saw anything wrong.
+- **What:** `middleware.ts` sends a signed-out GET for `/admin…` to `/login?next=%2Fadmin` (the same place as before) before the page starts. Other requests are untouched, so a form posted after a session ends still gets its own message.
+- **Tested:** `tsc`, lint, source tests; a private copy: signed-out `/admin`, `/admin/products`, `/admin/pos/catalog` answer 307 to sign-in, the shop and sign-in 200, a cashier's allowed and refused pages as before.
+
 ## 2026-12-30 — Claude — A real M-Pesa request at the POS (C6)
 
 - **Why:** Nicholas: "Yes, build the real M-Pesa prompt at the POS". Until now a cashier typed the code from the customer's message, checked only for shape and reuse.

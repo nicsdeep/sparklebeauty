@@ -21,9 +21,17 @@ export async function middleware(request: NextRequest) {
     },
   });
   const { data: { user } } = await supabase.auth.getUser();
+  // Admin pages, signed out: straight to sign-in, before the page starts. (The admin layout does
+  // the same, but the page beside it had already begun and its refused request was recorded as an
+  // error on every such visit, the keep-awake's included.)
+  if (!user && request.method === "GET" && (path === "/admin" || path.startsWith("/admin/"))) {
+    const signIn = NextResponse.redirect(new URL("/login?next=%2Fadmin", request.url));
+    response.cookies.getAll().forEach((c) => signIn.cookies.set(c));
+    return signIn;
+  }
   // Admin pages: a signed-in person opens only what their role allows; anything else sends them
-  // to their own start page. (Signed out, the page itself sends them to sign in.) The database
-  // refuses the data as well; this keeps a typed address from showing an empty or broken page.
+  // to their own start page. The database refuses the data as well; this keeps a typed address
+  // from showing an empty or broken page.
   if (user && (path === "/admin" || path.startsWith("/admin/") || path === "/devCH")) {
     const { data } = await supabase.rpc("my_permissions");
     const perms = (data ?? {}) as Perms;
