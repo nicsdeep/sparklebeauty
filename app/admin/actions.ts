@@ -886,3 +886,27 @@ export async function resolvePayment(transactionId: string, note: string): Promi
   revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
+
+/**
+ * Names already in the catalogue that match what is being typed in Add Product (ten at most), so
+ * staff can pick one to start from and can see when the product is already there. A plain query:
+ * no AI is asked for this (AGENTS §10 rule 20).
+ */
+export async function suggestProductNames(typed: string, exceptId?: string): Promise<ActionResult<{ id: string; name: string; category: string }[]>> {
+  if (!(await can("products.edit"))) return { ok: false, error: "You do not have permission to edit products." };
+  const q = typed.trim().slice(0, 60).replace(/[%_\\,()]/g, " ").trim();
+  if (q.length < 2) return { ok: true, data: [] };
+  const supabase = await createClient();
+  const find = (pattern: string) => {
+    const query = supabase.from("products").select("id, name, category:categories(name)").ilike("name", pattern).order("name").limit(10);
+    return exceptId ? query.neq("id", exceptId) : query;
+  };
+  // Names that start with what was typed come first, then names that hold it anywhere.
+  const [starts, holds] = await Promise.all([find(`${q}%`), find(`%${q}%`)]);
+  if (starts.error || holds.error) return { ok: false, error: "The names could not be loaded." };
+  const seen = new Set<string>();
+  const data = [...(starts.data ?? []), ...(holds.data ?? [])]
+    .filter((r) => !seen.has(r.id) && seen.add(r.id)).slice(0, 10)
+    .map((r) => ({ id: r.id, name: r.name, category: (r.category as unknown as { name: string } | null)?.name ?? "" }));
+  return { ok: true, data };
+}

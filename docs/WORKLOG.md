@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Add Product offers names already in the shop; Edit opens every filled section
+
+- **Why:** Nicholas asked that typing a product name (e.g. "VASE") offers about ten names to pick from without blocking typing, and that Edit Product shows every detail the shop's product page shows.
+- **What:** `suggestProductNames()` (`app/admin/actions.ts`: a plain query, no AI, `products.edit` only) and `NameSuggest` (`app/admin/products/name-suggest.tsx`) under the name box in Add and Edit Product: up to ten names, those starting with the typed letters first; choosing one fills the box; it says when the exact name already exists. In Edit, every Details section that already holds something is open on arrival (before, only "Basic" was, so benefits, how to use and important information looked missing).
+- **Checked on live before the change:** for "3 Formula Serum Set" every line of the product page's four sections, its name and its lead line is in the Edit form. Live `products.details` holds only keys every family offers.
+- **Tested:** `tsc`, lint, source tests; new smoke test "add product: typing a name offers names…" (types only, saves nothing), run on live after release.
+
 ## 2026-12-31 — Claude — "Sparkle AI" wording, drafts that wait, taller footer, sidebar logo and Sign Out, Admin support to the developer
 
 - **Why:** Nicholas pressed "Draft this page with AI" and read "OpenAI is busy right now. Wait a minute and try again." The cause was the OpenAI account's limit of 50 requests a day (`ai_usage`: `429 … requests per day (RPD): Limit 50`), reported with the wrong words. He also asked for a larger footer with the columns closer, a bigger centred sidebar logo, Sign Out at the foot of the sidebar, and the Admin's Contact support to reach him on WhatsApp.
