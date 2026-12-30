@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Phone header fits a 320px screen again with the Sparkle AI icon
+
+- **Why:** the live-site test "no sideways scrolling at 320px" failed after #273: the new Sparkle AI icon made the phone header 17px too wide on the narrowest phones.
+- **What:** `components/shop/header.tsx`: tighter gaps and Sign-in padding below 640px.
+- **Tested:** private copy at 320px and 390px; the smoke test on live after release.
+
 ## 2026-12-31 — Claude — Shorter search bar with Sparkle AI beside it; the chat is a small window at the right
 
 - **Why:** Nicholas: the search bar ran the width of the page; "Ask Sparkle" should be "Sparkle AI", sit beside the search (as on YouTube), and its chat should not open large on the left.

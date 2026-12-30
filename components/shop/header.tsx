@@ -105,7 +105,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
       <AnnouncementBar messages={announcements} />
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
         {/* One row, as in the approved storefront reference (2026-12-21): logo, main navigation, account and cart. */}
-        <div className="shop-container relative flex items-center gap-4 py-2 lg:gap-6 lg:py-2.5">
+        <div className="shop-container relative flex items-center gap-2 py-2 sm:gap-4 lg:gap-6 lg:py-2.5">
           {/* Phones and tablets: the menu button sits left of the logo, as on Jumia, Sephora and Amazon (Nicholas, 2026-12-02). */}
           <button className="-ml-2 rounded-full p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="size-6" />
@@ -168,7 +168,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
                 <LayoutDashboard className="size-5" /> Admin
               </Link>
             )}
-            <Link href={userName ? "/account" : "/login"} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold hover:bg-surface">
+            <Link href={userName ? "/account" : "/login"} className="flex items-center gap-1.5 rounded-full px-2 py-2 text-sm font-semibold hover:bg-surface sm:px-3">
               <User className="size-5" />
               <span className="hidden sm:inline">{userName ? userName.split(" ")[0] : "Sign in"}</span>
             </Link>
