@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — Report summary: "down 99.4%", not "fell -99.4%"
+
+- **Why:** the first live summary read "Revenue fell -99.4%": the figures were sent to the AI with a minus sign, and it kept the sign after its own word.
+- **What:** `summariseReport()` (`app/admin/actions.ts`) now writes each change as "up 12%" or "down 12%" before the AI sees it.
+- **Tested:** `tsc`, lint, source tests. Checked live after deploy. Also confirmed live today, with the key now in Vercel: Ask Sparkle (computer and phone), the report summary and the usage record. A studio picture still answers "no credits" from OpenAI.
+
 ## 2026-12-30 — Claude — Ask Sparkle: the customer chat assistant (Look 1)
 
 - **Why:** Nicholas approved Look 1 ("Friendly chat") of three drawn looks, and the rules put to him (products and prices only from the database, no health advice, WhatsApp always offered, labelled as AI, no orders or customer details, 10 typed questions a visitor an hour).
