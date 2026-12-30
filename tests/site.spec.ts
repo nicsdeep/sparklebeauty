@@ -693,14 +693,20 @@ test("a signed-in customer's account page loads, even with a hidden product on t
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
 });
 
-test("product page: About this product, as tabs on a computer and sections that open on a phone", async ({ page }) => {
+test("product page: photo, buying and Good to know on one screen; the information as open cards on any screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(PRODUCT);
-  await expect(page.getByRole("tab", { name: "About this product" })).toBeVisible();
-  await expect(page.locator("#panel-about").getByText("Category:")).toBeVisible();
+  // Nothing to open or switch: every section is a card that is already readable.
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  const info = page.locator("#product-info");
+  await expect(info.getByRole("heading", { name: "How to use" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Good to know" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ask about this product on WhatsApp" })).toHaveAttribute("href", /wa\.me\/254702388724/);
+  await expect(page.locator("#reviews")).toBeVisible();
+  // On a computer the Add to Cart button is on the first screen, beside the photo.
+  const box = await page.getByRole("button", { name: "Add to Cart" }).first().boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height);
   await page.setViewportSize({ width: 390, height: 844 });
-  const about = page.getByRole("button", { name: "About this product" });
-  await expect(about).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#panel-about").getByText("Category:")).toBeVisible();
-  await about.click();
-  await expect(page.locator("#panel-about").getByText("Category:")).toBeHidden();
+  await expect(info.getByRole("heading", { name: "How to use" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

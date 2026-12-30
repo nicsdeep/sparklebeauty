@@ -8,8 +8,9 @@ import { ProductImage } from "@/components/shop/product-image";
 import { useSelectedVariant } from "@/components/shop/selected-variant";
 
 /**
- * Product photos (products.image_urls): a large main image with previous/next controls, swipe
- * on touch screens, thumbnails, and a full-screen view. With no photo yet it shows the drawn
+ * Product photos (products.image_urls): a main image with previous/next controls, swipe on touch
+ * screens, small square photos beside it, and a full-screen view. With a mouse, moving over the
+ * photo zooms in on that spot. With no photo yet it shows the drawn
  * "photo coming soon" tile (ProductImage).
  * When the chosen option has its own photo (product_variants.image_url, e.g. the 400 ml bottle),
  * the gallery shows it as soon as that option is picked.
@@ -27,6 +28,8 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
     if (chosen) setIndex(Math.max(0, photos.indexOf(chosen)));
   }, [chosen, photos]);
   const [zoom, setZoom] = useState(false);
+  // Mouse only: the spot under the pointer, as a percentage of the photo; null when not over it.
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const touchX = useRef<number | null>(null);
   const many = photos.length > 1;
   const go = (step: number) => setIndex((i) => (i + step + photos.length) % photos.length);
@@ -48,7 +51,13 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
   return (
     <div className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-4">
       <div
-        className="relative aspect-square w-full overflow-hidden rounded-3xl bg-brand-50"
+        className="relative aspect-square w-full overflow-hidden rounded-3xl border border-line bg-white"
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse") return;
+          const box = e.currentTarget.getBoundingClientRect();
+          setSpot({ x: ((e.clientX - box.left) / box.width) * 100, y: ((e.clientY - box.top) / box.height) * 100 });
+        }}
+        onPointerLeave={() => setSpot(null)}
         onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => {
           if (touchX.current === null || !many) return;
@@ -59,7 +68,9 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={sized(current, 900, 900)} srcSet={`${sized(current, 900, 900)} 1x, ${sized(current, 1600, 1600)} 2x`}
-          alt={many ? `${name}, photo ${index + 1} of ${photos.length}` : name} className="h-full w-full object-cover" />
+          alt={many ? `${name}, photo ${index + 1} of ${photos.length}` : name}
+          className="h-full w-full object-cover transition-transform duration-200 ease-out motion-reduce:transition-none"
+          style={spot ? { transform: "scale(1.8)", transformOrigin: `${spot.x}% ${spot.y}%` } : undefined} />
         {many && (
           <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous photo"
@@ -84,7 +95,7 @@ export function ProductGallery({ images, category, name, variantImages = {} }:
       {many && (
         <div className="flex gap-2.5 overflow-x-auto lg:w-20 lg:shrink-0 lg:flex-col lg:overflow-visible" role="group" aria-label="Product photos">
           {photos.map((p, i) => (
-            <button key={p} type="button" onClick={() => setIndex(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index}
+            <button key={p} type="button" onClick={() => setIndex(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setIndex(i); }} aria-label={`Show photo ${i + 1}`} aria-current={i === index}
               className={cx("size-18 shrink-0 overflow-hidden rounded-2xl border-2 bg-brand-50 transition lg:size-20",
                 i === index ? "border-brand-600" : "border-transparent opacity-80 hover:opacity-100")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
