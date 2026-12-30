@@ -15,6 +15,7 @@ import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
 import { mpesaSetup, msisdn, registerC2bUrls, stkPush, verifyStk } from "@/lib/mpesa";
 import { STK_NOT_SENT, stkFailureMessage } from "@/lib/mpesa-status";
 import { createServiceClient } from "@/lib/supabase/service";
+import { openaiReady, studioPhoto } from "@/lib/openai";
 import { startMpesaPayment } from "@/app/(shop)/actions";
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -531,6 +532,39 @@ export async function createProduct(input: ProductInput): Promise<ActionResult<{
 }
 
 const PHOTO_PREFIX = "/storage/v1/object/public/product-images/";
+
+/**
+ * Makes a studio picture of a product from one of its own photos (lib/openai.ts) and stores it in
+ * the shop's photo bucket. The database opens the request first (permission and limits,
+ * ai_usage_begin) and records how it ended. The picture is only offered: it joins the product when
+ * the person saves the form, beside the original, which is never changed.
+ */
+export async function makeStudioPhoto(photoUrl: string, folder: string): Promise<ActionResult<{ photo: string }>> {
+  const supabase = await createClient();
+  const own = `${process.env.NEXT_PUBLIC_SUPABASE_URL}${PHOTO_PREFIX}`;
+  // Only a photo already uploaded to the shop's own storage is sent out, never an arbitrary link.
+  if (!photoUrl.startsWith(own) || /[?#\s]/.test(photoUrl)) return { ok: false, error: "Upload the product's own photo first; a studio picture is made from that." };
+  if (!/^products\/[a-z0-9-]+$/.test(folder)) return { ok: false, error: "Save the product first, then try again." };
+  if (!openaiReady()) return { ok: false, error: "Studio pictures are not set up yet. Ask the Admin to add OPENAI_API_KEY in the hosting settings." };
+  const { data: id, error } = await supabase.rpc("ai_usage_begin", { p_feature: "studio_photo", p_subject: photoUrl.slice(own.length) });
+  if (error || !id) return fail(error);
+  const made = await studioPhoto(photoUrl);
+  let problem = made.ok ? null : made.detail;
+  let photo: string | null = null;
+  if (made.ok) {
+    const path = `${folder}/studio-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error: e } = await supabase.storage.from("product-images").upload(path, made.jpeg, { contentType: "image/jpeg", cacheControl: "31536000" });
+    if (e) problem = `storage: ${e.message}`;
+    else photo = supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  }
+  await supabase.rpc("ai_usage_finish", {
+    p_id: id, p_ok: !!photo, p_model: made.usage.model, p_input_tokens: made.usage.inputTokens, p_output_tokens: made.usage.outputTokens,
+    p_total_tokens: made.usage.totalTokens, p_request_id: made.usage.requestId, p_error: problem,
+  });
+  if (!made.ok) return { ok: false, error: made.error };
+  if (!photo) return { ok: false, error: "The studio picture was made but could not be stored. Try again." };
+  return { ok: true, data: { photo } };
+}
 
 /**
  * Adds uploaded photos to a product (Admin → Products → More → Bulk add photos). Only files in our bucket are

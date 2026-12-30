@@ -37,8 +37,11 @@ test("nothing rule-based is called AI (§11)", () => {
 });
 
 test("the Sparkles icon is kept for real AI features (§11)", () => {
-  // There are none yet: the admin Suggestions page is rule-based. Add a file here only for a real AI feature.
-  const allowed: string[] = [];
+  // The admin Suggestions page is rule-based. Add a file here only for a real AI feature.
+  const allowed: string[] = [
+    join("components", "admin", "photo-manager.tsx"), // studio pictures made by OpenAI (lib/openai.ts)
+    join("app", "admin", "settings", "page.tsx"), // their usage card
+  ];
   const offenders = sources.filter((f) => !allowed.includes(f.path) && /\bSparkles\b[^"\n]*from "lucide-react"|<Sparkles\b/.test(f.text)).map((f) => f.path);
   expect(offenders).toEqual([]);
 });
@@ -64,10 +67,10 @@ test("M-Pesa keys stay on the server (docs/mpesa.md)", () => {
     return statSync(path).isDirectory() ? code(path) : /\.tsx?$/.test(path) ? [path] : [];
   });
   const all = ["app", "components", "lib"].flatMap(code).map((path) => ({ path, text: readFileSync(path, "utf8") }));
-  // No browser code imports the Daraja client or the service-role client, and no key is public.
+  // No browser code imports the Daraja client, the OpenAI client or the service-role client, and no key is public.
   const leaks = all.filter((f) =>
-    (/^["']use client["']/.test(f.text) && /from "@\/lib\/(mpesa|supabase\/service)"/.test(f.text))
-    || /NEXT_PUBLIC_(MPESA|SUPABASE_SERVICE)/.test(f.text)).map((f) => f.path);
+    (/^["']use client["']/.test(f.text) && /from "@\/lib\/(mpesa|openai|supabase\/service)"/.test(f.text))
+    || /NEXT_PUBLIC_(MPESA|OPENAI|SUPABASE_SERVICE)/.test(f.text)).map((f) => f.path);
   expect(leaks).toEqual([]);
   expect([msisdn("0712 345 678"), msisdn("+254 112 345 678"), msisdn("254712345678"), msisdn("12345")])
     .toEqual(["254712345678", "254112345678", "254712345678", null]);

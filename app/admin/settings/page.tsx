@@ -1,10 +1,11 @@
-import { Settings, Tag, Zap } from "lucide-react";
+import { Settings, Sparkles, Tag, Zap } from "lucide-react";
 import { CollapsibleCard, PageHeader } from "@/components/ui";
 import { can, requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
 import { StoreSettingsForm } from "./store-form";
 import { KeepAwake } from "./keep-awake";
+import { AiUsage } from "./ai-usage";
 import { HeroForm } from "./hero-form";
 import { getHeroBanner } from "@/lib/hero";
 import { getAnnouncements } from "@/lib/announcements";
@@ -25,6 +26,7 @@ export default async function SettingsPage() {
   await requireStaff();
   const canShop = await can("settings.shop");
   const canContent = await can("settings.content");
+  const canStudio = await can("products.ai_photo");
   const supabase = await createClient();
   const [store, hero, announcements, { data: tiers }] = await Promise.all([
     getStoreSettings(),
@@ -63,6 +65,12 @@ export default async function SettingsPage() {
           {canShop && (
             <CollapsibleCard id="keep-awake" icon={Zap} title="Keep the site awake" subtitle={store.keep_awake ? "On: the first page opens quickly, even after a quiet spell." : "Off: the first visitor after a quiet spell waits a few seconds."}>
               <KeepAwake on={store.keep_awake} />
+            </CollapsibleCard>
+          )}
+
+          {canStudio && (
+            <CollapsibleCard id="studio-pictures" icon={Sparkles} title="Studio pictures (AI)" subtitle="How many were made, by whom, and any that failed.">
+              <AiUsage />
             </CollapsibleCard>
           )}
 

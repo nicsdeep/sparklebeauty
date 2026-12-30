@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — OpenAI (Responses API) on the server: studio pictures of products
+
+- **Why:** Nicholas: integrate the OpenAI Responses API through the backend, with system instructions, rate limiting, error handling, usage monitoring and secure access to data; never expose the key. The owner wants product photos with a clean studio background.
+- **What:** `lib/openai.ts` (server only; key from `OPENAI_API_KEY`; one call to `/v1/responses` with the image tool forced to edit the product's own photo; system instructions that forbid changing the pack or its label; plain-word errors; 170 s timeout). `makeStudioPhoto` (`app/admin/actions.ts`) sends only a photo already in the shop's storage, stores the result beside the original and returns it; the product changes only when the form is saved. Migration `20261230020000_ai_studio_photos.sql`: permission `products.ai_photo` (off for every role; the Admin has it), table `ai_usage` (RLS; no write policy), `ai_usage_begin()` (permission, one at a time, 30 a person an hour, 300 for the shop a day) and `ai_usage_finish()`. A sparkle button on each uploaded photo in `components/admin/photo-manager.tsx`; a usage card in Admin, Settings.
+- **New rule?** No. The source test now also keeps `lib/openai.ts` and `NEXT_PUBLIC_OPENAI` out of browser code, and lists the two files that may use the Sparkles icon.
+- **Tested:** `tsc`, lint, source tests; the migration in a rollback-only trial (cashier refused, second request refused while one is open, finish recorded). The key was checked against OpenAI's model list. **Not tested:** a real picture. The OpenAI account has no credit yet, and `OPENAI_API_KEY` is not yet in Vercel.
+- **After merge:** apply the migration (done by the ship step). Nicholas: add credit at OpenAI, add `OPENAI_API_KEY` in Vercel (Production), redeploy.
+
 ## 2026-12-30 — Claude — Product page: compact, everything on one screen, no tabs
 
 - **Why:** Nicholas approved the look on 2026-12-30: no large white spaces, a smaller photo, details clear enough that a customer need not call, health products explained plainly, small square photos beside the main one.
