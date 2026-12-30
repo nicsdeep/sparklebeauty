@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, SendHorizontal, Sparkles, X } from "lucide-react";
 import { QuickAdd } from "@/components/shop/card-actions";
 import { ProductImage } from "@/components/shop/product-image";
 import { WhatsAppLogo } from "@/components/shop/social-icons";
+import { useSparkleAi } from "@/components/shop/sparkle-ai";
 import { useStore } from "@/components/store-provider";
 import { cx } from "@/components/ui";
 import { kes } from "@/lib/format";
@@ -20,30 +21,33 @@ const HELLO = "Hello. What can I help you find today?";
 const READY: [AskTopic, string][] = [["delivery", "Delivery"], ["pay", "How to pay"], ["hours", "Opening hours"]];
 
 /**
- * "Ask Sparkle", the shop's chat assistant (Look 1, approved by Nicholas 2026-12-30). A typed
+ * "Sparkle AI", the shop's chat assistant (on screen "Ask Sparkle" until 2026-12-31). It is opened
+ * by the Sparkle AI button beside every search box (components/shop/sparkle-ai.tsx). A typed
  * question goes to the server (askSparkle), which shows real products in stock and the shop's own
  * facts; the three ready questions are answered here from Settings. The chat lives only while the
  * shop is open in this tab: nothing is stored. A person on WhatsApp is always one tap away.
  */
 export function AskSparkle() {
   const store = useStore();
-  const [open, setOpen] = useState(false);
+  const { open, setOpen } = useSparkleAi()!;
   const [messages, setMessages] = useState<Message[]>([{ from: "sparkle", text: HELLO }]);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  // Whatever opened the chat (a Sparkle AI button beside a search box) gets the focus back.
+  const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => { if (open) end.current?.scrollIntoView({ block: "end" }); }, [open, messages, busy]);
+  const close = useCallback(() => { setOpen(false); opener.current?.focus(); }, [setOpen]);
   useEffect(() => {
     if (!open) return;
+    opener.current = document.activeElement as HTMLElement | null;
     input.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-  const close = () => { setOpen(false); opener.current?.focus(); };
+  }, [open, close]);
 
   const say = (m: Message) => setMessages((all) => [...all, m]);
   const ready = (topic: AskTopic, label: string) => { say({ from: "customer", text: label }); say({ from: "sparkle", text: askAnswer(topic, store) }); };
@@ -73,22 +77,18 @@ export function AskSparkle() {
 
   return (
     <>
-      {!open && (
-        <button ref={opener} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
-          className="fixed bottom-20 left-4 z-30 inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-4 font-bold text-white shadow-lg shadow-brand-600/30 transition hover:bg-brand-700 md:bottom-6">
-          <Sparkles className="size-5" aria-hidden /> Ask Sparkle
-        </button>
-      )}
       {open && (
-        <div role="dialog" aria-label="Ask Sparkle, the shop's AI assistant"
-          className="fixed inset-0 z-[55] flex flex-col bg-white md:inset-auto md:bottom-6 md:left-4 md:h-[min(40rem,calc(100dvh-3rem))] md:w-[24rem] md:overflow-hidden md:rounded-2xl md:border md:border-line md:shadow-2xl">
+        // The size of a phone chat, at the right (Nicholas, 2026-12-31): a sheet over the lower part
+        // of a phone's screen, a small window above the WhatsApp button on anything wider.
+        <div role="dialog" aria-label="Sparkle AI, the shop's assistant"
+          className="fixed inset-x-0 bottom-0 z-[55] flex h-[82dvh] flex-col overflow-hidden rounded-t-3xl border border-line bg-white shadow-2xl md:inset-x-auto md:bottom-24 md:right-4 md:h-[min(34rem,calc(100dvh-8rem))] md:w-[22.5rem] md:rounded-2xl">
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-full border border-brand-200 bg-brand-50 text-brand-600"><Sparkles className="size-5" aria-hidden /></span>
             <div className="min-w-0">
-              <p className="font-bold leading-tight">Ask Sparkle</p>
+              <p className="font-bold leading-tight">Sparkle AI</p>
               <p className="text-xs font-bold text-mint-fg">AI assistant, here to help</p>
             </div>
-            <button type="button" onClick={close} aria-label="Close Ask Sparkle" className="ml-auto grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
+            <button type="button" onClick={close} aria-label="Close Sparkle AI" className="ml-auto grid size-11 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
           </div>
 
           <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3" aria-live="polite">

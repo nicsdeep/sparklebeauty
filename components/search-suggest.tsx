@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BadgeCheck, Loader2, Package, Receipt, Search, Tag, UserRound, X } from "lucide-react";
+import { SparkleAiButton } from "@/components/shop/sparkle-ai";
 import { cx } from "@/components/ui";
 import { sized } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
@@ -213,7 +214,8 @@ export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus
   const show = open && q.trim().length > 0;
   return (
     <div ref={box} className={cx("relative", className)}>
-      <form onSubmit={submit} role="search" className={cx(button && "flex gap-3")}>
+      {/* The box, its Search button and, in the shop, Sparkle AI: one row, each with complete round ends. */}
+      <form onSubmit={submit} role="search" className={cx((button || scope === "shop") && "flex items-stretch gap-2")}>
         <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" aria-hidden />
         <input id={id} type="search" enterKeyHint="search" value={q} autoFocus={autoFocus} placeholder={placeholder} aria-label={placeholder}
@@ -233,7 +235,8 @@ export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus
         )}
         {loading && <Loader2 className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-ink-muted" aria-hidden />}
         </div>
-        {button && <button type="submit" className="shrink-0 rounded-xl bg-brand-600 px-8 text-base font-bold text-white shadow-sm transition hover:bg-brand-700 xl:px-12">Search</button>}
+        {button && <button type="submit" className="shrink-0 rounded-full bg-brand-600 px-6 text-base font-bold text-white shadow-sm transition hover:bg-brand-700">Search</button>}
+        {scope === "shop" && <SparkleAiButton />}
       </form>
       {show && (
         <ul id={listId} role="listbox" className="absolute left-0 right-0 z-50 mt-1.5 max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-white pb-2 shadow-xl">

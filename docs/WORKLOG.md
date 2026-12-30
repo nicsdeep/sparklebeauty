@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Shorter search bar with Sparkle AI beside it; the chat is a small window at the right
+
+- **Why:** Nicholas: the search bar ran the width of the page; "Ask Sparkle" should be "Sparkle AI", sit beside the search (as on YouTube), and its chat should not open large on the left.
+- **What:** `SearchSuggest` (shop scope) is one row of complete round ends: the box, Search, and `SparkleAiButton` (`components/shop/sparkle-ai.tsx`, with `SparkleAiProvider` in the shop layout). The desktop bar is centred and at most 48rem wide (home and the header on other pages); the Shop page's live search has the button too; phones get a round Sparkle AI icon beside the search icon. The floating button on the left is gone. The chat is 22.5rem wide at the right above the WhatsApp button; on a phone it is a sheet over the lower 82% of the screen. On-screen name is "Sparkle AI" (Settings labels and the assistant's instructions too). Rule 20 updated.
+- **Tested:** `tsc`, lint, source tests; private copy on a computer and an iPhone 13 (button on home, a policy page and Shop; chat at x 1064, 360 wide; Escape closes; no sideways scroll). No typed question was sent. Smoke test rewritten; run on live after release.
+
 ## 2026-12-31 — Claude — Product page: ten rows of related products, faded stars for no reviews, nothing said twice, heart turns at once
 
 - **Why:** Nicholas's product-page brief of 2026-12-31.
