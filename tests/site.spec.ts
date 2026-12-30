@@ -127,13 +127,16 @@ test("add to cart, then the cart leads to checkout", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout/);
 });
 
-test("product page: You May Also Like keeps the shop's rows, 2 per row on a phone and 7 on a computer", async ({ page }) => {
-  for (const [width, height, perRow, shown] of [[390, 844, 2, 4], [1440, 900, 7, 7]]) {
+test("product page: You May Also Like is up to ten whole rows, 2 per row on a phone and 7 on a computer", async ({ page }) => {
+  for (const [width, height, perRow] of [[390, 844, 2], [1440, 900, 7]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/shop?category=skincare");
     await page.goto((await page.locator("article:visible h3 a").first().getAttribute("href"))!);
     const cards = page.locator("section[aria-labelledby=related-title] article:visible");
-    await expect(cards).toHaveCount(shown);
+    await expect(cards.first()).toBeVisible({ timeout: 20_000 });
+    const shown = await cards.count();
+    // Skincare has hundreds of products: ten full rows, never a part row.
+    expect(shown).toBe(perRow * 10);
     const tops = await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(tops.filter((t) => t === tops[0]).length).toBe(perRow);
   }
@@ -581,6 +584,8 @@ test("add product: typing a name offers names already in the shop, and choosing 
   expect(first.toLowerCase()).toContain("vase");
   await offered.first().click();
   await expect(name).toHaveValue(first);
+  // The cursor goes back into the box, after the name.
+  await expect(name).toBeFocused();
   // Typing is never blocked: the box still takes more words. Nothing is saved.
   await name.pressSequentially(" 400ml");
   await expect(name).toHaveValue(`${first} 400ml`);
@@ -744,15 +749,23 @@ test("a signed-in customer's account page loads, even with a hidden product on t
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
 });
 
-test("product page: photo, buying, delivery and paying, and the product information on one screen, with no boxes", async ({ page }) => {
+test("product page: photo, buying and the product information on one screen, with no boxes and nothing said twice", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(PRODUCT);
   // Nothing to open or switch: every section is a card that is already readable.
   await expect(page.getByRole("tab")).toHaveCount(0);
   const info = page.locator("#product-info");
   await expect(info.getByRole("heading", { name: "How to use" })).toBeVisible();
-  await expect(page.getByLabel("Good to know").getByText("Delivery:")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ask about this product on WhatsApp" })).toHaveAttribute("href", /wa\.me\/254702388724/);
+  // Delivery, paying and collecting are in the top bar, the footer and the policies, not repeated here.
+  await expect(page.locator("main").getByText(/^(Delivery|Pay with|Collect):/)).toHaveCount(0);
+  // The WhatsApp question carries the product's name and a link to this page.
+  const ask = page.getByRole("link", { name: "Ask about this product on WhatsApp" });
+  await expect(ask).toHaveAttribute("href", /wa\.me\/254702388724/);
+  expect(decodeURIComponent((await ask.getAttribute("href"))!)).toContain(`/product/${new URL(page.url()).pathname.split("/").pop()}`);
+  // No reviews yet: five faded stars and one way to be the first (a visitor is asked to sign in).
+  if (await page.getByRole("img", { name: "No reviews yet" }).count()) {
+    await expect(page.getByRole("link", { name: "Be the first to review" })).toHaveAttribute("href", /\/login\?next=/);
+  }
   await expect(page.locator("#reviews")).toBeVisible();
   // On a computer the Add to Cart button is on the first screen, beside the photo.
   const box = await page.getByRole("button", { name: "Add to Cart" }).first().boundingBox();

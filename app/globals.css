@@ -122,6 +122,9 @@ body {
   }
   .login-panel { margin-top: 0; }
 }
+/* The wishlist heart beats once when pressed. */
+@keyframes heart-beat { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.heart-beat { animation: heart-beat 320ms ease-out; }
 /* Admin phone menu (components/admin/shell.tsx): the drawer slides in over a softly dimmed page. */
 @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -191,29 +194,6 @@ body {
    computers. A wide screen worked by touch is a tablet; a short screen worked by touch is a phone
    on its side. components/shop/grid-columns.tsx reports the same answer to the server. */
 @custom-variant desk (@media (width >= 64rem) and (pointer: fine));
-
-/* A short product row inside another page ("You May Also Like"): used with product-grid on seven
-   cards, it keeps whole rows: 4 on a phone (2 rows), 3 on a tablet, 7 on a computer. */
-@utility product-grid-short {
-  & > :nth-child(n + 5) {
-    display: none;
-  }
-  @media (width >= 40rem) {
-    & > :nth-child(n + 4) {
-      display: none;
-    }
-  }
-  @media (width >= 64rem) and (pointer: fine) {
-    & > :nth-child(n) {
-      display: flex;
-    }
-  }
-  @media (pointer: coarse) and (height <= 500px) {
-    & > :nth-child(4) {
-      display: flex;
-    }
-  }
-}
 
 /* Cards per row and the space between them, for the grid and the sideways row alike. */
 :root {

@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Product page: ten rows of related products, faded stars for no reviews, nothing said twice, heart turns at once
+
+- **Why:** Nicholas's product-page brief of 2026-12-31.
+- **What:** "You May Also Like" is ten whole rows (20/30/70), closest first: same category and brand, the category, then the department (a query; `product-grid-short` is deleted). No reviews shows five faded stars and a "Be the first to review" button (to the form for a buyer, to sign-in for a visitor; only buyers may review, as before). The Delivery / Pay with / Collect lines are gone from the product page. "Ask about this product on WhatsApp" sends the product's name, price and page link, and the page has `og:image` so the link shows the photo. The information columns pack (CSS columns), so a short section beside a long one leaves no gap. The wishlist heart turns and beats the moment it is pressed (`useWishlist`, `components/shop/card-actions.tsx`), on cards and the product page; a visitor is still taken to sign in. Rule 8 updated. The name-suggestion smoke test waits for the cursor to return.
+- **Tested:** `tsc`, lint, source tests; private copy on a computer and an iPhone 13 (70 and 20 related, no sideways scroll, no errors). Smoke tests updated; run on live after release.
+- **Not done:** ordering or paying inside WhatsApp; the search bar and Sparkle AI (next PR).
+
 ## 2026-12-31 — Claude — Choosing a suggested product name puts the cursor back at the end of the name
 
 - **Why:** the live-site test for the name suggestions failed: after choosing a name, typing went to the start of the box (" 400mlVaselina Lip Balm").
