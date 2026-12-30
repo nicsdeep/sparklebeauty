@@ -54,7 +54,9 @@ export function AskSparkle() {
     // The last few messages give "a cheaper one" its meaning; the server cuts them short again.
     const earlier = messages.slice(1).slice(-6).map((m) => ({ role: m.from === "customer" ? "user" as const : "assistant" as const, content: m.text }));
     setText(""); say({ from: "customer", text: question }); setBusy(true);
-    const res = await safeAction(() => askSparkle(question, earlier));
+    // The products on screen (the latest ones shown), so "which is best?" is answered about them.
+    const shown = [...messages].reverse().find((m) => m.products?.length)?.products?.map((p) => p.id) ?? [];
+    const res = await safeAction(() => askSparkle(question, earlier, shown));
     setBusy(false);
     say(res.ok ? { from: "sparkle", ...res.data } : { from: "sparkle", text: res.error });
     input.current?.focus({ preventScroll: true });
