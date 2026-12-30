@@ -2,11 +2,11 @@ import Link from "next/link";
 import { BadgeCheck, ChevronRight, LayoutGrid, PackageOpen, ShieldCheck } from "lucide-react";
 import { SearchSuggest } from "@/components/search-suggest";
 import { CATEGORY_ICONS } from "@/components/shop/category-icons";
-import { ProductGrid } from "@/components/shop/product-card";
-import { cardsPerPage, cardsPerRow } from "@/lib/cards";
+import { ProductGrid, ProductRow } from "@/components/shop/product-card";
+import { cardsPerPage, cardsPerRow, cardsPerScrollRow } from "@/lib/cards";
 import { Hero } from "@/components/shop/hero";
 import { ViewAll } from "@/components/shop/view-all";
-import { getStock, getWishlistIds, inStockOnly, listProducts, type Product } from "@/lib/catalog";
+import { getStock, getWishlistIds, inStockOnly, listProducts, searchShop, type Product } from "@/lib/catalog";
 import { CATEGORY_IMAGES, isStockPhoto, sized } from "@/lib/images";
 import { getHeroBanner } from "@/lib/hero";
 import { createClient } from "@/lib/supabase/server";
@@ -58,7 +58,7 @@ const SPARE = 10;
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const [perSection, perRow] = await Promise.all([cardsPerPage(), cardsPerRow()]);
+  const [perSection, perRow, perScroll] = await Promise.all([cardsPerPage(), cardsPerRow(), cardsPerScrollRow()]);
   const [hero, photos, latest, wishlist, { data: popularIds }] = await Promise.all([
     getHeroBanner(),
     categoryPhotos(),
@@ -66,6 +66,9 @@ export default async function HomePage() {
     getWishlistIds(),
     supabase.rpc("popular_product_ids", { p_limit: 24 }),
   ]);
+  // One row per category, in stock only, that scrolls sideways (remembered searches: lib/catalog.ts).
+  const shelves = (await Promise.all(CATEGORIES.map(async (c) => ({ ...c, products: (await searchShop({ category: c.slug }, 0, perScroll)).products }))))
+    .filter((c) => c.products.length >= perRow);
   const trust = [
     { Icon: ShieldCheck, title: "Secure Payments", text: "M-Pesa, card or cash", href: "/policies" },
     { Icon: BadgeCheck, title: "Trusted Store", text: "Original products, trusted brands", href: "/shop#brands" },
@@ -74,7 +77,7 @@ export default async function HomePage() {
   // Best sellers with their own photo, in sales order, not repeating New Arrivals.
   // Only what is in stock is shown (lib/catalog.ts inStockOnly).
   const ranked = popularIds?.length ? await listProducts({ ids: popularIds as string[], withPhoto: true }) : [];
-  const stock = await getStock([...latest, ...ranked].flatMap((p) => p.variants.map((v) => v.id)));
+  const stock = await getStock([...latest, ...ranked, ...shelves.flatMap((c) => c.products)].flatMap((p) => p.variants.map((v) => v.id)));
   const newest = inStockOnly(latest, stock).slice(0, perSection);
   const inStock = inStockOnly(ranked, stock);
   const best = ((popularIds ?? []) as string[]).filter((id) => !newest.some((p) => p.id === id))
@@ -157,6 +160,17 @@ export default async function HomePage() {
           <ProductGrid products={popular} stock={stock} wishlist={wishlist} />
         </section>
       )}
+
+      {/* Each category as one row to swipe or arrow through; "View all" opens its Shop page. */}
+      {shelves.map((c) => {
+        const products = inStockOnly(c.products, stock);
+        return products.length >= perRow && (
+          <section key={c.slug} aria-labelledby={`shelf-${c.slug}`}>
+            <SectionHeader id={`shelf-${c.slug}`} title={c.name} href={`/shop?category=${c.slug}`} label={`All ${c.name.toLowerCase()}`} />
+            <ProductRow label={c.name} products={products} stock={stock} wishlist={wishlist} />
+          </section>
+        );
+      })}
     </div>
   );
 }

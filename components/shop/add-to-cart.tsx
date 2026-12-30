@@ -72,8 +72,8 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
   const off = discountPercent(variant.price, variant.compare_at);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-3">
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-4xl font-extrabold tracking-tight text-brand-600">{kes(unit)}</span>
         {unit < variant.price ? <span className="text-lg text-ink-muted line-through">{kes(variant.price)}</span>
           : off && (
@@ -92,14 +92,14 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
 
       {optionKind && (
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold">{optionKind}: <span className="font-normal text-ink-muted">{variantLabel(variant)}</span></legend>
+          <legend className="mb-1 text-sm font-semibold">{optionKind}: <span className="font-normal text-ink-muted">{variantLabel(variant)}</span></legend>
           <div className="flex flex-wrap gap-2">
             {product.variants.map((v) => {
               const out = !stock[v.id]?.inStock;
               return (
                 <button key={v.id} type="button" onClick={() => { setVariantId(v.id); setQty(1); }}
                   aria-pressed={v.id === variantId}
-                  className={cx("min-w-16 rounded-xl border px-4 py-2.5 text-[15px] font-semibold transition",
+                  className={cx("min-w-16 rounded-xl border px-4 py-1.5 text-[15px] font-semibold leading-tight transition",
                     v.id === variantId ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line hover:border-brand-200",
                     out && "text-ink-muted line-through decoration-1")}>
                   {variantLabel(v)}
@@ -111,25 +111,23 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
         </fieldset>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-semibold">Quantity</span>
-        <div className="flex items-center rounded-full border border-line">
-          <button type="button" className="p-3 disabled:opacity-40" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity"><Minus className="size-4" /></button>
-          <span className="w-8 text-center font-semibold" aria-live="polite">{qty}</span>
-          <button type="button" className="p-3 disabled:opacity-40" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label="Increase quantity"><Plus className="size-4" /></button>
+      {/* Quantity and the three buttons in one row: nothing between the price and buying. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex h-12 shrink-0 items-center rounded-full border border-line" role="group" aria-label="Quantity">
+          <button type="button" className="grid size-11 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity"><Minus className="size-4" /></button>
+          <span className="w-6 text-center font-semibold" aria-live="polite">{qty}</span>
+          <button type="button" className="grid size-11 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label="Increase quantity"><Plus className="size-4" /></button>
         </div>
-        {inCart > 0 && <span className="text-sm text-ink-muted">{inCart} already in your cart</span>}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <Button size="lg" className="col-span-2 sm:col-span-1" disabled={maxQty < 1} onClick={() => addToCart(false)}>
-          {added ? <><Check className="size-5" /> Added to Cart</> : maxQty < 1 && s?.inStock ? "All stock in your cart" : s?.inStock ? <><ShoppingCart className="size-5" /> Add to Cart</> : "Out of Stock"}
+        <Button size="lg" className="min-w-0 flex-1 basis-40 whitespace-nowrap px-4" disabled={maxQty < 1} onClick={() => addToCart(false)}>
+          {added ? <><Check className="size-5 shrink-0" /> Added to Cart</> : maxQty < 1 && s?.inStock ? "All stock in your cart" : s?.inStock ? <><ShoppingCart className="size-5 shrink-0" /> Add to Cart</> : "Out of Stock"}
         </Button>
-        <Button size="lg" variant="secondary" disabled={maxQty < 1} onClick={() => addToCart(true)}>Buy Now</Button>
-        <Button size="lg" variant="secondary" onClick={wishlist} disabled={pending} aria-pressed={saved}>
-          <Heart className={cx("size-5 shrink-0", saved && "fill-brand-600 text-brand-600")} /> {saved ? "Saved" : "Wishlist"}
+        <Button size="lg" variant="secondary" className="min-w-0 flex-1 basis-24 whitespace-nowrap px-4" disabled={maxQty < 1} onClick={() => addToCart(true)}>Buy Now</Button>
+        {/* A heart, like the one on every card; its name is read out. */}
+        <Button size="lg" variant="secondary" className="size-12 shrink-0 px-0" onClick={wishlist} disabled={pending} aria-pressed={saved} title={saved ? "Saved to your wishlist" : "Add to wishlist"}>
+          <Heart className={cx("size-5 shrink-0", saved && "fill-brand-600 text-brand-600")} /><span className="sr-only">{saved ? "Saved" : "Wishlist"}</span>
         </Button>
       </div>
+      {inCart > 0 && <p className="-mt-1 text-sm text-ink-muted">{inCart} already in your cart</p>}
       {added && (
         <p className="rounded-xl bg-mint-bg px-4 py-3 text-mint-fg" role="status">
           Added to your cart. <a href="/cart" className="font-semibold underline">View cart</a>

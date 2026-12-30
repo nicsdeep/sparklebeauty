@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Seven cards per row, sixty rows, sideways category rows, tighter product page
+
+- **Why:** Nicholas: 7 cards per row on a computer so cards are not so big; 60 rows per Shop page (phones too: scrolling down is easy); categories you can scroll left and right; no white space above the buy buttons; the information sections in even columns; the product's options as small cards beside the photo that react to the mouse; a little more description on a card.
+- **What:** `--cards` and `--card-gap` (`app/globals.css`) now set the row size for `product-grid` and the new `product-row`; computers 7 per row; the `desk:` variant sizes card text for the smaller card. `lib/cards.ts`: `cardsPerRow()` 2/3/7 (cookie value "7"), `cardsPerPage()` 10/9/14, `cardsPerShopPage()` 60 rows (120/180/420), `cardsPerScrollRow()`. Home: one sideways row per category (`ProductRow`, `components/shop/scroll-row.tsx`: swipe, arrows on a computer, arrow keys), from `searchShop()` (remembered), in stock only. Product page: quantity and the buttons in one row (the wishlist is a heart), option cards beside the photo (`ProductGallery options`; they lift and tilt under the mouse), information in two equal ruled columns, You May Also Like 7. `cardLine()` adds the first benefit when it says something new; three lines. Migration `20261231090000_shop_search_long_pages.sql`: `shop_search()` page cap 100 → 500, nothing else. Rule 8 updated. Smoke tests updated; a new one for the sideways row.
+- **Not done:** descriptions written by AI. Rule 20 has a person approve each AI text, the OpenAI account allows 50 requests a day, and wellness wording must come from the label; asked Nicholas.
+- **Tested:** `tsc`, lint, source tests; the migration in a rollback-only block on live (420 ids returned, nothing left behind); private copy on a computer and an iPhone: 7 per row, the row arrow moves one screen, product page on one screen, no sideways page scroll, no page errors. The private copy could show only 100 cards a page until the migration is applied.
+
 ## 2026-12-30 — Claude — Smoke test follows the ten-row Shop page
 
 - **Why:** after the ten-row change (#264) the live-site run failed on "shop filters run in the database": the test still expected "Showing 1–10 of N" and the page now says "Showing 1–50". The site was right; the test was missed.

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PackageCheck } from "lucide-react";
 import { ProductImage } from "@/components/shop/product-image";
 import { QuickAdd, WishlistHeart } from "@/components/shop/card-actions";
+import { ScrollRow } from "@/components/shop/scroll-row";
 import { discountPercent, kes } from "@/lib/format";
 import { productStock, type Product, type Stock } from "@/lib/catalog";
 
@@ -14,9 +15,21 @@ export function commonSize(product: Product) {
 /** "Aifasi · 500 ml": the brand (or category), plus the size when every option is the same size. */
 export const brandAndSize = (product: Product) => [product.brand ?? product.category.name, commonSize(product)].filter(Boolean).join(" · ");
 
-/** The card's one line about the product: its short description, else its first benefit, else how its description starts. */
-export const cardLine = (product: Product) =>
-  product.details.short_description ?? product.benefits[0] ?? product.description?.split(/(?<=[.!?])\s/)[0] ?? "";
+/**
+ * The card's few words about the product, all from its own record: its short description (else
+ * how its description starts), then its first benefit when that says something more. Three lines
+ * at most on the card.
+ */
+export function cardLine(product: Product) {
+  const first = product.details.short_description ?? product.description?.split(/(?<=[.!?])\s/)[0] ?? "";
+  const benefit = product.benefits[0] ?? "";
+  if (!first) return benefit;
+  // Left out when it only says the first part again (most of its words are already there).
+  const said = new Set(first.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+  const words = benefit.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+  if (!words.length || words.filter((w) => said.has(w)).length * 2 >= words.length) return first;
+  return `${first.replace(/[.!]?$/, ".")} ${benefit}`;
+}
 
 /**
  * Product card (Nicholas, 2026-12-02/09; no box around it since 2026-12-30: the photo is the card, on a white page): only the product's own photo, the heart, name, brand and
@@ -53,16 +66,16 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
       <div className="flex flex-1 flex-col px-0.5 pt-2">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-[15px]">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-[15px] desk:text-sm">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
-        <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{brandAndSize(product)}</p>
-        <p data-card-line className="mt-1 line-clamp-2 text-xs leading-snug text-ink sm:text-[13px]">{cardLine(product)}</p>
+        <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm desk:text-xs">{brandAndSize(product)}</p>
+        <p data-card-line className="mt-1 line-clamp-3 text-xs leading-snug text-ink sm:text-[13px] desk:text-xs">{cardLine(product)}</p>
         <div className="mt-auto flex items-end justify-between gap-1 pt-2 sm:gap-2 sm:pt-2.5">
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-              <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-lg">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
-              {off && <s className="whitespace-nowrap text-xs text-ink-muted sm:text-sm"><span className="sr-only">Was </span>{kes(cheapest.compare_at)}</s>}
+              <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-lg desk:text-[15px]">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
+              {off && <s className="whitespace-nowrap text-xs text-ink-muted sm:text-sm desk:text-xs"><span className="sr-only">Was </span>{kes(cheapest.compare_at)}</s>}
             </p>
             {s.inStock && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-mint-fg"><PackageCheck className="size-3.5 shrink-0" aria-hidden />In stock</p>}
           </div>
@@ -74,11 +87,11 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
 }
 
 /**
- * Product cards: two to a row and five rows (10) on phones, upright or on their side; three to a
- * row and three rows (9) on tablets, upright or on their side (Nicholas, 2026-12-25); five to a row
- * and two rows (10) on desktops (2026-12-21). The `product-grid` utility (app/globals.css) decides. Pages
- * pick the count with `cardsPerPage()` (`lib/cards.ts`); 9 is also the side panel's "You May Also
- * Like" count. A Shop page is ten rows of the same row size (`cardsPerShopPage()`, `long`).
+ * Product cards: two to a row on phones and three on tablets, upright or on their side (Nicholas,
+ * 2026-12-25); seven to a row on computers (2026-12-31). The `product-grid` utility
+ * (app/globals.css) decides. A home section is whole rows (`cardsPerPage()`, `lib/cards.ts`: 10,
+ * 9 or 14 cards; 9 is the tablet's). A Shop page is sixty rows (`cardsPerShopPage()`, `long`). A
+ * home category row scrolls sideways (`ProductRow`).
  */
 export const CARDS_PER_PAGE = 9;
 
@@ -86,14 +99,28 @@ export function ProductGrid({ products, stock, wishlist = [], long = false }: {
   products: Product[];
   stock: Record<string, Stock>;
   wishlist?: string[];
-  /** A Shop page of ten rows (`cardsPerShopPage()`), not a home section of two or three. */
+  /** A Shop page of sixty rows (`cardsPerShopPage()`), not a home section of two or three. */
   long?: boolean;
 }) {
   return (
     <div className={long ? "product-grid product-grid-long" : "product-grid"}>
       {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} priority={i < 3} />
+        <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} priority={i < 7} />
       ))}
     </div>
+  );
+}
+
+/** The same cards in one row that scrolls sideways (a home category row). `label` names the row for screen readers. */
+export function ProductRow({ label, products, stock, wishlist = [] }: {
+  label: string;
+  products: Product[];
+  stock: Record<string, Stock>;
+  wishlist?: string[];
+}) {
+  return (
+    <ScrollRow label={label}>
+      {products.map((p) => <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} />)}
+    </ScrollRow>
   );
 }

@@ -14,11 +14,12 @@ import { getUser } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/store";
 import { PAY_WITH, deliverySummary, whatsappHref } from "@/lib/store-types";
 import { formatDate } from "@/lib/format";
+import { variantLabel } from "@/lib/variant";
 import { quoteCart } from "../../actions";
 import { productInfo } from "@/lib/product-details";
 
 /** "You May Also Like" loads one desktop row; phones show 4 of them and tablets 3 (product-grid-short). */
-const RELATED = 5;
+const RELATED = 7;
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -98,9 +99,10 @@ export default async function ProductPage({ params }: Params) {
       <SelectedVariantProvider initial={(product.variants.find((v) => stock[v.id]?.inStock) ?? product.variants[0]).id}>
       {/* One screen, no boxes (Nicholas, 2026-12-30): the photo, what it is and how to buy it with
           delivery and paying under the buttons, and the product's information beside them. */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,1fr)] xl:gap-7">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,27rem)_minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-6">
         <ProductGallery images={product.images} category={product.category.slug} name={product.name}
-          variantImages={Object.fromEntries(product.variants.filter((v) => v.image).map((v) => [v.id, v.image!]))} />
+          variantImages={Object.fromEntries(product.variants.filter((v) => v.image).map((v) => [v.id, v.image!]))}
+          options={product.variants.filter((v) => stock[v.id]?.inStock).map((v) => ({ id: v.id, label: variantLabel(v) }))} />
 
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-brand-700">
@@ -117,9 +119,9 @@ export default async function ProductPage({ params }: Params) {
             ) : null}
             {sold && <span className="font-semibold text-ink">{sold}</span>}
           </div>
-          {info.lead && <p className="mt-1 text-[16px] leading-snug text-ink-muted">{info.lead}</p>}
+          {info.lead && <p className="mt-0.5 text-[16px] leading-snug text-ink-muted">{info.lead}</p>}
 
-          <div className="mt-3">
+          <div className="mt-1.5">
             <AddToCart product={product} stock={stock} breaks={breaks} wishlisted={wishlist.includes(product.id)} />
           </div>
 
@@ -135,9 +137,10 @@ export default async function ProductPage({ params }: Params) {
 
         {cards.length > 0 && (
           <section id="product-info" aria-label="Product information"
-            className="grid scroll-mt-28 content-start gap-x-6 gap-y-4 border-t border-line pt-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4 xl:col-span-1 xl:grid-cols-2 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
+            className="grid scroll-mt-28 content-start gap-x-6 sm:grid-cols-2 lg:col-span-2 xl:col-span-1 xl:border-l xl:border-line xl:pl-6">
+            {/* Two equal columns, every section ruled off the same way, so the rows line up. */}
             {cards.map((c) => (
-              <article key={c.id} id={`panel-${c.id}`}>
+              <article key={c.id} id={`panel-${c.id}`} className="border-t border-line py-3 xl:[&:nth-child(-n+2)]:border-t-0 xl:[&:nth-child(-n+2)]:pt-0">
                 <h2 className={c.warn ? "flex items-center gap-1.5 text-[17px] font-bold text-amber-fg" : "text-[17px] font-bold text-brand-700"}>
                   {c.warn && <CircleAlert className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />}{c.label}
                 </h2>
@@ -159,7 +162,7 @@ export default async function ProductPage({ params }: Params) {
             <h2 id="related-title" className="text-xl font-bold tracking-tight sm:text-2xl">You May Also Like</h2>
             <ViewAll href={`/shop?category=${product.category.slug}`} label={`All ${product.category.name.toLowerCase()}`} />
           </div>
-          {/* The shop's own cards and rows (2, 3 or 5 across), kept short: see product-grid-short. */}
+          {/* The shop's own cards and rows (2, 3 or 7 across), kept short: see product-grid-short. */}
           <div className="product-grid product-grid-short">
             {related.map((p) => <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} />)}
           </div>

@@ -59,13 +59,13 @@ test("admin pages have no sideways scrolling on a phone", async ({ page }) => {
   }
 });
 
-test("home New Arrivals: at most 10 cards on a computer, and View all opens the same products first", async ({ page }) => {
+test("home New Arrivals: at most 14 cards on a computer, and View all opens the same products first", async ({ page }) => {
   await page.goto("/");
   const section = page.locator('section[aria-labelledby="new-title"]');
   await page.waitForLoadState("networkidle");
   const titles = await section.locator("article:visible h3").allTextContents();
   expect(titles.length).toBeGreaterThan(0);
-  expect(titles.length).toBeLessThanOrEqual(10);
+  expect(titles.length).toBeLessThanOrEqual(14);
   await section.getByRole("link", { name: "All new arrivals" }).click();
   await expect(page).toHaveURL(/\/shop\?sort=newest/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New Arrivals");
@@ -73,10 +73,10 @@ test("home New Arrivals: at most 10 cards on a computer, and View all opens the 
   expect((await page.locator("article:visible h3").allTextContents()).slice(0, titles.length)).toEqual(titles);
 });
 
-test("shop pages hold ten whole rows: 2 per row on a phone, 3 on a tablet (upright or on its side), 5 on a computer, and Back from a product returns to the same page", async ({ page, browser }) => {
+test("shop pages hold sixty whole rows: 2 per row on a phone, 3 on a tablet (upright or on its side), 7 on a computer, and Back from a product returns to the same page", async ({ page, browser }) => {
   const perRow = (p: typeof page) => p.locator("article:visible").evaluateAll((els) => { const top = els[0].getBoundingClientRect().top; return els.filter((el) => el.getBoundingClientRect().top === top).length; });
   // [device, cards per row, cards per page]. An iPad calls itself a Mac, so its page is corrected once it reports its row size.
-  for (const [device, row, count] of [["iPhone 13", 2, 20], ["iPhone 13 landscape", 2, 20], ["iPad (gen 7)", 3, 30], ["iPad (gen 7) landscape", 3, 30], ["iPad Pro 11 landscape", 3, 30]] as const) {
+  for (const [device, row, count] of [["iPhone 13", 2, 120], ["iPhone 13 landscape", 2, 120], ["iPad (gen 7)", 3, 180], ["iPad (gen 7) landscape", 3, 180], ["iPad Pro 11 landscape", 3, 180]] as const) {
     const context = await browser.newContext({ ...devices[device] });
     const devicePage = await context.newPage();
     await devicePage.goto("/shop?page=2");
@@ -86,14 +86,25 @@ test("shop pages hold ten whole rows: 2 per row on a phone, 3 on a tablet (uprig
   }
   await page.goto("/shop?page=2");
   const cards = page.locator("article:visible");
-  await expect(cards).toHaveCount(50);
-  expect(await perRow(page)).toBe(5);
+  await expect(cards).toHaveCount(420);
+  expect(await perRow(page)).toBe(7);
   const first = await cards.first().locator("h3").textContent();
   await cards.first().locator("h3 a").click();
   await expect(page).toHaveURL(/\/product\//);
   await page.goBack();
   await expect(page).toHaveURL(/page=2/);
   await expect(page.locator("article:visible").first().locator("h3")).toHaveText(first ?? "");
+});
+
+test("home: each category is a row that moves sideways with its arrow", async ({ page }) => {
+  await page.goto("/");
+  const row = page.getByRole("group", { name: "Skincare" });
+  await row.scrollIntoViewIfNeeded();
+  await expect(row.locator("article").first()).toBeVisible();
+  expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await page.getByRole("button", { name: "More Skincare" }).click();
+  await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("choosing a size shows that size's photo", async ({ page }) => {
@@ -115,8 +126,8 @@ test("add to cart, then the cart leads to checkout", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout/);
 });
 
-test("product page: You May Also Like keeps the shop's rows, 2 per row on a phone and 5 on a computer", async ({ page }) => {
-  for (const [width, height, perRow, shown] of [[390, 844, 2, 4], [1440, 900, 5, 5]]) {
+test("product page: You May Also Like keeps the shop's rows, 2 per row on a phone and 7 on a computer", async ({ page }) => {
+  for (const [width, height, perRow, shown] of [[390, 844, 2, 4], [1440, 900, 7, 7]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/shop?category=skincare");
     await page.goto((await page.locator("article:visible h3 a").first().getAttribute("href"))!);
@@ -660,7 +671,7 @@ test("shop filters run in the database: a price filter holds on every card, and 
     const price = Number(text.match(/KES\s*([\d,]+)/)![1].replace(/,/g, ""));
     expect(price).toBeLessThanOrEqual(300);
   }
-  await expect(page.getByText(new RegExp(`^Showing 1\\D50 of ${total} products$`)).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Showing 1\\D${Math.min(total, 420)} of ${total} products$`)).filter({ visible: true })).toBeVisible();
 });
 
 test("every announcement bar message links to a page that exists", async ({ page }) => {

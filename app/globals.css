@@ -184,12 +184,14 @@ body {
   }
 }
 
-/* Product grids (AGENTS §10 rule 8; Nicholas, 2026-12-25): 2 per row on phones, upright or on their
-   side; 3 per row on tablets, upright or on their side; 5 per row on desktops. A wide screen
-   worked by touch is a tablet; a short screen worked by touch is a phone on its side.
-   components/shop/grid-columns.tsx reports the same answer to the server. */
-/* A short product row inside another page ("You May Also Like"): used with product-grid on five
-   cards, it keeps whole rows: 4 on a phone (2 rows), 3 on a tablet, 5 on a computer. */
+/* Product grids (AGENTS §10 rule 8; Nicholas, 2026-12-25 and 2026-12-31): 2 per row on phones,
+   upright or on their side; 3 per row on tablets, upright or on their side; 7 per row on
+   computers. A wide screen worked by touch is a tablet; a short screen worked by touch is a phone
+   on its side. components/shop/grid-columns.tsx reports the same answer to the server. */
+@custom-variant desk (@media (width >= 64rem) and (pointer: fine));
+
+/* A short product row inside another page ("You May Also Like"): used with product-grid on seven
+   cards, it keeps whole rows: 4 on a phone (2 rows), 3 on a tablet, 7 on a computer. */
 @utility product-grid-short {
   & > :nth-child(n + 5) {
     display: none;
@@ -211,22 +213,28 @@ body {
   }
 }
 
-@utility product-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem;
+/* Cards per row and the space between them, for the grid and the sideways row alike. */
+:root {
+  --cards: 2;
+  --card-gap: 0.625rem;
   @media (width >= 40rem) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    --cards: 3;
+    --card-gap: 1rem;
   }
   @media (width >= 64rem) and (pointer: fine) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    --cards: 7;
   }
   @media (pointer: coarse) and (height <= 500px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cards: 2;
   }
-  /* 3 per row: a page made for 10 cards (the first visit, before the screen has reported its row
-     size) leaves the tenth to the next page, which starts with it, so rows stay whole. */
+}
+
+@utility product-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
+  gap: var(--card-gap);
+  /* 3 per row: a section made for 10 or 14 cards (the first visit, before the screen has reported
+     its row size) shows 9, so rows stay whole. */
   @media (40rem <= width < 64rem) and (not ((pointer: coarse) and (height <= 500px))),
     (width >= 64rem) and (not (pointer: fine)) and (not ((pointer: coarse) and (height <= 500px))) {
     & > :nth-child(n + 10) {
@@ -235,17 +243,39 @@ body {
   }
 }
 
-/* A Shop page of ten rows. 3 per row: a page made for 50 cards (the first visit, before the
-   screen has reported its row size) shows 48, sixteen whole rows. */
+/* A Shop page of sixty rows: 120, 180 or 420 cards, each a whole number of rows of three too, so
+   nothing is hidden. Cards far down the page are not laid out until they are near the screen. */
 @utility product-grid-long {
-  @media (40rem <= width < 64rem) and (not ((pointer: coarse) and (height <= 500px))),
-    (width >= 64rem) and (not (pointer: fine)) and (not ((pointer: coarse) and (height <= 500px))) {
-    & > :nth-child(n + 10) {
-      display: flex;
-    }
-    & > :nth-child(n + 49) {
-      display: none;
-    }
+  & > :nth-child(n + 10) {
+    display: flex;
+  }
+  & > :nth-child(n + 29) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 22rem;
+  }
+}
+
+/* A row of the same cards that scrolls sideways (a home category row): the cards are exactly as
+   wide as in the grid, and a swipe or the arrows move one screen at a time. */
+@utility product-row {
+  display: grid;
+  gap: var(--card-gap);
+  grid-auto-flow: column;
+  /* On a touch screen the next card shows a little, so it is plain there is more to swipe to. */
+  --peek: 0;
+  @media (pointer: coarse) {
+    --peek: 0.22;
+  }
+  grid-auto-columns: calc((100% - var(--cards) * var(--card-gap)) / (var(--cards) + var(--peek)));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  & > * {
+    scroll-snap-align: start;
+  }
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 

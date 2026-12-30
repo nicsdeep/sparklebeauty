@@ -18,12 +18,13 @@ export function GridColumns() {
   useEffect(() => {
     const phone = window.matchMedia(PHONE), desktop = window.matchMedia(DESKTOP);
     const sync = () => {
-      const cols = phone.matches ? "2" : desktop.matches ? "5" : "3";
+      const cols = phone.matches ? "2" : desktop.matches ? "7" : "3";
       const now = document.cookie.split("; ").find((c) => c.startsWith(`${GRID_COOKIE}=`))?.split("=")[1];
       if (now === cols) return;
       document.cookie = `${GRID_COOKIE}=${cols}; path=/; max-age=31536000; samesite=lax`;
-      // 9 cards for 3 per row, 10 for 2 or 5: only a change to or from 3 changes the page.
-      if (now ? (now === "3") !== (cols === "3") : cols === "3") router.refresh();
+      // A page is counted in rows of this size. On a first visit the server guessed from the
+      // browser's name, which is only wrong for a tablet (an iPad calls itself a Mac).
+      if (now || cols === "3") router.refresh();
     };
     sync();
     phone.addEventListener("change", sync);
