@@ -127,7 +127,7 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
         </Button>
         <Button size="lg" variant="secondary" disabled={maxQty < 1} onClick={() => addToCart(true)}>Buy Now</Button>
         <Button size="lg" variant="secondary" onClick={wishlist} disabled={pending} aria-pressed={saved}>
-          <Heart className={cx("size-5", saved && "fill-brand-600 text-brand-600")} /> {saved ? "Saved" : "Wishlist"}
+          <Heart className={cx("size-5 shrink-0", saved && "fill-brand-600 text-brand-600")} /> {saved ? "Saved" : "Wishlist"}
         </Button>
       </div>
       {added && (

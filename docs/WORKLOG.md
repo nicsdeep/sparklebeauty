@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — White shop, cards without boxes, one-screen product page, ten rows, faster search
+
+- **Why:** Nicholas chose, from pictures: a white page with no card boxes (look 2 of 4), the product page with everything on one screen (look A of 2), and ten rows per Shop page; and asked for search to be quick.
+- **What:** `app/(shop)/layout.tsx` drops the blush page background. `ProductCard` has no border, background or shadow: the photo (rounded) is the card. Product page (`app/(shop)/product/[slug]/page.tsx`): three columns on a wide screen (photo, buying, information), no boxes; "Good to know" is three lines and a WhatsApp link under the buttons; key facts are one line; information sections are plain headed lists; reviews are a ruled section; `AddToCart` spacing tightened. `cardsPerShopPage()` (`lib/cards.ts`): ten rows (50, 30, 20); `ProductGrid long` and the `product-grid-long` utility. Home sections unchanged. Speed: `searchShop()` for customers goes through `rememberedShop` (`unstable_cache`, 60 s, tag `CATALOG_TAG` in `lib/catalog-tag.ts`), read with a signed-out client; `listProducts()` takes an optional client; every Admin action that revalidated a layout now also clears the tag. Rule 8 rewritten.
+- **Found:** the slowness is the database, not the search: `shop_search()` runs in about 25 ms, but the instance is the smallest size (224 MB of buffers) and one request through the API took 0.4 to 7 s under a burst (the live test suite was running). Told Nicholas; a larger database size is his decision.
+- **Tested:** `tsc`, lint, source tests. Private copy against the live database: Shop shows 50 cards on a computer and 20 on a phone; the product page fits one computer screen (Adora Antidandruff, Amara Cocoa Butter Lotion) and stacks on a phone with no sideways scroll; no page errors. Smoke tests updated (ten rows; product page). Live timings in the PR after deploy.
+
 ## 2026-12-30 — Claude — Ask Sparkle answers from the database first
 
 - **Why:** Nicholas typed "Do you have wigs" on his phone and got "Sorry, I can't answer right now" twice: every typed question went to OpenAI, and the account's free allowance (50 requests a day) was used up. His instruction: the database is the source of truth; use AI only for what the database cannot answer; for "which is best" compare by sales, descriptions and the customer's need, and ask the customer a question first.
