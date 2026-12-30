@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — 61 product photos on a white and pink background (data only)
+
+- **Why:** Nicholas chose "white centre with pink glow" from six backgrounds drawn for him, and approved putting the clean ones live.
+- **What:** no code. For 61 of the 66 products that have their own photo, the product was cut out of its shop photo and placed on the background (1200 × 1200 JPEG; the pack and label are the real photo, unchanged). Each new picture is `glow-<id>.jpg` in the product's own folder in the `product-images` bucket and is now first in `products.image_urls`; the shop photo stays as the second photo, so any product can be switched back in Admin, Products. Five keep their shop photo because the cut-out was not clean: Beauty Aifasi Hair Styling Mousse, Daynee Cranberry Gummies, Daynee Flat Tummy Gummies, Lush Mega Braids, Nice & Lovely Glycerine Lotion. The cutting tool ran on Claude's side only and is not part of the site (it is AGPL).
+- **Tested:** all 61 files answer on their public address; the live Shop and a product page show the new photo first and the shop photo second, on a computer and a phone.
+
 ## 2026-12-30 — Claude — Ask Sparkle answers follow-up questions
 
 - **Why:** Nicholas asked "do you have wigs?", then "which is the best among them all?", and got the same three products again with no answer. The AI only sorted each message into a search.
