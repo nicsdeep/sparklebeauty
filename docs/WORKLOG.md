@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — Product page: compact, everything on one screen, no tabs
+
+- **Why:** Nicholas approved the look on 2026-12-30: no large white spaces, a smaller photo, details clear enough that a customer need not call, health products explained plainly, small square photos beside the main one.
+- **What (`app/(shop)/product/[slug]/page.tsx`):** three columns on a wide screen: photo (about 60% of its old size), a buying card (name, lead, price, options, buttons, up to four key facts), and "Good to know" (delivery from `deliverySummary()`, ways to pay, where to collect, "Ask about this product on WhatsApp" through `whatsappHref()` with the product's name). Below, each kind of information (`productInfo()`, unchanged) is an open card with short points; warnings stand out in amber. Reviews are their own card (`#reviews`, as order pages link). `components/shop/product-tabs.tsx` is deleted.
+- **Gallery (`components/shop/product-gallery.tsx`):** moving a mouse over the photo zooms in on that spot; pointing at a small photo shows it.
+- **Not done:** a turning (3D) photo needs several photos per product (23 of 1,689 have more than one); clean photo backgrounds, still to be shown as a sample. No health text was written: the cards show what the database holds.
+- **Tested:** `tsc`, lint, source tests; the product-page smoke test rewritten for the cards; a private copy on a computer and a phone (a tea, a lotion with two photos, a wig with colours).
+
 ## 2026-12-30 — Claude — Signed-out visits to Admin no longer record an error
 
 - **Why:** a status check for Nicholas found "Product list failed: Staff only" in `error_log` every five minutes since 2026-12-29. The keep-awake visit opens `/admin/products` signed out; the admin layout sent it to sign-in, but the page beside it had already asked the database, was refused, and the refusal was recorded as an error. No visitor saw anything wrong.
