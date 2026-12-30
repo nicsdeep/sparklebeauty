@@ -42,6 +42,8 @@
   /* Shop footer navy (design system: the navy shop footer) and the solid success green used for
      completed steps and ticks. Every colour in the app comes from these tokens (ALL_SYSTEMS.md §3). */
   --color-navy: #0f1738;
+  /* The shop footer: one colour only (Nicholas, 2026-12-31). */
+  --color-charcoal: #2b2d31;
   --color-mint-solid: #22a845;
 
   /* Official third-party brand colours, for their marks only (ALL_SYSTEMS.md §4). */

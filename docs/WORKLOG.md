@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Shop footer in one colour: charcoal grey
+
+- **Why:** Nicholas chose look 1 of 4 from pictures: a charcoal footer, white one-colour logo keeping the original design, white and light grey text, outlined payment marks, five columns, no pink, gradients or boxes, and a small developer credit.
+- **What:** `components/shop/footer.tsx` rewritten as one layout (five columns on a computer; stacked on tablets and phones); `--color-charcoal`; `public/brand/sparkle-logo-dark.svg` is now the approved vector with every fill white (same proportions as the logo). Rule 13's footer sentence, the design system and PROJECT_STATE updated. The phone footer's wave, gradient line and chevron list are gone.
+- **Tested:** `tsc`, lint, source tests; private copy on a computer and an iPhone 13.
+
 ## 2026-12-31 — Claude — Seven cards per row, sixty rows, sideways category rows, tighter product page
 
 - **Why:** Nicholas: 7 cards per row on a computer so cards are not so big; 60 rows per Shop page (phones too: scrolling down is easy); categories you can scroll left and right; no white space above the buy buttons; the information sections in even columns; the product's options as small cards beside the photo that react to the mouse; a little more description on a card.
