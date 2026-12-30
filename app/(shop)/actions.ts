@@ -269,9 +269,9 @@ export async function askSparkle(question: string, earlier: AskTurn[], shown: st
       return { ok: true, data: { text: more && found.length ? `Those are all the "${search}" we have in stock right now. Our team on WhatsApp can tell you what is coming.` : `I could not find "${search}" in stock right now. Try other words, or ask our team on WhatsApp.` } };
     }
     const stock = await getStock(products.flatMap((p) => p.variants.map((v) => v.id)));
-    const lead = more ? "Here are other" : sort === "price-asc" ? "The lowest priced" : sort === "price-desc" ? "The highest priced" : "";
-    const text = products.length === 1 ? (more ? "Here is one more in stock:" : "This one is in stock now:")
-      : lead ? `${lead} ${products.length} in stock now:` : `These ${products.length} are in stock now:`;
+    const n = products.length;
+    const text = n === 1 ? (more ? "Here is one more in stock:" : "This one is in stock now:")
+      : more ? `Here are ${n} others in stock now:` : sort === "price-asc" ? `The ${n} lowest priced in stock now:` : sort === "price-desc" ? `The ${n} highest priced in stock now:` : `These ${n} are in stock now:`;
     return { ok: true, data: { text, products, stock, search } };
   }
   if (intent === "delivery" || intent === "pay" || intent === "hours" || intent === "health") return { ok: true, data: { text: askAnswer(intent, await getStoreSettings()) } };

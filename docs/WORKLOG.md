@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — Ask Sparkle answers follow-up questions
+
+- **Why:** Nicholas asked "do you have wigs?", then "which is the best among them all?", and got the same three products again with no answer. The AI only sorted each message into a search.
+- **What:** the browser now sends the ids of the products on screen; `askSparkle()` reads them again from the database (in stock only) and gives their facts to the AI (`askFacts()`: name, brand, category, price range, lengths, colours, sizes, description, benefits; a wellness product gives name and price only). New intent `about`: a reply in two or three sentences from those facts, with the products it means (`picks`) beside it; an answer that names money is not shown. `products` gained `sort` (cheapest, most expensive) and `more` ("show me others" leaves out the ones on screen). Rule 20's assistant sentence updated.
+- **Tested:** `tsc`, lint, source tests. In a private copy with the real model: wigs, then "which is the best among them all?" (says what each is for), "which one is the cheapest" (names it, no price), "what is the difference between them", "show me others" (three different wigs), "thank you". **Not tested:** the last wording changes ("Here are 3 others", ask one question when the customer has not said what they want) with the model, because OpenAI's free allowance of 50 requests a day ran out during the test.
+- **Found:** without a payment method the OpenAI account allows 50 requests a day in all. After that every typed question gets "can't answer right now" until the next day. Told Nicholas.
+
 ## 2026-12-30 — Claude — Report summary: "down 99.4%", not "fell -99.4%"
 
 - **Why:** the first live summary read "Revenue fell -99.4%": the figures were sent to the AI with a minus sign, and it kept the sign after its own word.
