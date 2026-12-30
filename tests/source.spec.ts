@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { askFollowUp, askRoute, askSearches } from "../lib/ask";
 import { productType } from "../lib/product-type";
 import { callbackChecks, darajaTime, msisdn } from "../lib/mpesa";
 import { stkFailureMessage } from "../lib/mpesa-status";
@@ -222,4 +223,22 @@ test("a form with a password never puts it in the address bar", () => {
   const risky = sources.filter((f) => /<form\b/.test(f.text) && /type="password"|name="password"/.test(f.text));
   for (const f of [...risky, ...sources.filter((f) => f.path.endsWith("action-form.tsx"))])
     for (const tag of f.text.match(/<form\b[^>]*/g) ?? []) expect(tag, f.path).toContain('method="post"');
+});
+
+test("Ask Sparkle's plain rules: health first, Settings topics, follow-ups, and the words to search", () => {
+  expect(askRoute("is the gummies safe when pregnant")).toBe("health");
+  expect(askRoute("do you deliver slimming tea that cures ulcers")).toBe("health");
+  expect(askRoute("how much is delivery to Thika")).toBe("delivery");
+  expect(askRoute("can i pay with mpesa")).toBe("pay");
+  expect(askRoute("where are you located")).toBe("hours");
+  expect(askRoute("where is my order SPK-1200")).toBe("order");
+  expect(askRoute("hello")).toBe("greeting");
+  expect(askRoute("Do you have wigs")).toBeNull();
+  expect(askFollowUp("which is the best among them all?")).toBe("best");
+  expect(askFollowUp("which one is the cheapest")).toBe("cheapest");
+  expect(askFollowUp("show me others")).toBe("more");
+  expect(askFollowUp("Do you have wigs")).toBeNull();
+  expect(askSearches("Do you have wigs")).toEqual(["wigs", "wig"]);
+  expect(askSearches("I need a body lotion for dry skin")).toContain("body lotion");
+  expect(askSearches("which is the best among them all?")).toEqual([]);
 });

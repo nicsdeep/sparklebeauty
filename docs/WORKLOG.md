@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-30 — Claude — Ask Sparkle answers from the database first
+
+- **Why:** Nicholas typed "Do you have wigs" on his phone and got "Sorry, I can't answer right now" twice: every typed question went to OpenAI, and the account's free allowance (50 requests a day) was used up. His instruction: the database is the source of truth; use AI only for what the database cannot answer; for "which is best" compare by sales, descriptions and the customer's need, and ask the customer a question first.
+- **What:** `lib/ask.ts` (new, no imports): `askRoute()` (health, order, delivery, pay, hours, greeting, thanks), `askFollowUp()` (cheapest, dearest, more, best, compare), `askSearches()` (the words that could name a product). `askSparkle()` now answers in this order: fixed answers and Settings; the products on screen from the database (`product_sold_counts()` for sales): the cheapest, "show me others" (leaves out everything already shown), and "which is best?", which lists what each is and comes in, which sells most and which costs least, then asks `ASK_NEED`; a search of products in stock, including one word that is a shop category; and only then the AI. When the AI fails, the records answer (`askCompare()`, `askStandouts()`), or a plain "I did not find that" with what to try. Rule 20's assistant sentence updated; source test for the rules.
+- **Tested:** `tsc`, lint, source tests. In a private copy with the AI switched off (as on the day's limit): wigs, "which is the best among them all?", the answer to its question, cheapest, others (no repeats), difference, body lotion for dry skin, the cheapest perfume, a brand and product, braids, an order question, a health question, an unrelated question, hello, thank you: every one answered from the records, none with "can't answer". **Not tested:** the AI paths again (allowance used up); they are unchanged apart from where they are called.
+
 ## 2026-12-30 — Claude — 61 product photos on a white and pink background (data only)
 
 - **Why:** Nicholas chose "white centre with pink glow" from six backgrounds drawn for him, and approved putting the clean ones live.
