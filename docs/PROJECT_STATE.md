@@ -474,6 +474,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | 2026-11-04 | `UX_NAVIGATION_DOCTRINE.md` is a binding standard: pages for major work, drawers for context, tabs for related sections, inline for small actions, modals only for short confirmations; Back follows the real path; state is preserved; large lists are paged in the database. Every PR that changes user interaction answers its UX review (PR template) | Nicholas |
 | 2026-11-04 | Doctrine rules 22–38 added: large lists are searchable comboboxes (one shared component), filter values come from the database and depend on each other, active filters show as chips, product search and POS cards are variant-first (variant, SKU, price, compact stock), large-dataset search runs in the database | Nicholas |
 | 2026-11-03 | While on the Supabase free tier, a daily Vercel Cron job calls a read-only health check (`/api/health` → `ping()`) so the project isn't paused. It never writes data. Upgrade the plan when Sparkle is production-critical | Nicholas |
+| 2026-12-30 | The shop page is white and product cards have no box (the photo is the card); the product page shows photo, buying and information on one screen without boxes; a Shop page holds ten rows (50, 30, 20 cards). This replaces the blush page background of 2026-12-21. Customer searches are remembered for one minute (`rememberedShop`); stock is never remembered. | Nicholas chose each from pictures; the database is the smallest size and was asked afresh by every page |
 
 ## Known issues
 
