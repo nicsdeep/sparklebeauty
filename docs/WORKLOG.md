@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Admin, Products, Card descriptions: AI drafts, staff tick and publish
+
+- **Why:** Nicholas wants fuller, more appealing words on product cards using AI. Rule 20 keeps a person in charge of every AI text, so this is a screen for approving drafts, not a bulk rewrite.
+- **What:** `/admin/products/descriptions` (permission `products.edit`; under Products, More): products outside Health and Wellness, "To check" and "Checked" views, search by name, 20 a page. "Draft with AI" for one product or the page (`draftCardLine()`: facts read from the product's record on the server, through `aiDescribeProduct()` and `runAi()`, so the switch, limits and cache apply); the draft is editable, labelled "AI draft", limited to 150 characters, and saved only by "Publish ticked" (`publishCardLines()` writes `details.short_description`). "Keep as it is" marks a product checked without changing it. Migration `20261231120000_product_words_checked.sql`: `products.words_checked_at`. Rule 20 gained a sentence. Smoke test added (presses nothing that asks the AI or saves).
+- **Tested:** `tsc`, lint, source tests; migration in a rollback-only block on live. The screen needs the new column, so it was tried on the live site after the migration: see the PR.
+- **Also:** two smoke tests corrected after the sixty-row change (#266) failed the live run: skincare has no page 3 at 420 a page, and a list of 112 has no page numbers. The site was right.
+- **Note:** the OpenAI account still allows 50 requests a day until a payment method is added, so about 50 drafts a day for now.
+
 ## 2026-12-31 — Claude — Seven cards per row, sixty rows, sideways category rows, tighter product page
 
 - **Why:** Nicholas: 7 cards per row on a computer so cards are not so big; 60 rows per Shop page (phones too: scrolling down is easy); categories you can scroll left and right; no white space above the buy buttons; the information sections in even columns; the product's options as small cards beside the photo that react to the mouse; a little more description on a card.

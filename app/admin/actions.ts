@@ -579,6 +579,71 @@ export async function writeDescription(input: { name: string; brand: string; cat
   return res.ok ? { ok: true, data: res.value } : res;
 }
 
+const WELLNESS_SLUG = "health-wellness";
+const isWellness = (cat: { slug: string; parent: unknown } | null) => !cat || cat.slug === WELLNESS_SLUG || (cat.parent as { slug: string } | null)?.slug === WELLNESS_SLUG;
+
+/**
+ * Drafts the line under a product's name on its card (Admin, Products, Card descriptions), from
+ * the product's own record read here, never from the browser (lib/ai.ts). The draft is only
+ * offered: nothing is saved until staff tick it and publish. Health and wellness products are
+ * refused: their wording is typed from the label.
+ */
+export async function draftCardLine(productId: string): Promise<ActionResult<string>> {
+  if (!(await can("products.edit"))) return { ok: false, error: "You do not have permission to edit products." };
+  const supabase = await createClient();
+  const { data: p } = await supabase.from("products")
+    .select("name, brand, description, benefits, details, category:category_id(slug, name, parent:parent_id(slug, name))").eq("id", productId).maybeSingle();
+  if (!p) return { ok: false, error: "Product not found." };
+  const cat = p.category as unknown as { slug: string; name: string; parent: { slug: string; name: string } | null } | null;
+  if (isWellness(cat)) return { ok: false, error: "Health and wellness wording is typed from the product's label, not written by AI." };
+  const family = familyOf(cat!.slug, cat!.parent?.slug);
+  const facts = Object.entries((p.details ?? {}) as Record<string, unknown>)
+    .filter(([k, v]) => k in FIELDS && k !== "short_description" && k !== "description" && typeof v === "string" && v.trim())
+    .map(([k, v]): [string, string] => [fieldLabel(family, k as FieldId), (v as string).trim().slice(0, 600)]);
+  const benefits = ((p.benefits ?? []) as string[]).filter(Boolean).join("; ");
+  if (benefits) facts.push([fieldLabel(family, "benefits"), benefits.slice(0, 600)]);
+  if (p.description?.trim()) facts.push(["About this product", p.description.trim().slice(0, 600)]);
+  const res = await aiDescribeProduct({ name: p.name, brand: p.brand, category: cat!.parent ? `${cat!.parent.name}, ${cat!.name}` : cat!.name, facts });
+  if (!res.ok) return res;
+  const line = res.value.short_description.replace(/&/g, "and").trim().slice(0, 150);
+  return line.length >= 3 ? { ok: true, data: line } : { ok: false, error: "The AI gave no line for this product. Try again, or type one." };
+}
+
+/**
+ * Publishes the card lines staff ticked: each becomes the product's short description
+ * (`products.details.short_description`) and the product is marked checked. Returns how many.
+ */
+export async function publishCardLines(items: { id: string; text: string }[]): Promise<ActionResult<number>> {
+  if (!(await can("products.edit"))) return { ok: false, error: "You do not have permission to edit products." };
+  const lines = (Array.isArray(items) ? items : []).slice(0, 50)
+    .map((i) => ({ id: String(i?.id ?? ""), text: String(i?.text ?? "").replace(/\s+/g, " ").trim().slice(0, 150) })).filter((i) => i.id && i.text.length >= 3);
+  if (!lines.length) return { ok: false, error: "Tick at least one line first." };
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase.from("products").select("id, details, category:category_id(slug, parent:parent_id(slug))").in("id", lines.map((l) => l.id));
+  if (error) return fail(error);
+  let saved = 0;
+  for (const line of lines) {
+    const row = rows?.find((r) => r.id === line.id);
+    if (!row || isWellness(row.category as unknown as { slug: string; parent: unknown } | null)) continue;
+    const { error: failed } = await supabase.from("products")
+      .update({ details: { ...((row.details ?? {}) as ProductDetails), short_description: line.text }, words_checked_at: new Date().toISOString() }).eq("id", line.id);
+    if (failed) return saved ? { ok: false, error: `${saved} published, then one could not be saved: ${failed.message}` } : fail(failed);
+    saved += 1;
+  }
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
+  return saved ? { ok: true, data: saved } : { ok: false, error: "None of those products could be changed." };
+}
+
+/** Marks products checked with their words left as they are (Card descriptions, "Keep as it is"). */
+export async function keepCardLines(ids: string[]): Promise<ActionResult> {
+  if (!(await can("products.edit"))) return { ok: false, error: "You do not have permission to edit products." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("products").update({ words_checked_at: new Date().toISOString() }).in("id", (Array.isArray(ids) ? ids : []).slice(0, 50).map(String));
+  if (error) return fail(error);
+  revalidatePath("/admin/products/descriptions");
+  return { ok: true, data: undefined };
+}
+
 /**
  * The report on screen, in plain words (lib/ai.ts). The figures are read again here from the same
  * report as the page (loadReport), never taken from the browser. `detailed` uses the dearer model

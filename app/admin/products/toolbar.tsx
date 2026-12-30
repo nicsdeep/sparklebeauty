@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpDown, ChevronDown, Download, ExternalLink, ImagePlus, MoreHorizontal, Package, Pencil, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Download, ExternalLink, ImagePlus, MoreHorizontal, Package, Pencil, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useDismiss } from "@/components/use-dismiss";
 import { FilterCombobox, UrlFilterChips } from "@/components/admin/list-controls";
 import { LiveSearch } from "@/components/live-search";
@@ -111,6 +111,7 @@ export function ProductsMore() {
       {open && (
         <div role="menu" className="absolute right-0 z-30 mt-1.5 w-56 rounded-xl border border-line bg-white p-1 text-sm shadow-xl">
           {can("products.edit") && <Link href="/admin/products/photos" role="menuitem" className={item}><ImagePlus className="size-4 text-ink-muted" /> Bulk add photos</Link>}
+          {can("products.edit") && <Link href="/admin/products/descriptions" role="menuitem" className={item}><Sparkles className="size-4 text-ink-muted" /> Card descriptions</Link>}
           <a href={`/admin/products/export${exportQuery.size ? `?${exportQuery}` : ""}`} download role="menuitem" className={item}><Download className="size-4 text-ink-muted" /> Export CSV</a>
         </div>
       )}

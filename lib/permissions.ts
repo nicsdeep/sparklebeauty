@@ -16,6 +16,7 @@ const ROUTES: [string, string[]][] = [
   ["/admin/orders", ["orders.view"]],
   ["/admin/products/new", ["products.edit"]],
   ["/admin/products/photos", ["products.edit"]],
+  ["/admin/products/descriptions", ["products.edit"]],
   ["/admin/products", ["products.view"]],
   ["/admin/categories", ["products.view"]],
   ["/admin/inventory", ["inventory.view"]],
