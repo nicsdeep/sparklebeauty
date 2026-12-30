@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, Link2, Loader2, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ImagePlus, Link2, Loader2, Sparkles, Star, X } from "lucide-react";
 import { Button, cx, inputClass } from "@/components/ui";
 import { sized } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
 import { safeAction } from "@/lib/safe-action";
-import { findPagePhoto } from "@/app/admin/actions";
+import { findPagePhoto, makeStudioPhoto } from "@/app/admin/actions";
+import { useCan } from "@/components/admin/perms";
 
 export const PHOTO_BUCKET = "product-images";
 const MAX_PHOTOS = 10;
@@ -43,6 +44,8 @@ function loadsAsPhoto(url: string) {
  * A pasted link is added as soon as it loads as a picture, with no
  * Add button needed; Enter, leaving the box, or Add also add what was typed. The first photo is the
  * main one. Files removed here are deleted from storage only after the product is saved (see updateProduct).
+ * Someone with the "studio pictures" permission can turn an uploaded photo into a studio picture
+ * (makeStudioPhoto): it is added beside the original, to keep or remove like any other photo.
  */
 export function PhotoManager({ photos, onChange, folder }: { photos: string[]; onChange: (photos: string[]) => void; folder: string }) {
   const input = useRef<HTMLInputElement>(null);
@@ -50,6 +53,21 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const [checking, setChecking] = useState(0);
+  // The photo a studio picture is being made from (one at a time; it can take a minute).
+  const [making, setMaking] = useState<string | null>(null);
+  const canStudio = useCan()("products.ai_photo");
+  const ownPhoto = (p: string) => p.includes(`/storage/v1/object/public/${PHOTO_BUCKET}/`) && !/\/studio-[^/]+$/.test(p);
+
+  async function studio(from: string) {
+    if (making) return;
+    setError(null); setMaking(from);
+    const res = await safeAction(() => makeStudioPhoto(from, folder));
+    setMaking(null);
+    if (!res.ok) { setError(res.error); return; }
+    // Beside its original, so the two can be compared before saving.
+    const at = photos.indexOf(from);
+    onChange([...photos.slice(0, at + 1), res.data.photo, ...photos.slice(at + 1)]);
+  }
 
   async function addLinks(text: string) {
     const links = [...new Set(text.split(/\s+/).filter(Boolean))];
@@ -150,6 +168,12 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
                     className="absolute left-1 top-1 grid size-6 place-items-center rounded-full bg-white/95 text-ink-muted shadow-sm hover:text-brand-600"><Star className="size-3.5" /></button>}
               <button type="button" onClick={() => onChange(photos.filter((_, j) => j !== i))} aria-label={`Remove photo ${i + 1}`}
                 className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-white/95 text-rose-fg shadow-sm"><X className="size-3.5" /></button>
+              {canStudio && ownPhoto(p) && photos.length < MAX_PHOTOS && (
+                <button type="button" onClick={() => studio(p)} disabled={!!making} aria-label={`Make a studio picture from photo ${i + 1}`} title="Make a studio picture"
+                  className="absolute left-1/2 top-1 grid size-6 -translate-x-1/2 place-items-center rounded-full bg-white/95 text-brand-600 shadow-sm hover:bg-brand-50 disabled:opacity-60">
+                  {making === p ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+                </button>
+              )}
               <div className="absolute inset-x-1 bottom-1 flex justify-between">
                 {i > 0 ? <button type="button" onClick={() => move(i, -1)} aria-label={`Move photo ${i + 1} earlier`} className="relative grid size-6 place-items-center rounded-full bg-white/95 shadow-sm before:absolute before:-inset-2.5 before:content-['']"><ArrowLeft className="size-3.5" /></button> : <span />}
                 {i < photos.length - 1 && <button type="button" onClick={() => move(i, 1)} aria-label={`Move photo ${i + 1} later`} className="relative grid size-6 place-items-center rounded-full bg-white/95 shadow-sm before:absolute before:-inset-2.5 before:content-['']"><ArrowRight className="size-3.5" /></button>}
@@ -186,6 +210,10 @@ export function PhotoManager({ photos, onChange, folder }: { photos: string[]; o
           ? `That's the most: ${MAX_PHOTOS} photos. Remove one to add another.`
           : `${photos.length} of ${MAX_PHOTOS} photos. The first is the main photo; use the star to change it and the arrows to reorder.`}
       </p>
+      {making && <p className="text-sm text-info-fg" role="status">Making the studio picture. This can take a minute; keep this page open.</p>}
+      {canStudio && !making && photos.some(ownPhoto) && (
+        <p className="text-xs text-ink-muted">The sparkle button on a photo makes a studio picture of it (clean background, same product). Compare the label with the real pack before you save. Each picture costs money.</p>
+      )}
       {error && <p className="text-sm text-rose-fg" role="alert">{error}</p>}
     </div>
   );

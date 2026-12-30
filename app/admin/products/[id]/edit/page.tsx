@@ -6,6 +6,9 @@ import { ProductForm, type ProductFormValues, type ProductRow } from "../../prod
 import { loadProductFormOptions } from "../../form-data";
 import { cleanDetails, type ProductDetails } from "@/lib/product-details";
 
+// Making a studio picture (makeStudioPhoto) waits for OpenAI, which can take over a minute.
+export const maxDuration = 180;
+
 export const metadata = { title: "Edit Product" };
 
 /**
