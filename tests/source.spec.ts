@@ -45,6 +45,9 @@ test("the Sparkles icon is kept for real AI features (§11)", () => {
     join("app", "admin", "products", "product-form.tsx"), // Write with AI (lib/ai.ts)
     join("app", "admin", "reports", "report-insight.tsx"), // the report in plain words
     join("components", "shop", "ask-sparkle.tsx"), // Ask Sparkle, the customer assistant
+    join("app", "admin", "products", "descriptions", "page.tsx"), // card descriptions drafted by AI
+    join("app", "admin", "products", "descriptions", "drafts.tsx"),
+    join("app", "admin", "products", "toolbar.tsx"), // the link to them
   ];
   const offenders = sources.filter((f) => !allowed.includes(f.path) && /\bSparkles\b[^"\n]*from "lucide-react"|<Sparkles\b/.test(f.text)).map((f) => f.path);
   expect(offenders).toEqual([]);

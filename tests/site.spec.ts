@@ -549,6 +549,21 @@ test("the report CSV is for staff only", async ({ request }) => {
   expect((await request.get("/admin/reports/export", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
 });
 
+test("admin card descriptions: products to check, a draft button each, and nothing published without a tick", async ({ page }) => {
+  // Nothing is pressed that asks the AI or changes a product.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await signInAs(page, "admin");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/products/descriptions");
+  await expect(page.getByRole("heading", { name: "Card descriptions" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^To check \(\d+\)$/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Draft with AI" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish ticked (0)" })).toBeDisabled();
+  await expect(page.getByText(/Health|Wellness/)).toHaveCount(0);
+  await noSidewaysScroll(page);
+});
+
 test("admin products: one Add Product action, photos and export under More, rows on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
@@ -560,6 +575,7 @@ test("admin products: one Add Product action, photos and export under More, rows
   await expect(page.locator("main").getByRole("link", { name: /Add Photos/i })).toHaveCount(0);
   await page.getByRole("button", { name: "More product actions" }).click();
   await expect(page.getByRole("menuitem", { name: "Bulk add photos" })).toHaveAttribute("href", "/admin/products/photos");
+  await expect(page.getByRole("menuitem", { name: "Card descriptions" })).toHaveAttribute("href", "/admin/products/descriptions");
   await expect(page.getByRole("menuitem", { name: "Export CSV" })).toHaveAttribute("href", /\/admin\/products\/export/);
   await page.keyboard.press("Escape");
   // A phone gets compact rows that open Edit Product, not the wide table.
