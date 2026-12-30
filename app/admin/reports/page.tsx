@@ -11,6 +11,8 @@ import { ExportMenu, ReportFilters } from "./report-controls";
 import { ReportInsight } from "./report-insight";
 
 export const metadata = { title: "Reports" };
+// The "In plain words" summary (summariseReport) waits for OpenAI.
+export const maxDuration = 60;
 
 const KPI_ICON = {
   revenue: { icon: Banknote, tone: "bg-mint-bg text-mint-fg" }, orders: { icon: ShoppingCart, tone: undefined }, units: { icon: Package, tone: undefined },
