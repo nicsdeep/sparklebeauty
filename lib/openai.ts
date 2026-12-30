@@ -3,6 +3,8 @@
 // source test checks). This file only talks to OpenAI. Permission, limits, spending, the cache and
 // the usage record are in lib/ai.ts, the one door every feature goes through.
 
+import { AI_BUSY, AI_DONE_FOR_TODAY } from "@/lib/ai-messages";
+
 const env = (name: string) => process.env[name]?.trim() || undefined;
 
 export const openaiReady = () => !!env("OPENAI_API_KEY");
@@ -18,25 +20,30 @@ type Body = {
   output?: { type: string; result?: string | null; content?: { type: string; text?: string }[]; error?: { message?: string; code?: string } | null }[];
 };
 
-/** What staff read when OpenAI does not deliver; `detail` (OpenAI's own words) goes to ai_usage only. */
-function plainError(status: number, code: string, type: string): string {
+/**
+ * What staff read when the AI does not deliver; `detail` (OpenAI's own words) goes to ai_usage only.
+ * On screen it is always "Sparkle AI": the service behind it is named only in Settings.
+ */
+function plainError(status: number, code: string, type: string, message: string): string {
   const what = `${code} ${type}`;
-  if (status === 401 || status === 403) return "OpenAI did not accept the shop's key. Ask the Admin to check OPENAI_API_KEY in the hosting settings.";
-  if (/insufficient_quota|credit_balance|billing|spend_limit|usage_limit/.test(what)) return "The shop's OpenAI account has no credit left. Ask the Admin to add credit, then try again.";
-  if (status === 404 || /model_not_found/.test(what)) return "OpenAI does not know the model named in Settings. Ask the Admin to check the model name.";
-  if (status === 429 || status === 503) return "OpenAI is busy right now. Wait a minute and try again.";
-  if (/context_length/.test(what)) return "That was too much text for the AI to read at once. Shorten it and try again.";
-  if (/moderation|content_policy|safety/.test(what)) return "OpenAI would not answer this. Change the wording or the photo and try again.";
-  if (/image/.test(code)) return "OpenAI could not read this photo. Upload it again as a JPG or PNG and try once more.";
-  if (status >= 500) return "OpenAI had a problem. Try again in a few minutes.";
-  return "The AI could not finish this. Try again.";
+  if (status === 401 || status === 403) return "Sparkle AI is not connected. Ask the Admin to check the AI key in the hosting settings.";
+  if (/insufficient_quota|credit_balance|billing|spend_limit|usage_limit/.test(what)) return "Sparkle AI has no credit left. Ask the Admin to add credit to the AI account, then try again.";
+  if (status === 404 || /model_not_found/.test(what)) return "Sparkle AI does not know the model named in Settings. Ask the Admin to check the model name.";
+  // The account's daily allowance is a different thing from a busy minute: waiting a minute does not help.
+  if (status === 429 && /per day|\bRPD\b|\bTPD\b/i.test(message)) return AI_DONE_FOR_TODAY;
+  if (status === 429 || status === 503) return AI_BUSY;
+  if (/context_length/.test(what)) return "That was too much text for Sparkle AI to read at once. Shorten it and try again.";
+  if (/moderation|content_policy|safety/.test(what)) return "Sparkle AI would not answer this. Change the wording or the photo and try again.";
+  if (/image/.test(code)) return "Sparkle AI could not read this photo. Upload it again as a JPG or PNG and try once more.";
+  if (status >= 500) return "Sparkle AI had a problem. Try again in a few minutes.";
+  return "Sparkle AI could not finish this. Try again.";
 }
 
 /** One request to /v1/responses. Never throws: a failure comes back as plain words plus OpenAI's detail. */
 async function send(request: Record<string, unknown>, timeoutMs: number): Promise<AiReply<Body>> {
   const usage: AiUsage = { inputTokens: null, cachedTokens: null, outputTokens: null, requestId: null };
   const key = env("OPENAI_API_KEY");
-  if (!key) return { ok: false, error: "The AI is not set up yet. Ask the Admin to add OPENAI_API_KEY in the hosting settings.", detail: "OPENAI_API_KEY is not set", usage };
+  if (!key) return { ok: false, error: "Sparkle AI is not set up yet. Ask the Admin to add the AI key in the hosting settings.", detail: "OPENAI_API_KEY is not set", usage };
   try {
     const res = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -52,13 +59,13 @@ async function send(request: Record<string, unknown>, timeoutMs: number): Promis
     usage.outputTokens = body?.usage?.output_tokens ?? null;
     if (!res.ok || body?.error || !body) {
       const e = body?.error ?? {};
-      return { ok: false, error: plainError(res.status, e.code ?? "", e.type ?? ""), detail: `${res.status} ${e.code ?? ""} ${e.message ?? ""}`.trim(), usage };
+      return { ok: false, error: plainError(res.status, e.code ?? "", e.type ?? "", e.message ?? ""), detail: `${res.status} ${e.code ?? ""} ${e.message ?? ""}`.trim(), usage };
     }
     return { ok: true, value: body, usage };
   } catch (e) {
     const timedOut = (e as Error).name === "TimeoutError";
     return { ok: false, detail: (e as Error).message, usage,
-      error: timedOut ? "The AI took too long. Try again in a moment." : "We couldn't reach OpenAI. Check the connection and try again." };
+      error: timedOut ? "Sparkle AI took too long. Try again in a moment." : "We couldn't reach Sparkle AI. Check the connection and try again." };
   }
 }
 
@@ -90,7 +97,7 @@ export async function askText(req: TextRequest): Promise<AiReply<string>> {
   const text = (sent.value.output ?? []).flatMap((o) => (o.type === "message" ? o.content ?? [] : [])).filter((c) => c.type === "output_text").map((c) => c.text ?? "").join("").trim();
   if (sent.value.status !== "completed" || !text) {
     return { ok: false, usage: sent.usage, detail: `status ${sent.value.status} ${sent.value.incomplete_details?.reason ?? ""}`.trim(),
-      error: "The AI did not finish its answer. Try again." };
+      error: "Sparkle AI did not finish its answer. Try again." };
   }
   return { ok: true, value: text, usage: sent.usage };
 }
@@ -123,7 +130,7 @@ export async function studioPhoto(photoUrl: string, model: string, imageModel: s
   const image = sent.value.output?.find((o) => o.type === "image_generation_call");
   if (!image?.result) {
     const e = image?.error ?? {};
-    return { ok: false, usage: sent.usage, detail: `no picture returned ${e.code ?? ""} ${e.message ?? ""}`.trim(), error: plainError(200, e.code ?? "", "") };
+    return { ok: false, usage: sent.usage, detail: `no picture returned ${e.code ?? ""} ${e.message ?? ""}`.trim(), error: plainError(200, e.code ?? "", "", "") };
   }
   return { ok: true, value: Buffer.from(image.result, "base64"), usage: sent.usage };
 }

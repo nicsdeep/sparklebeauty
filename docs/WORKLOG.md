@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — "Sparkle AI" wording, drafts that wait, taller footer, sidebar logo and Sign Out, Admin support to the developer
+
+- **Why:** Nicholas pressed "Draft this page with AI" and read "OpenAI is busy right now. Wait a minute and try again." The cause was the OpenAI account's limit of 50 requests a day (`ai_usage`: `429 … requests per day (RPD): Limit 50`), reported with the wrong words. He also asked for a larger footer with the columns closer, a bigger centred sidebar logo, Sign Out at the foot of the sidebar, and the Admin's Contact support to reach him on WhatsApp.
+- **What:** `lib/ai-messages.ts` (`AI_BUSY`, `AI_DONE_FOR_TODAY`); `lib/openai.ts` tells the day's limit from a busy minute and never names OpenAI on screen. Card descriptions: "Draft this page" shows "Drafting 3 of 20…", leaves 4 seconds between products, waits 20 seconds and tries again (three times) on a busy minute, and stops with the plain reason on the day's limit. Footer: about three quarters of a computer screen, logo 160 px, larger text, columns in a narrower centred block. Admin sidebar: logo 76 px, centred; Sign Out at the foot for everyone (desktop and the phone drawer). Admin's "Contact support" opens the developer's WhatsApp (`lib/support.ts`) with who, role and page filled in; other staff keep the shop's number for now. Rules 6 and 20 gained a sentence each.
+- **Not yet:** Sparkle AI's name and place in the shop, the search bar's size, a support chat from cashier to Admin, product-name suggestions in Add Product, and a check that Edit Product holds every detail the product page shows.
+- **Tested:** `tsc`, lint, source tests; footer in the private copy on a computer (675 px of a 900 px screen) and an iPhone 13. The sidebar and the drafting wait are checked on the live site after release (the private copy cannot sign in).
+
 ## 2026-12-31 — Claude — Shop footer in one colour: charcoal grey
 
 - **Why:** Nicholas chose look 1 of 4 from pictures: a charcoal footer, white one-colour logo keeping the original design, white and light grey text, outlined payment marks, five columns, no pink, gradients or boxes, and a small developer credit.

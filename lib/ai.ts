@@ -37,7 +37,7 @@ type Job<T> = {
 };
 
 const VISITOR_SORRY = "Sorry, I can't answer right now. Please talk to our team on WhatsApp.";
-const NOT_READY = "The AI is not set up yet. Ask the Admin to add OPENAI_API_KEY in the hosting settings.";
+const NOT_READY = "Sparkle AI is not set up yet. Ask the Admin to add the AI key in the hosting settings.";
 
 async function runAi<T>(job: Job<T>): Promise<AiResult<T>> {
   if (!openaiReady()) return { ok: false, error: job.visitor ? VISITOR_SORRY : NOT_READY };
@@ -46,7 +46,7 @@ async function runAi<T>(job: Job<T>): Promise<AiResult<T>> {
     ? await supabase.rpc("ai_assistant_begin", { p_visitor: job.visitor.id, p_ip_hash: job.visitor.ipHash })
     : await supabase.rpc("ai_usage_begin", { p_feature: job.feature, p_subject: job.subject, p_complex: !!job.complex });
   const opened = (data as { id: string; model: string; image_model?: string }[] | null)?.[0];
-  if (error || !opened) return { ok: false, error: error?.message ?? "The AI could not be started. Try again." };
+  if (error || !opened) return { ok: false, error: error?.message ?? "Sparkle AI could not be started. Try again." };
   const models: Models = { model: opened.model, imageModel: opened.image_model ?? "" };
   const finish = (ok: boolean, reply: AiReply<T> | null, problem: string | null, fromCache = false) => {
     const used = {

@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminShell user={{ name: profile.full_name || "Sparkle team", role: roleLabel(profile.role) }} perms={perms} newOrders={perms["orders.view"] ? newOrders ?? 0 : 0}
-      lowStock={perms["inventory.view"] ? out + low : 0} alerts={alerts} supportHref={support}>
+      lowStock={perms["inventory.view"] ? out + low : 0} alerts={alerts} supportHref={support} developerSupport={!!perms["settings.users"]}>
       {children}
     </AdminShell>
   );

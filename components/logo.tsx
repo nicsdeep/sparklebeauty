@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cx } from "@/components/ui";
 
-const HEIGHT = { sm: "h-12", md: "h-[64px] lg:h-[84px]", lg: "h-24" };
+const HEIGHT = { sm: "h-12", side: "h-[76px]", md: "h-[64px] lg:h-[84px]", lg: "h-24", xl: "h-24 lg:h-40" };
 const FILE = { brand: "/brand/sparkle-logo.svg", dark: "/brand/sparkle-logo-dark.svg" };
 const SIZE = { brand: { width: 1466, height: 1073 }, dark: { width: 1466, height: 1073 } };
 

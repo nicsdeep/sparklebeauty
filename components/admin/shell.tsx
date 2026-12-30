@@ -20,6 +20,8 @@ import { cx } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
 import { ActionForm } from "@/components/action-form";
 import { useDismiss } from "@/components/use-dismiss";
+import { DEVELOPER_WHATSAPP } from "@/lib/support";
+import { whatsappHref } from "@/lib/store-types";
 
 // Grouped by the job staff are doing, so the menu reads as a few short lists.
 const SECTIONS: { title?: string; links: { href: string; label: string; Icon: typeof Package }[] }[] = [
@@ -60,13 +62,15 @@ export type AdminAlert = { text: string; href: string; tone: "brand" | "amber" |
  * Admin frame: sidebar (collapsible on desktop, a drawer on phones) and the top bar with search,
  * View Store, alerts and the user menu. Badge counts and alerts come from the layout (database).
  */
-export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHref, children }: {
+export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHref, developerSupport = false, children }: {
   user: { name: string; role: string };
   perms: Perms;
   newOrders: number;
   lowStock: number;
   alerts: AdminAlert[];
   supportHref: string | null;
+  /** The Admin's "Contact support" goes to the developer's WhatsApp, saying who, where and when. */
+  developerSupport?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -157,8 +161,12 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
     </nav>
   );
 
-  const support = (mini: boolean) => supportHref && (
-    <a href={supportHref} target="_blank" rel="noopener noreferrer" title={mini ? "Contact support" : undefined}
+  // Written when the link is pressed, so the page and the time are the ones the problem happened on.
+  const helpHref = developerSupport
+    ? whatsappHref(DEVELOPER_WHATSAPP, `Hello Nicholas, I need help with the Sparkle system.\nFrom: ${user.name} (${user.role})\nPage: ${pathname}\nThe problem: `)
+    : supportHref;
+  const support = (mini: boolean) => helpHref && (
+    <a href={helpHref} target="_blank" rel="noopener noreferrer" title={mini ? "Contact support" : undefined}
       className={cx("mt-3 flex shrink-0 items-center gap-3 rounded-xl border border-brand-100 bg-brand-50/70 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
         mini ? "justify-center p-2.5" : "px-3 py-2.5")}>
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-brand-600"><Headset className="size-[18px]" strokeWidth={1.75} /></span>
@@ -169,8 +177,8 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   return (
     <div className="min-h-screen bg-surface">
       <aside className={cx("no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] lg:flex", mini ? "w-20 px-2.5 py-3" : "w-60 px-3 py-3")}>
-        <div className={cx("mb-3 shrink-0", mini ? "flex justify-center" : "px-2")}>
-          <Logo href={homeFor(perms) ?? "/admin"} size="sm" />
+        <div className="mb-3 flex shrink-0 justify-center">
+          <Logo href={homeFor(perms) ?? "/admin"} size={mini ? "sm" : "side"} />
         </div>
         {/* Someone who only sells sees who is signed in here, and signs out here. */}
         {posOnly && (
@@ -181,13 +189,12 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
         )}
         <div className="-mx-1 flex-1 overflow-y-auto px-1">{nav(mini)}</div>
         {support(mini)}
-        {posOnly && (
-          <ActionForm action={signOut} className="mt-2 shrink-0 border-t border-line pt-2">
+        {/* Everyone signs out here, at the foot of the menu (the name menu at the top right has it too). */}
+        <ActionForm action={signOut} className="mt-2 shrink-0 border-t border-line pt-2">
             <SubmitButton unstyled title={mini ? "Sign Out" : undefined} className={cx("flex min-h-9 w-full items-center gap-3 rounded-lg py-1.5 text-[14px] font-medium text-ink hover:bg-surface", mini ? "justify-center" : "px-3")}>
               <LogOut className="size-[18px] shrink-0 text-ink-muted" strokeWidth={1.75} />{!mini && "Sign Out"}
             </SubmitButton>
-          </ActionForm>
-        )}
+        </ActionForm>
       </aside>
 
       {drawer && (
@@ -196,7 +203,13 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
           <div className="absolute inset-y-0 left-0 flex w-[17rem] max-w-[85vw] flex-col bg-white shadow-xl drawer-in">
             <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2.5"><Logo href={homeFor(perms) ?? "/admin"} size="sm" />
               <button onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button></div>
-            <div ref={drawerScroll} onScroll={(e) => { drawerTop.current = e.currentTarget.scrollTop; }} className="flex-1 overflow-y-auto px-3 py-3">{nav(false, true)}{support(false)}</div>
+            <div ref={drawerScroll} onScroll={(e) => { drawerTop.current = e.currentTarget.scrollTop; }} className="flex-1 overflow-y-auto px-3 py-3">{nav(false, true)}{support(false)}
+              <ActionForm action={signOut} className="mt-2 border-t border-line pt-2">
+                <SubmitButton unstyled className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium text-ink hover:bg-surface">
+                  <LogOut className="size-[18px] shrink-0 text-ink-muted" strokeWidth={1.75} />Sign Out
+                </SubmitButton>
+              </ActionForm>
+            </div>
           </div>
         </div>
       )}
