@@ -72,7 +72,7 @@ export const PAY_WITH = "M-Pesa, card, or cash when you receive it";
 export type AskTopic = "delivery" | "pay" | "hours" | "health";
 /** Ask Sparkle's answers about the shop. They come from Settings, word for word, never from AI. */
 export function askAnswer(topic: AskTopic, s: StoreSettings): string {
-  if (topic === "delivery") return `Delivery: ${deliverySummary(s)}. ${COURIER_NOTE}`;
+  if (topic === "delivery") return `${deliverySummary(s).split(" · ").map((line) => line[0].toUpperCase() + line.slice(1)).join(".\n")}.`;
   if (topic === "pay") return `You can pay with ${PAY_WITH}.`;
   if (topic === "hours") return `${s.hours}. Find us at ${s.address}${s.landmark ? ` (${s.landmark})` : ""}.`;
   return "I can't give health advice. Our team can tell you what is written on each product's label.";
