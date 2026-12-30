@@ -99,7 +99,7 @@ export default async function ProductPage({ params }: Params) {
       <SelectedVariantProvider initial={(product.variants.find((v) => stock[v.id]?.inStock) ?? product.variants[0]).id}>
       {/* One screen, no boxes (Nicholas, 2026-12-30): the photo, what it is and how to buy it with
           delivery and paying under the buttons, and the product's information beside them. */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,29rem)_minmax(0,1fr)_minmax(0,1.1fr)] xl:gap-6">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,27rem)_minmax(0,1.1fr)_minmax(0,1fr)] xl:gap-6">
         <ProductGallery images={product.images} category={product.category.slug} name={product.name}
           variantImages={Object.fromEntries(product.variants.filter((v) => v.image).map((v) => [v.id, v.image!]))}
           options={product.variants.filter((v) => stock[v.id]?.inStock).map((v) => ({ id: v.id, label: variantLabel(v) }))} />

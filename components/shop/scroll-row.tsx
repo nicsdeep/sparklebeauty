@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 /**
  * A row of product cards that moves sideways: swipe it on a touch screen, or use the arrows, the
  * keyboard's arrow keys or a trackpad on a computer. Each arrow moves one screen of cards and is
- * shown only while there is more that way. The cards are the shop's own (`product-row`).
+ * shown only while there is more that way. The cards are as wide as in the grid (`product-row`).
  */
 export function ScrollRow({ label, children }: { label: string; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function ScrollRow({ label, children }: { label: string; children: ReactN
 
   return (
     <div className="relative">
-      <div ref={row} role="group" aria-label={label} tabIndex={0} className="product-grid product-row rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
+      <div ref={row} role="group" aria-label={label} tabIndex={0} className="product-row rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
         {children}
       </div>
       {more.left && <button type="button" onClick={() => move(-1)} aria-label={`Earlier ${label}`} className={`${arrow} -left-3`}><ChevronLeft className="size-5" /></button>}

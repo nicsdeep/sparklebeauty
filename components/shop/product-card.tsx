@@ -24,7 +24,10 @@ export function cardLine(product: Product) {
   const first = product.details.short_description ?? product.description?.split(/(?<=[.!?])\s/)[0] ?? "";
   const benefit = product.benefits[0] ?? "";
   if (!first) return benefit;
-  if (!benefit || first.toLowerCase().includes(benefit.toLowerCase().replace(/[.!]$/, ""))) return first;
+  // Left out when it only says the first part again (most of its words are already there).
+  const said = new Set(first.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+  const words = benefit.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+  if (!words.length || words.filter((w) => said.has(w)).length * 2 >= words.length) return first;
   return `${first.replace(/[.!]?$/, ".")} ${benefit}`;
 }
 

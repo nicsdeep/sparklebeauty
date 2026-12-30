@@ -213,15 +213,13 @@ body {
   }
 }
 
-@utility product-grid {
+/* Cards per row and the space between them, for the grid and the sideways row alike. */
+:root {
   --cards: 2;
-  --gap: 0.625rem;
-  display: grid;
-  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
-  gap: var(--gap);
+  --card-gap: 0.625rem;
   @media (width >= 40rem) {
     --cards: 3;
-    --gap: 1rem;
+    --card-gap: 1rem;
   }
   @media (width >= 64rem) and (pointer: fine) {
     --cards: 7;
@@ -229,6 +227,12 @@ body {
   @media (pointer: coarse) and (height <= 500px) {
     --cards: 2;
   }
+}
+
+@utility product-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
+  gap: var(--card-gap);
   /* 3 per row: a section made for 10 or 14 cards (the first visit, before the screen has reported
      its row size) shows 9, so rows stay whole. */
   @media (40rem <= width < 64rem) and (not ((pointer: coarse) and (height <= 500px))),
@@ -254,15 +258,20 @@ body {
 /* A row of the same cards that scrolls sideways (a home category row): the cards are exactly as
    wide as in the grid, and a swipe or the arrows move one screen at a time. */
 @utility product-row {
-  grid-template-columns: none;
+  display: grid;
+  gap: var(--card-gap);
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - (var(--cards) - 1) * var(--gap)) / var(--cards));
+  /* On a touch screen the next card shows a little, so it is plain there is more to swipe to. */
+  --peek: 0;
+  @media (pointer: coarse) {
+    --peek: 0.22;
+  }
+  grid-auto-columns: calc((100% - var(--cards) * var(--card-gap)) / (var(--cards) + var(--peek)));
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   & > * {
-    display: flex;
     scroll-snap-align: start;
   }
   &::-webkit-scrollbar {

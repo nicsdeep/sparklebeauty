@@ -118,12 +118,13 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
           <span className="w-6 text-center font-semibold" aria-live="polite">{qty}</span>
           <button type="button" className="grid size-11 place-items-center disabled:opacity-40" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label="Increase quantity"><Plus className="size-4" /></button>
         </div>
-        <Button size="lg" className="min-w-0 flex-1 basis-40 px-4" disabled={maxQty < 1} onClick={() => addToCart(false)}>
+        <Button size="lg" className="min-w-0 flex-1 basis-40 whitespace-nowrap px-4" disabled={maxQty < 1} onClick={() => addToCart(false)}>
           {added ? <><Check className="size-5 shrink-0" /> Added to Cart</> : maxQty < 1 && s?.inStock ? "All stock in your cart" : s?.inStock ? <><ShoppingCart className="size-5 shrink-0" /> Add to Cart</> : "Out of Stock"}
         </Button>
-        <Button size="lg" variant="secondary" className="min-w-0 flex-1 basis-28 px-4" disabled={maxQty < 1} onClick={() => addToCart(true)}>Buy Now</Button>
-        <Button size="lg" variant="secondary" className="min-w-0 flex-1 basis-28 px-4" onClick={wishlist} disabled={pending} aria-pressed={saved}>
-          <Heart className={cx("size-5 shrink-0", saved && "fill-brand-600 text-brand-600")} /> {saved ? "Saved" : "Wishlist"}
+        <Button size="lg" variant="secondary" className="min-w-0 flex-1 basis-24 whitespace-nowrap px-4" disabled={maxQty < 1} onClick={() => addToCart(true)}>Buy Now</Button>
+        {/* A heart, like the one on every card; its name is read out. */}
+        <Button size="lg" variant="secondary" className="size-12 shrink-0 px-0" onClick={wishlist} disabled={pending} aria-pressed={saved} title={saved ? "Saved to your wishlist" : "Add to wishlist"}>
+          <Heart className={cx("size-5 shrink-0", saved && "fill-brand-600 text-brand-600")} /><span className="sr-only">{saved ? "Saved" : "Wishlist"}</span>
         </Button>
       </div>
       {inCart > 0 && <p className="-mt-1 text-sm text-ink-muted">{inCart} already in your cart</p>}
