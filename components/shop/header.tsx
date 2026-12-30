@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Home, LayoutDashboard, LogOut, Menu, Package, Search, ShoppingBag, Truck, User, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
+import { SparkleAiButton } from "@/components/shop/sparkle-ai";
 import { cx } from "@/components/ui";
 import { useCart } from "@/lib/cart";
 import { AnnouncementBar, type BarMessage } from "@/components/shop/announcement-bar";
@@ -161,6 +162,7 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
             <button type="button" onClick={openSearch} className="rounded-full p-2.5 hover:bg-surface md:hidden" aria-label="Search products">
               <Search className="size-5" />
             </button>
+            <SparkleAiButton icon className="md:hidden" />
             {isStaff && (
               <Link href="/admin" className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-surface sm:flex">
                 <LayoutDashboard className="size-5" /> Admin
@@ -183,8 +185,8 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
         {/* Desktop search on every page but Home (it sits beside the category list) and Shop (it has its own live search). */}
         {pathname !== "/" && pathname !== "/shop" && (
           <div className="shop-container hidden pb-3 lg:block">
-            <SearchSuggest scope="shop" button placeholder="Search for wigs, braids, cosmetics, skincare, supplements…" defaultValue={params.get("q") ?? ""}
-              inputClassName="h-12 rounded-xl border border-line bg-white focus:border-brand-500" />
+            <SearchSuggest scope="shop" button className="mx-auto max-w-3xl" placeholder="Search for wigs, braids, skincare…" defaultValue={params.get("q") ?? ""}
+              inputClassName="h-12 rounded-full border border-line bg-white focus:border-brand-500" />
           </div>
         )}
       </header>

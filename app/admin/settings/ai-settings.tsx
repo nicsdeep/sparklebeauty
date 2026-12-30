@@ -13,7 +13,7 @@ export type AiSettingsRow = {
 
 const SWITCHES = [
   ["enabled", "AI is on", "Off stops every AI request at once."],
-  ["assistant_on", "Ask Sparkle", "The chat assistant customers see on the shop."],
+  ["assistant_on", "Sparkle AI", "The chat assistant customers see on the shop."],
   ["describe_on", "Product descriptions", "The Write with AI button on a product."],
   ["insights_on", "Report summaries", "In plain words, on the Reports page."],
   ["studio_on", "Studio pictures", "The sparkle button on a product photo."],

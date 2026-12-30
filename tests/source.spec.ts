@@ -44,7 +44,8 @@ test("the Sparkles icon is kept for real AI features (§11)", () => {
     join("app", "admin", "settings", "page.tsx"), // the AI card: spending, limit, models
     join("app", "admin", "products", "product-form.tsx"), // Write with AI (lib/ai.ts)
     join("app", "admin", "reports", "report-insight.tsx"), // the report in plain words
-    join("components", "shop", "ask-sparkle.tsx"), // Ask Sparkle, the customer assistant
+    join("components", "shop", "ask-sparkle.tsx"), // Sparkle AI, the customer assistant
+    join("components", "shop", "sparkle-ai.tsx"), // the button beside every search box that opens it
     join("app", "admin", "products", "descriptions", "page.tsx"), // card descriptions drafted by AI
     join("app", "admin", "products", "descriptions", "drafts.tsx"),
     join("app", "admin", "products", "toolbar.tsx"), // the link to them
@@ -228,7 +229,7 @@ test("a form with a password never puts it in the address bar", () => {
     for (const tag of f.text.match(/<form\b[^>]*/g) ?? []) expect(tag, f.path).toContain('method="post"');
 });
 
-test("Ask Sparkle's plain rules: health first, Settings topics, follow-ups, and the words to search", () => {
+test("Sparkle AI's plain rules: health first, Settings topics, follow-ups, and the words to search", () => {
   expect(askRoute("is the gummies safe when pregnant")).toBe("health");
   expect(askRoute("do you deliver slimming tea that cures ulcers")).toBe("health");
   expect(askRoute("how much is delivery to Thika")).toBe("delivery");

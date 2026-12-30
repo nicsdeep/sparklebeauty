@@ -109,8 +109,8 @@ export default async function HomePage() {
           </ul>
         </nav>
         <div className="flex min-w-0 flex-col gap-4">
-          <SearchSuggest scope="shop" button className="hidden lg:block" placeholder="Search for wigs, braids, cosmetics, skincare, supplements…"
-            inputClassName="h-[3.25rem] rounded-xl border border-line bg-white text-base shadow-sm focus:border-brand-500" />
+          <SearchSuggest scope="shop" button className="mx-auto hidden w-full max-w-3xl lg:block" placeholder="Search for wigs, braids, skincare…"
+            inputClassName="h-12 rounded-full border border-line bg-white text-base focus:border-brand-500" />
           <Hero banner={hero} />
         </div>
       </div>

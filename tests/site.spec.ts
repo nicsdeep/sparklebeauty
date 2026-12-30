@@ -775,13 +775,26 @@ test("product page: photo, buying and the product information on one screen, wit
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("Ask Sparkle: the ready questions are answered from Settings, and Escape closes it", async ({ page }) => {
+test("Sparkle AI: a button beside the search box opens a small chat at the right; ready questions come from Settings; Escape closes it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const opener = page.getByRole("button", { name: "Ask Sparkle", exact: true });
-  // The assistant shows only when the OpenAI key is set and it is switched on in Admin, Settings.
-  test.skip(!(await opener.isVisible().catch(() => false)), "Ask Sparkle is switched off or not set up on this site");
-  await opener.click();
-  const chat = page.getByRole("dialog", { name: /Ask Sparkle/ });
+  const opener = page.getByRole("button", { name: "Sparkle AI", exact: true }).filter({ visible: true }).first();
+  // The assistant shows only when the AI key is set and it is switched on in Admin, Settings.
+  test.skip(!(await opener.isVisible().catch(() => false)), "Sparkle AI is switched off or not set up on this site");
+  // The search bar is a short, centred bar, not the width of the page, and the button sits beside it.
+  const bar = (await page.getByRole("search").filter({ visible: true }).first().boundingBox())!;
+  expect(bar.width).toBeLessThanOrEqual(800);
+  const beside = (await opener.boundingBox())!;
+  expect(Math.abs(beside.y - bar.y)).toBeLessThan(8);
+  // Every page with a search box has it: a product page too.
+  await page.goto(PRODUCT);
+  await expect(page.getByRole("button", { name: "Sparkle AI", exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Sparkle AI", exact: true }).filter({ visible: true }).first().click();
+  const chat = page.getByRole("dialog", { name: /Sparkle AI/ });
+  // A phone-sized window on the right half of the screen, not a full page.
+  const win = (await chat.boundingBox())!;
+  expect(win.width).toBeLessThanOrEqual(400);
+  expect(win.x).toBeGreaterThan(720);
   // No typed question here: a ready question costs nothing and sends nothing to OpenAI.
   await chat.getByRole("button", { name: "Opening hours" }).click();
   await expect(chat.getByText(/Find us at/)).toBeVisible();

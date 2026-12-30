@@ -11,6 +11,7 @@ import { getAnnouncements, resolveAnnouncement } from "@/lib/announcements";
 import { WhatsAppChat } from "@/components/shop/whatsapp-chat";
 import { ShopTrail } from "@/components/shop/shop-back-link";
 import { AskSparkle } from "@/components/shop/ask-sparkle";
+import { SparkleAiProvider } from "@/components/shop/sparkle-ai";
 import { aiAssistantReady } from "@/lib/ai";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
@@ -23,6 +24,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <StoreProvider settings={store}>
       <CartProvider>
+      <SparkleAiProvider on={askOn}>
         <Suspense>
           <ShopHeader announcements={messages} userName={profile?.full_name ?? null} isStaff={!!profile && profile.role !== "customer"} />
         </Suspense>
@@ -34,6 +36,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <ShopFooter store={store} />
         <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />
         {askOn && <AskSparkle />}
+      </SparkleAiProvider>
       </CartProvider>
     </StoreProvider>
   );

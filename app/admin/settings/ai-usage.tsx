@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { openaiReady } from "@/lib/openai";
 import { formatDateTime } from "@/lib/format";
 
-const FEATURE: Record<string, string> = { assistant: "Ask Sparkle (customer questions)", describe: "Product descriptions", insights: "Report summaries", studio_photo: "Studio pictures" };
+const FEATURE: Record<string, string> = { assistant: "Sparkle AI (customer questions)", describe: "Product descriptions", insights: "Report summaries", studio_photo: "Studio pictures" };
 const usd = (n: number) => `USD ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 0.01 ? 4 : 2 })}`;
 
 /** This month's AI use (ai_usage): estimated spend against the limit, by feature, and the last failure. */
