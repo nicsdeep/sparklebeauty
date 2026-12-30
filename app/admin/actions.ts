@@ -12,7 +12,8 @@ import { ANNOUNCEMENT_ICONS } from "@/lib/announcement-types";
 import { can, getProfile } from "@/lib/auth";
 import { isStockPhoto } from "@/lib/images";
 import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
-import { mpesaSetup, msisdn, registerC2bUrls } from "@/lib/mpesa";
+import { mpesaSetup, msisdn, registerC2bUrls, stkPush, verifyStk } from "@/lib/mpesa";
+import { STK_NOT_SENT, stkFailureMessage } from "@/lib/mpesa-status";
 import { createServiceClient } from "@/lib/supabase/service";
 import { startMpesaPayment } from "@/app/(shop)/actions";
 
@@ -112,7 +113,8 @@ export type PosSaleInput = {
 };
 
 /** cash: amount received (change comes out of it); other methods: amount charged to them. */
-export type PosPayment = { method: PosPaymentMethod; amount: number; phone?: string; reference?: string };
+/** `prompt`: the confirmed M-Pesa request this part was paid with (sendPosMpesa). */
+export type PosPayment = { method: PosPaymentMethod; amount: number; phone?: string; reference?: string; prompt?: string };
 export type PosPaymentMethod = Exclude<PaymentMethod, "other">;
 export type PosRecordedPayment = { method: PosPaymentMethod; amount: number; reference: string };
 /** lineTotal is before discount; amount is what the customer pays for the line (VAT included). */
@@ -132,7 +134,7 @@ export async function completeSale(input: PosSaleInput): Promise<ActionResult<Po
     p_customer_id: input.customerId,
     p_items: input.items,
     p_discount: input.discount || 0,
-    p_payments: input.payments.map((p) => ({ method: p.method, amount: p.amount, phone: p.phone || null, reference: p.reference || null })),
+    p_payments: input.payments.map((p) => ({ method: p.method, amount: p.amount, phone: p.phone || null, reference: p.reference || null, prompt: p.prompt || null })),
     p_client_ref: input.clientRef,
   };
   const { data, error } = input.suspensionId
@@ -151,12 +153,81 @@ export async function completeSale(input: PosSaleInput): Promise<ActionResult<Po
     data: {
       orderId: row.order_id, orderNumber: row.order_number, total: Number(row.total_amount), change: Number(row.change_due),
       tax: Number(order?.tax_amount ?? 0), invoiceNumber: invoice?.invoice_number ?? null, receiptToken: order?.receipt_token ?? null,
-      payments: row.payments.map((p) => ({ ...p, amount: Number(p.amount) })), duplicate: row.duplicate,
+      // A request confirmed by Safaricom's status query has no receipt code yet; it is added when it arrives.
+      payments: row.payments.map((p) => ({ ...p, amount: Number(p.amount), reference: p.reference ?? "Confirmed by Safaricom" })), duplicate: row.duplicate,
       lines: (lines ?? []).map((l) => ({ name: l.product_name, sku: l.sku ?? "", quantity: l.quantity, unitPrice: Number(l.unit_price),
         lineTotal: Number(l.line_total), amount: Math.round((Number(l.line_total) - Number(l.discount_amount) + (order?.prices_include_vat ? 0 : Number(l.tax_amount))) * 100) / 100,
         rule: (l.price_rule ?? "retail") as PriceRule })),
     },
   };
+}
+
+// A real M-Pesa request from the POS (docs/mpesa.md, "At the POS"). The sale is recorded only after
+// Safaricom confirms the money: pos_complete_sale() takes the confirmed request as the payment.
+
+/** Where a POS M-Pesa request stands, in words a cashier can read. */
+export type PosMpesaState = { id: string; status: "waiting" | "received" | "cancelled" | "expired" | "failed"; reference?: string; message?: string };
+
+type PromptRow = { status: string; receipt: string | null; result_code: string | null; checkout_request_id: string | null; created_at: string; checked_at: string | null };
+const posMpesaState = (id: string, row: PromptRow): PosMpesaState => {
+  switch (row.status) {
+    case "received": return { id, status: "received", reference: row.receipt ?? undefined };
+    case "pending": return { id, status: "waiting" };
+    case "cancelled": return { id, status: "cancelled", message: "The customer cancelled the request on their phone. No money was taken." };
+    case "timeout": return { id, status: "expired", message: "The customer did not answer the request in time. No money was taken." };
+    case "problem": return { id, status: "failed", message: "A payment came in that does not match this request. It is under Admin, Payments, Needs matching. Do not ask the customer to pay again; call a manager." };
+    default: return { id, status: "failed", message: row.result_code ? stkFailureMessage(row.result_code) : STK_NOT_SENT };
+  }
+};
+
+/**
+ * Sends the M-Pesa request for one part of a POS sale to the customer's phone. `clientRef` is the
+ * sale's one reference; `amount` is that part in whole shillings. If this sale already has a
+ * confirmed payment of that amount, or a request still on the phone, that one is handed back
+ * instead of asking the customer twice.
+ */
+export async function sendPosMpesa(clientRef: string, phone: string, amount: number): Promise<ActionResult<PosMpesaState>> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in again." };
+  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa is not set up on this site yet. Take another way to pay." };
+  const party = msisdn(phone);
+  if (!party) return { ok: false, error: "Enter a Safaricom number, e.g. 0712 345 678." };
+  const db = createServiceClient();
+  const { data: check, error } = await db.rpc("payment_pos_stk_check", { p_user: user.id, p_client_ref: clientRef, p_phone: party, p_amount: amount })
+    .single<{ amount: number; existing_id: string | null; existing_status: string | null }>();
+  if (error) return fail(error);
+  if (check.existing_id) return checkPosMpesa(check.existing_id);
+  const sent = await stkPush({ phone: party, amount: Number(check.amount), accountReference: "Sparkle POS", description: "Sparkle POS" });
+  const { data: id, error: recordError } = await db.rpc("payment_pos_stk_record", {
+    p_user: user.id, p_client_ref: clientRef, p_phone: party, p_amount: Number(check.amount),
+    p_merchant_request_id: sent.ok ? sent.merchantRequestId : null, p_checkout_request_id: sent.ok ? sent.checkoutRequestId : null,
+    p_error: sent.ok ? null : sent.error, p_payload: sent.log,
+  });
+  if (recordError) console.error(JSON.stringify({ event: "mpesa_pos_stk_record", status: "db_error", message: recordError.message }));
+  if (!sent.ok) return { ok: false, error: STK_NOT_SENT.replace("to your phone", "to the customer's phone") };
+  // Sent but not recorded: the cashier cannot follow it, so say so. Safaricom's answer is still
+  // kept in the audit trail, and any money shows under Needs matching.
+  if (recordError || !id) return { ok: false, error: "The request went to the phone but could not be followed here. If the customer pays, the money shows under Admin, Payments. Take another way to pay for now." };
+  return { ok: true, data: { id: id as string, status: "waiting" } };
+}
+
+/**
+ * Where the cashier's own request stands (pos_mpesa_status). When Safaricom's answer has not come
+ * 20 seconds after sending, this asks Safaricom itself, at most every 15 seconds.
+ */
+export async function checkPosMpesa(promptId: string): Promise<ActionResult<PosMpesaState>> {
+  const supabase = await createClient();
+  const read = () => supabase.rpc("pos_mpesa_status", { p_prompt: promptId }).maybeSingle<PromptRow>();
+  let { data: row } = await read();
+  if (!row) return { ok: false, error: "That M-Pesa request was not found. Send it again." };
+  const age = (t: string | null) => (t ? Date.now() - new Date(t).getTime() : Infinity);
+  if (row.status === "pending" && row.checkout_request_id && age(row.created_at) > 20_000 && age(row.checked_at) > 15_000 && mpesaSetup().ready) {
+    await verifyStk(createServiceClient(), row.checkout_request_id).catch(() => null);
+    ({ data: row } = await read());
+    if (!row) return { ok: false, error: "That M-Pesa request was not found. Send it again." };
+  }
+  return { ok: true, data: posMpesaState(promptId, row) };
 }
 
 // Suspended sales: held in the database with their stock for 24 hours (see migration 20261104120000).
