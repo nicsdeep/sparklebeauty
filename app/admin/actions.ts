@@ -588,7 +588,7 @@ export async function summariseReport(params: ReportParams, detailed: boolean): 
   const doc = reportDoc(await loadReport(params));
   const figures = [
     `${doc.title}. ${doc.rangeLabel}.${doc.filters.map(([l, v]) => ` ${l}: ${v}.`).join("")}`,
-    ...doc.kpis.map((k) => `${k.label}: ${k.value}${k.change != null ? ` (${k.change > 0 ? "+" : ""}${k.change}% against the period before)` : ""}`),
+    ...doc.kpis.map((k) => `${k.label}: ${k.value}${k.change != null ? ` (${k.change === 0 ? "the same as" : `${k.change > 0 ? "up" : "down"} ${Math.abs(k.change)}% against`} the period before)` : ""}`),
     ...doc.sections.map((sec) => `${sec.title} (${sec.columns.map((c) => c.label).join(" | ")}):\n${sec.rows.slice(0, 6).map((r) => r.map((v, i) => (typeof v !== "number" ? v : sec.columns[i]?.kind === "kes" ? `KES ${v.toLocaleString("en-KE")}` : sec.columns[i]?.kind === "pct" ? `${v}%` : v.toLocaleString("en-KE"))).join(" | ")).join("\n")}`),
   ].join("\n");
   const res = await aiReportInsight(figures, `${doc.title}, ${doc.rangeLabel}`, detailed);
