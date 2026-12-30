@@ -1,7 +1,8 @@
 "use server";
 
 import { TEAM_ROLES } from "@/lib/team";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { CATALOG_TAG } from "@/lib/catalog-tag";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { PaymentMethod } from "@/lib/format";
@@ -29,7 +30,7 @@ export async function advanceOrder(orderId: string, note?: string): Promise<Acti
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("advance_order", { p_order_id: orderId, p_note: note || null });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: { status: data as string } };
 }
 
@@ -38,7 +39,7 @@ export async function setDeliveryEstimate(orderId: string, at: string | null): P
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_delivery_estimate", { p_order_id: orderId, p_at: at });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -47,7 +48,7 @@ export async function cancelOrder(orderId: string, reason: string, isTest = fals
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_order", { p_order_id: orderId, p_reason: reason || null, p_is_test: isTest });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -58,7 +59,7 @@ export async function setDeliveryDetails(orderId: string, input: { deliveredBy?:
     p_order_id: orderId, p_delivered_by: input.deliveredBy ?? null, p_reference: input.reference ?? null, p_received_by: input.receivedBy ?? null,
   });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -67,7 +68,7 @@ export async function decideReturn(returnId: string, approve: boolean, note: str
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_return", { p_return_id: returnId, p_approve: approve, p_note: note || null });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -76,7 +77,7 @@ export async function closeTill(counted: number, float: number, note: string): P
   const supabase = await createClient();
   const { error } = await supabase.rpc("close_till", { p_counted: counted, p_float: float, p_note: note || null });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -89,7 +90,7 @@ export async function refundOrder(orderId: string, input: {
     p_order_id: orderId, p_items: input.items, p_delivery: input.delivery, p_method: input.method, p_reference: input.reference || null, p_reason: input.reason,
   });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -97,7 +98,7 @@ export async function adjustStock(variantId: string, delta: number, reason: stri
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("adjust_stock", { p_variant_id: variantId, p_delta: Math.trunc(delta), p_reason: reason });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: { quantity: data as number } };
 }
 
@@ -150,7 +151,7 @@ export async function completeSale(input: PosSaleInput): Promise<ActionResult<Po
     supabase.from("orders").select("tax_amount, receipt_token, prices_include_vat").eq("id", row.order_id).single(),
     supabase.from("invoices").select("invoice_number").eq("order_id", row.order_id).eq("kind", "invoice").maybeSingle(),
   ]);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return {
     ok: true,
     data: {
@@ -268,7 +269,7 @@ export async function suspendSale(input: { customerId: string | null; items: { v
   });
   if (error) return fail(error);
   const row = (data as { reference: string; expires_at: string }[])[0];
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: { reference: row.reference, expiresAt: row.expires_at } };
 }
 
@@ -284,7 +285,7 @@ export async function releaseSuspension(id: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("pos_release_suspension", { p_id: id });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -375,7 +376,7 @@ export async function saveStoreSettings(formData: FormData): Promise<ActionResul
   }).eq("id", true).select("id");
   if (error) return fail(error);
   if (!data?.length) return { ok: false, error: "Only an admin can change shop settings." };
-  revalidatePath("/", "layout");
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -450,7 +451,7 @@ export async function saveHeroBanner(formData: FormData): Promise<ActionResult> 
     : await supabase.from("hero_banners").insert({ ...row, updated_by: user?.id ?? null }).select("id");
   if (res.error) return fail(res.error);
   if (!res.data?.length) return { ok: false, error: "Only an admin can change the homepage banner." };
-  revalidatePath("/", "layout");
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -489,7 +490,7 @@ export async function saveAnnouncements(rows: AnnouncementInput[]): Promise<Acti
     if (!res.data?.length) return { ok: false, error: "Only an admin can change the announcement bar." };
     ids.push(res.data[0].id);
   }
-  revalidatePath("/", "layout");
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: { ids } };
 }
 
@@ -507,7 +508,7 @@ export async function createCustomer(formData: FormData): Promise<ActionResult<{
     p_business_location: wholesale ? text(formData, "business_location") || null : null,
   });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: { id: data as string } };
 }
 
@@ -529,7 +530,7 @@ export async function createProduct(input: ProductInput): Promise<ActionResult<{
   const { data: slug, error } = await supabase.rpc("admin_create_product", { p_product: input.product, p_variants: input.variants });
   if (error) return fail(error);
   const { data } = await supabase.from("products").select("id").eq("slug", slug as string).single();
-  revalidatePath("/", "layout");
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: { id: data!.id } };
 }
 
@@ -666,7 +667,7 @@ export async function updateProduct(id: string, input: ProductInput, previousPho
   const removed = previousPhotos.filter((u) => !input.product.images.includes(u) && u.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL + PHOTO_PREFIX))
     .map((u) => decodeURIComponent(u.slice((process.env.NEXT_PUBLIC_SUPABASE_URL + PHOTO_PREFIX).length)));
   if (removed.length) await supabase.storage.from("product-images").remove(removed);
-  revalidatePath("/", "layout");
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -772,7 +773,7 @@ export async function setMpesaLive(on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("payment_set_live", { p_on: on });
   if (error) return fail(error);
-  revalidatePath("/", "layout");
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -784,7 +785,7 @@ export async function setKeepAwake(on: boolean): Promise<ActionResult> {
   const { data, error } = await supabase.from("store_settings").update({ keep_awake: on }).not("id", "is", null).select("id");
   if (error) return fail(error);
   if (!data?.length) return { ok: false, error: "Only an admin can change this." };
-  revalidatePath("/", "layout");
+  revalidatePath("/", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -807,7 +808,7 @@ export async function linkPayment(transactionId: string, orderNumber: string, no
   const supabase = await createClient();
   const { error } = await supabase.rpc("payment_link", { p_transaction_id: transactionId, p_order_number: orderNumber, p_note: note || null });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }
 
@@ -816,6 +817,6 @@ export async function resolvePayment(transactionId: string, note: string): Promi
   const supabase = await createClient();
   const { error } = await supabase.rpc("payment_resolve", { p_transaction_id: transactionId, p_note: note });
   if (error) return fail(error);
-  revalidatePath("/admin", "layout");
+  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
   return { ok: true, data: undefined };
 }

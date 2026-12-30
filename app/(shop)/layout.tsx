@@ -29,10 +29,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <LiveRefresh />
         <GridColumns />
         <ShopTrail />
-        {/* Soft blush page background, as in the approved storefront reference (2026-12-21). */}
-        <div className="bg-brand-50/60">
-          <main className="shop-container pb-8 pt-4 md:pb-10 md:pt-6">{children}</main>
-        </div>
+        {/* A white page (Nicholas, 2026-12-30): the product photos carry the pink. */}
+        <main className="shop-container pb-8 pt-4 md:pb-10 md:pt-6">{children}</main>
         <ShopFooter store={store} />
         <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />
         {askOn && <AskSparkle />}

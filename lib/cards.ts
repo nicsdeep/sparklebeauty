@@ -27,3 +27,11 @@ export async function cardsPerPage(): Promise<number> {
   const { device } = userAgent({ headers: await headers() });
   return device.type === "tablet" ? CARDS_PER_PAGE : CARDS_PER_PAGE_WIDE;
 }
+
+/** Rows on one page of the Shop (Nicholas, 2026-12-30). Home sections keep `cardsPerPage()`. */
+export const SHOP_ROWS = 10;
+
+/** Cards on one Shop page: ten whole rows of this screen's row size (20 on a phone, 30 on a tablet, 50 on a computer). */
+export async function cardsPerShopPage(): Promise<number> {
+  return (await cardsPerRow()) * SHOP_ROWS;
+}

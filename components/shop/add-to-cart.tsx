@@ -72,7 +72,7 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
   const off = discountPercent(variant.price, variant.compare_at);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-3">
         <span className="text-4xl font-extrabold tracking-tight text-brand-600">{kes(unit)}</span>
         {unit < variant.price ? <span className="text-lg text-ink-muted line-through">{kes(variant.price)}</span>

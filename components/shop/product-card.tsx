@@ -19,7 +19,7 @@ export const cardLine = (product: Product) =>
   product.details.short_description ?? product.benefits[0] ?? product.description?.split(/(?<=[.!?])\s/)[0] ?? "";
 
 /**
- * Product card (Nicholas, 2026-12-02/09): only the product's own photo, the heart, name, brand and
+ * Product card (Nicholas, 2026-12-02/09; no box around it since 2026-12-30: the photo is the card, on a white page): only the product's own photo, the heart, name, brand and
  * size, one line about the product (`cardLine`), price, "In stock" and a small cart button. A sold-out
  * product is never on a card (lib/catalog.ts inStockOnly). A price below its previous price shows that price struck through beside it
  * and the discount as a badge on the photo (Nicholas, 2026-12-25). One card per product; with options at different prices it shows the
@@ -40,10 +40,10 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
   const own = Object.fromEntries(product.variants.map((v) => [v.id, stock[v.id]]).filter(([, x]) => x));
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line/80 bg-white shadow-[0_2px_10px_-4px_rgba(31,26,29,0.08)] transition hover:shadow-[0_10px_28px_-12px_rgba(31,26,29,0.18)]">
-      <div className="relative">
+    <article className="group relative flex flex-col">
+      <div className="relative overflow-hidden rounded-2xl">
         <Link href={href} aria-label={product.name} tabIndex={-1}>
-          <ProductImage category={product.category.slug} name={product.name} image={product.image} className="rounded-none" priority={priority} labelled />
+          <ProductImage category={product.category.slug} name={product.name} image={product.image} className="rounded-none transition duration-300 group-hover:scale-[1.03]" priority={priority} labelled />
         </Link>
         {off && (
           <span data-discount className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold leading-tight text-white shadow-sm sm:left-2 sm:top-2 sm:px-2 sm:py-1 sm:text-xs">
@@ -52,7 +52,7 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
         )}
         <WishlistHeart productId={product.id} slug={product.slug} initial={wishlisted} />
       </div>
-      <div className="flex flex-1 flex-col p-2 sm:p-3.5">
+      <div className="flex flex-1 flex-col px-0.5 pt-2">
         <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-[15px]">
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
@@ -78,17 +78,19 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
  * row and three rows (9) on tablets, upright or on their side (Nicholas, 2026-12-25); five to a row
  * and two rows (10) on desktops (2026-12-21). The `product-grid` utility (app/globals.css) decides. Pages
  * pick the count with `cardsPerPage()` (`lib/cards.ts`); 9 is also the side panel's "You May Also
- * Like" count.
+ * Like" count. A Shop page is ten rows of the same row size (`cardsPerShopPage()`, `long`).
  */
 export const CARDS_PER_PAGE = 9;
 
-export function ProductGrid({ products, stock, wishlist = [] }: {
+export function ProductGrid({ products, stock, wishlist = [], long = false }: {
   products: Product[];
   stock: Record<string, Stock>;
   wishlist?: string[];
+  /** A Shop page of ten rows (`cardsPerShopPage()`), not a home section of two or three. */
+  long?: boolean;
 }) {
   return (
-    <div className="product-grid">
+    <div className={long ? "product-grid product-grid-long" : "product-grid"}>
       {products.map((p, i) => (
         <ProductCard key={p.id} product={p} stock={stock} wishlisted={wishlist.includes(p.id)} priority={i < 3} />
       ))}
