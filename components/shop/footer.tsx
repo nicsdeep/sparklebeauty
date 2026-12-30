@@ -59,17 +59,19 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
   const socials = ([
     ["instagram", store.instagram_url], ["facebook", store.facebook_url], ["tiktok", store.tiktok_url], ["youtube", store.youtube_url],
   ] as [Social, string | null][]).filter(([, url]) => url);
-  const heading = "text-sm font-bold uppercase tracking-[0.08em] text-white";
-  const link = "block py-1.5 text-[15px] text-white/75 hover:text-white md:py-1";
+  const heading = "text-sm font-bold uppercase tracking-[0.08em] text-white lg:text-base";
+  const link = "block py-1.5 text-[15px] text-white/75 hover:text-white lg:py-2 lg:text-[17px]";
 
   return (
     // The bottom padding on phones keeps the last line clear of the bottom menu.
-    <footer className="bg-charcoal pb-20 text-white md:pb-0">
-      <div className="shop-container py-8">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-3 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1.35fr] lg:gap-x-9">
+    // On a computer it is a tall closing page of its own, about three quarters of the screen
+    // (Nicholas, 2026-12-31: room for what the shop adds later), with the columns kept close together.
+    <footer className="bg-charcoal pb-20 text-white md:pb-0 lg:flex lg:min-h-[75vh] lg:flex-col">
+      <div className="shop-container flex flex-1 flex-col py-8 lg:py-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-3 lg:mx-auto lg:w-full lg:max-w-6xl lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.5fr] lg:gap-x-8">
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <Logo size="md" tone="dark" />
-            <p className="mt-2 text-[15px] italic text-white/75">Beauty for a brighter you.</p>
+            <Logo size="xl" tone="dark" />
+            <p className="mt-3 text-[15px] italic text-white/75 lg:text-lg">Beauty for a brighter you.</p>
             {socials.length > 0 && (
               <ul className="mt-3 flex gap-2">
                 {socials.map(([kind, url]) => (
@@ -87,7 +89,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
               <p className={heading}>{col.title}</p>
-              <ul className="mt-2">
+              <ul className="mt-2 lg:mt-3">
                 {col.links.map((l) => <li key={l.href}><Link href={l.href} className={link}>{l.label}</Link></li>)}
               </ul>
             </nav>
@@ -95,9 +97,9 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
 
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <p className={heading}>Visit or call</p>
-            <div className="mt-3 space-y-2.5 text-[15px] text-white/75">
+            <div className="mt-3 space-y-2.5 text-[15px] text-white/75 lg:space-y-3.5 lg:text-[17px]">
               {wa && (
-                <a href={whatsappHref(wa)} target="_blank" rel="noopener" className="flex items-center gap-2.5 text-lg font-bold text-white hover:underline">
+                <a href={whatsappHref(wa)} target="_blank" rel="noopener" className="flex items-center gap-2.5 text-lg font-bold text-white hover:underline lg:text-2xl">
                   <WhatsAppLogo className="size-5 shrink-0" />{intlPhone(wa)}
                 </a>
               )}
@@ -107,7 +109,7 @@ export function ShopFooter({ store }: { store: StoreSettings }) {
           </div>
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-white/15 pt-4 text-sm text-white/70">
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-white/15 pt-4 text-sm text-white/70 lg:mx-auto lg:mt-auto lg:w-full lg:max-w-6xl lg:pt-6 lg:text-base">
           <p>© {new Date().getFullYear()} Sparkle Beauty and Cosmetics</p>
           {/* Right padding keeps the marks clear of the floating WhatsApp chat button. */}
           <div className="md:pr-16"><PaymentMarks /></div>

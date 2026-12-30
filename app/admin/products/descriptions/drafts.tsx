@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Sparkles } from "lucide-react";
 import { Badge, Button, Card } from "@/components/ui";
 import { ProductImage } from "@/components/shop/product-image";
+import { AI_BUSY, AI_DONE_FOR_TODAY } from "@/lib/ai-messages";
 import { safeAction } from "@/lib/safe-action";
 import { draftCardLine, keepCardLines, publishCardLines } from "@/app/admin/actions";
 import type { WordsRow } from "./data";
@@ -22,24 +23,37 @@ export function Drafts({ rows, checked }: { rows: WordsRow[]; checked: boolean }
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [progress, setProgress] = useState("");
   const ticked = rows.filter((r) => drafts[r.id]?.use && drafts[r.id].text.trim().length >= 3);
 
+  const pause = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
+
+  /** One draft. A busy minute is waited out and tried again (three times), so nobody has to press twice. */
   async function draft(id: string): Promise<boolean> {
-    const res = await safeAction(() => draftCardLine(id));
-    if (!res.ok) { setNote({ ok: false, text: res.error }); return false; }
-    setDrafts((d) => ({ ...d, [id]: { text: res.data, use: true } }));
-    return true;
+    for (let attempt = 0; ; attempt += 1) {
+      const res = await safeAction(() => draftCardLine(id));
+      if (res.ok) { setDrafts((d) => ({ ...d, [id]: { text: res.data, use: true } })); setNote(null); return true; }
+      if (res.error !== AI_BUSY || attempt === 3) { setNote({ ok: false, text: res.error === AI_BUSY ? "Sparkle AI is still resting. Try again in a few minutes; what is drafted so far is kept." : res.error }); return false; }
+      setNote({ ok: true, text: AI_BUSY });
+      await pause(20);
+    }
   }
   async function draftOne(id: string) {
     setBusy(id); setNote(null);
     await draft(id);
     setBusy(null);
   }
-  // One at a time, and it stops at the first refusal (the hourly or monthly AI limit, or no connection).
+  // One at a time, a few seconds apart so the AI is not rushed, and it stops at the first refusal
+  // (the day's limit, the shop's own hourly or monthly limit, or no connection).
   async function draftPage() {
+    const todo = rows.filter((r) => !drafts[r.id]);
     setBusy("page"); setNote(null);
-    for (const r of rows) if (!drafts[r.id] && !(await draft(r.id))) break;
-    setBusy(null);
+    for (const [i, r] of todo.entries()) {
+      setProgress(`Drafting ${i + 1} of ${todo.length}…`);
+      if (!(await draft(r.id))) break;
+      if (i < todo.length - 1) await pause(4);
+    }
+    setProgress(""); setBusy(null);
   }
   async function publish() {
     setBusy("publish"); setNote(null);
@@ -60,9 +74,9 @@ export function Drafts({ rows, checked }: { rows: WordsRow[]; checked: boolean }
   return (
     <div className="space-y-3">
       <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-2.5 shadow-sm">
-        <Button variant="secondary" onClick={draftPage} disabled={!!busy}><Sparkles className="size-4" /> {busy === "page" ? "Drafting…" : "Draft this page with AI"}</Button>
+        <Button variant="secondary" onClick={draftPage} disabled={!!busy}><Sparkles className="size-4" /> {busy === "page" ? progress || "Drafting…" : "Draft this page with AI"}</Button>
         <Button onClick={publish} disabled={!!busy || !ticked.length}><Check className="size-4" /> {busy === "publish" ? "Publishing…" : `Publish ticked (${ticked.length})`}</Button>
-        {note && <p role="status" className={note.ok ? "text-sm font-semibold text-mint-fg" : "text-sm font-semibold text-rose-fg"}>{note.text}</p>}
+        {note && <p role="status" className={note.ok ? "text-sm font-semibold text-mint-fg" : note.text === AI_DONE_FOR_TODAY ? "text-sm font-semibold text-amber-fg" : "text-sm font-semibold text-rose-fg"}>{note.text}</p>}
       </div>
 
       {rows.map((r) => {

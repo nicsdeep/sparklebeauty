@@ -607,7 +607,7 @@ export async function draftCardLine(productId: string): Promise<ActionResult<str
   const res = await aiDescribeProduct({ name: p.name, brand, category: cat!.parent ? `${cat!.parent.name}, ${cat!.name}` : cat!.name, facts });
   if (!res.ok) return res;
   const line = res.value.short_description.replace(/&/g, "and").trim().slice(0, 150);
-  return line.length >= 3 ? { ok: true, data: line } : { ok: false, error: "The AI gave no line for this product. Try again, or type one." };
+  return line.length >= 3 ? { ok: true, data: line } : { ok: false, error: "Sparkle AI gave no line for this product. Try again, or type one." };
 }
 
 /**
