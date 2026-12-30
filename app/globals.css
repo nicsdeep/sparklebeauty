@@ -235,6 +235,20 @@ body {
   }
 }
 
+/* A Shop page of ten rows. 3 per row: a page made for 50 cards (the first visit, before the
+   screen has reported its row size) shows 48, sixteen whole rows. */
+@utility product-grid-long {
+  @media (40rem <= width < 64rem) and (not ((pointer: coarse) and (height <= 500px))),
+    (width >= 64rem) and (not (pointer: fine)) and (not ((pointer: coarse) and (height <= 500px))) {
+    & > :nth-child(n + 10) {
+      display: flex;
+    }
+    & > :nth-child(n + 49) {
+      display: none;
+    }
+  }
+}
+
 /* Headings and large figures (22px and up: page titles, section titles, prices, dashboard numbers)
    use the display font, in every screen of the shop, Admin and POS. It has one weight and is drawn
    wide, so tight letter-spacing is dropped. Everything else is the text font. */

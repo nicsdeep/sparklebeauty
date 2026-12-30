@@ -16,7 +16,6 @@ import { PAY_WITH, deliverySummary, whatsappHref } from "@/lib/store-types";
 import { formatDate } from "@/lib/format";
 import { quoteCart } from "../../actions";
 import { productInfo } from "@/lib/product-details";
-import { cx } from "@/components/ui";
 
 /** "You May Also Like" loads one desktop row; phones show 4 of them and tablets 3 (product-grid-short). */
 const RELATED = 5;
@@ -82,7 +81,7 @@ export default async function ProductPage({ params }: Params) {
   ];
 
   return (
-    <div className="space-y-4 lg:space-y-5">
+    <div className="space-y-3 lg:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted" aria-label="Breadcrumb">
           <Link href="/" className="max-sm:hidden hover:text-brand-700">Home</Link><span className="max-sm:hidden" aria-hidden>/</span>
@@ -97,17 +96,18 @@ export default async function ProductPage({ params }: Params) {
       </div>
 
       <SelectedVariantProvider initial={(product.variants.find((v) => stock[v.id]?.inStock) ?? product.variants[0]).id}>
-      {/* Photo, what it is and how to buy it, and what a buyer asks next, on one screen. */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)_18rem] xl:gap-5">
+      {/* One screen, no boxes (Nicholas, 2026-12-30): the photo, what it is and how to buy it with
+          delivery and paying under the buttons, and the product's information beside them. */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,1fr)] xl:gap-7">
         <ProductGallery images={product.images} category={product.category.slug} name={product.name}
           variantImages={Object.fromEntries(product.variants.filter((v) => v.image).map((v) => [v.id, v.image!]))} />
 
-        <div className="rounded-3xl border border-line bg-white p-4 sm:p-5">
+        <div>
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-brand-700">
             {product.brand}{product.brand && " · "}<span className="text-ink-muted">{[product.category.name, commonSize(product)].filter(Boolean).join(" · ")}</span>
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{product.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] empty:hidden">
+          <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-3xl">{product.name}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] empty:hidden">
             {product.review_count > 0 ? (
               <a href="#reviews" className="flex items-center gap-2 hover:text-brand-700">
                 <Stars rating={product.rating} />
@@ -117,41 +117,40 @@ export default async function ProductPage({ params }: Params) {
             ) : null}
             {sold && <span className="font-semibold text-ink">{sold}</span>}
           </div>
-          {info.lead && <p className="mt-2 text-[16px] leading-relaxed text-ink-muted">{info.lead}</p>}
+          {info.lead && <p className="mt-1 text-[16px] leading-snug text-ink-muted">{info.lead}</p>}
 
-          <div className="mt-4">
+          <div className="mt-3">
             <AddToCart product={product} stock={stock} breaks={breaks} wishlisted={wishlist.includes(product.id)} />
           </div>
 
           {keyFacts.length > 0 && (
-            <dl className="mt-4 grid grid-cols-2 gap-2" aria-label="Key facts">
+            <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]" aria-label="Key facts">
               {keyFacts.map(([k, v]) => (
-                <div key={k} className="rounded-2xl bg-surface px-3 py-2">
-                  <dt className="text-sm text-ink-muted">{k}</dt><dd className="font-semibold leading-snug">{v}</dd>
-                </div>
+                <div key={k} className="flex gap-1.5"><dt className="text-ink-muted">{k}:</dt><dd className="font-semibold">{v}</dd></div>
               ))}
             </dl>
           )}
+          <GoodToKnow store={store} productName={product.name} />
         </div>
 
-        <GoodToKnow store={store} productName={product.name} />
+        {cards.length > 0 && (
+          <section id="product-info" aria-label="Product information"
+            className="grid scroll-mt-28 content-start gap-x-6 gap-y-4 border-t border-line pt-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4 xl:col-span-1 xl:grid-cols-2 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
+            {cards.map((c) => (
+              <article key={c.id} id={`panel-${c.id}`}>
+                <h2 className={c.warn ? "flex items-center gap-1.5 text-[17px] font-bold text-amber-fg" : "text-[17px] font-bold text-brand-700"}>
+                  {c.warn && <CircleAlert className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />}{c.label}
+                </h2>
+                {c.blocks.map((b, i) => <Points key={i} heading={i > 0 ? b.heading : undefined} text={b.text} />)}
+              </article>
+            ))}
+          </section>
+        )}
       </div>
       </SelectedVariantProvider>
 
-      {cards.length > 0 && (
-        <section id="product-info" aria-label="Product information" className={cx("grid scroll-mt-28 gap-4", cards.length > 1 && "md:grid-cols-2", (cards.length === 3 || cards.length > 4) && "xl:grid-cols-3")}>
-          {cards.map((c) => (
-            <article key={c.id} id={`panel-${c.id}`} className={c.warn ? "rounded-3xl border border-amber-fg/25 bg-amber-bg p-4 sm:p-5" : "rounded-3xl border border-line bg-white p-4 sm:p-5"}>
-              <h2 className={c.warn ? "flex items-center gap-2 text-[17px] font-bold text-amber-fg" : "text-[17px] font-bold text-brand-700"}>
-                {c.warn && <CircleAlert className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />}{c.label}
-              </h2>
-              {c.blocks.map((b, i) => <Points key={i} heading={i > 0 ? b.heading : undefined} text={b.text} />)}
-            </article>
-          ))}
-        </section>
-      )}
-      <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-28 rounded-3xl border border-line bg-white p-4 sm:p-5">
-        <h2 id="reviews-title" className="mb-3 text-[17px] font-bold text-brand-700">{product.review_count > 0 ? `Reviews (${product.review_count})` : "Reviews"}</h2>
+      <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-28 border-t border-line pt-4">
+        <h2 id="reviews-title" className="mb-2 text-[17px] font-bold text-brand-700">{product.review_count > 0 ? `Reviews (${product.review_count})` : "Reviews"}</h2>
         <ReviewsPanel product={product} reviews={reviews} eligibility={eligibility} />
       </section>
       {related.length > 0 && (
@@ -175,11 +174,11 @@ function Points({ heading, text }: { heading?: string; text: string }) {
   const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
   const points = lines.length > 1 ? lines : (lines[0] ?? "").split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
   return (
-    <div className="mt-2">
-      {heading && <h3 className="mb-1 font-semibold">{heading}</h3>}
+    <div className="mt-1">
+      {heading && <h3 className="mb-0.5 font-semibold">{heading}</h3>}
       {points.length > 1
-        ? <ul className="list-disc space-y-1 pl-5 text-[16px] leading-relaxed text-ink marker:text-brand-600">{points.map((pt, i) => <li key={i}>{pt}</li>)}</ul>
-        : <p className="text-[16px] leading-relaxed text-ink">{points[0]}</p>}
+        ? <ul className="list-disc space-y-0.5 pl-5 text-[15px] leading-snug text-ink marker:text-brand-600">{points.map((pt, i) => <li key={i}>{pt}</li>)}</ul>
+        : <p className="text-[15px] leading-snug text-ink">{points[0]}</p>}
     </div>
   );
 }
@@ -192,19 +191,18 @@ function GoodToKnow({ store, productName }: { store: Awaited<ReturnType<typeof g
     { Icon: Store, label: "Collect", text: `${store.address}. ${store.hours}` },
   ];
   return (
-    <aside aria-labelledby="good-to-know" className="rounded-3xl border border-line bg-white p-4 sm:p-5 lg:col-span-2 xl:col-span-1">
-      <h2 id="good-to-know" className="text-[17px] font-bold text-brand-700">Good to know</h2>
-      <ul className="mt-1 divide-y divide-line lg:grid lg:grid-cols-3 lg:gap-5 lg:divide-y-0 xl:block xl:divide-y">
+    <aside aria-label="Good to know" className="mt-3 border-t border-line pt-3">
+      <ul className="space-y-1.5">
         {rows.map(({ Icon, label, text }) => (
-          <li key={label} className="flex gap-3 py-2.5 text-[15px] leading-snug">
-            <Icon className="mt-0.5 size-5 shrink-0 text-brand-600" strokeWidth={1.75} aria-hidden />
+          <li key={label} className="flex gap-2.5 text-[15px] leading-snug">
+            <Icon className="mt-0.5 size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} aria-hidden />
             <span><span className="font-semibold">{label}:</span> <span className="text-ink-muted">{text}</span></span>
           </li>
         ))}
       </ul>
       {store.whatsapp_number && (
         <a href={whatsappHref(store.whatsapp_number, `Hello Sparkle, I have a question about ${productName}.`)} target="_blank" rel="noopener"
-          className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-full bg-mint-solid px-4 py-2 text-center font-semibold text-white hover:opacity-90">
+          className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-mint-fg underline-offset-2 hover:underline">
           <MessageCircle className="size-5" strokeWidth={1.75} aria-hidden /> Ask about this product on WhatsApp
         </a>
       )}

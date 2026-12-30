@@ -4,7 +4,7 @@ import { LayoutGrid } from "lucide-react";
 import { CATEGORY_ICONS } from "@/components/shop/category-icons";
 import { SearchSuggest } from "@/components/search-suggest";
 import { ProductGrid } from "@/components/shop/product-card";
-import { cardsPerPage } from "@/lib/cards";
+import { cardsPerShopPage } from "@/lib/cards";
 import { ActiveFilters, FilterButton, FilterPanel, MoreCategories, SortMenu, type ShopCategory } from "@/components/shop/shop-controls";
 import { Pagination } from "@/components/admin/list-controls";
 import { EmptyState, cx } from "@/components/ui";
@@ -34,7 +34,7 @@ const QUICK = 4;
 export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopQuery> }) {
   const sp = await searchParams;
   const { page } = pageParams({ page: sp.page });
-  const size = await cardsPerPage();
+  const size = await cardsPerShopPage();
   // The database filters, sorts and pages (best sellers first for ?sort=bestselling; products with
   // their own photo first except in price sorts), so the page reads only the products it shows.
   const [categories, { products: found, total, facets }, wishlist] = await Promise.all([
@@ -99,7 +99,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
           <div className="mt-3">
             {shown.length ? (
-              <ProductGrid products={shown} stock={stock} wishlist={wishlist} />
+              <ProductGrid products={shown} stock={stock} wishlist={wishlist} long />
             ) : (
               <EmptyState title={sp.q ? `No products found for “${sp.q}”` : "No products match these filters"}>
                 Try another search or <Link href="/shop" className="font-semibold text-brand-700">clear the filters</Link>.

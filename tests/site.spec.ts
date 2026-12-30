@@ -70,13 +70,13 @@ test("home New Arrivals: at most 10 cards on a computer, and View all opens the 
   await expect(page).toHaveURL(/\/shop\?sort=newest/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New Arrivals");
   await page.waitForLoadState("networkidle");
-  expect(await page.locator("article:visible h3").allTextContents()).toEqual(titles);
+  expect((await page.locator("article:visible h3").allTextContents()).slice(0, titles.length)).toEqual(titles);
 });
 
-test("shop pages hold whole rows: 2 per row on a phone, 3 on a tablet (upright or on its side), 5 on a computer, and Back from a product returns to the same page", async ({ page, browser }) => {
+test("shop pages hold ten whole rows: 2 per row on a phone, 3 on a tablet (upright or on its side), 5 on a computer, and Back from a product returns to the same page", async ({ page, browser }) => {
   const perRow = (p: typeof page) => p.locator("article:visible").evaluateAll((els) => { const top = els[0].getBoundingClientRect().top; return els.filter((el) => el.getBoundingClientRect().top === top).length; });
   // [device, cards per row, cards per page]. An iPad calls itself a Mac, so its page is corrected once it reports its row size.
-  for (const [device, row, count] of [["iPhone 13", 2, 10], ["iPhone 13 landscape", 2, 10], ["iPad (gen 7)", 3, 9], ["iPad (gen 7) landscape", 3, 9], ["iPad Pro 11 landscape", 3, 9]] as const) {
+  for (const [device, row, count] of [["iPhone 13", 2, 20], ["iPhone 13 landscape", 2, 20], ["iPad (gen 7)", 3, 30], ["iPad (gen 7) landscape", 3, 30], ["iPad Pro 11 landscape", 3, 30]] as const) {
     const context = await browser.newContext({ ...devices[device] });
     const devicePage = await context.newPage();
     await devicePage.goto("/shop?page=2");
@@ -86,7 +86,7 @@ test("shop pages hold whole rows: 2 per row on a phone, 3 on a tablet (upright o
   }
   await page.goto("/shop?page=2");
   const cards = page.locator("article:visible");
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(50);
   expect(await perRow(page)).toBe(5);
   const first = await cards.first().locator("h3").textContent();
   await cards.first().locator("h3 a").click();
@@ -693,14 +693,14 @@ test("a signed-in customer's account page loads, even with a hidden product on t
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
 });
 
-test("product page: photo, buying and Good to know on one screen; the information as open cards on any screen", async ({ page }) => {
+test("product page: photo, buying, delivery and paying, and the product information on one screen, with no boxes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(PRODUCT);
   // Nothing to open or switch: every section is a card that is already readable.
   await expect(page.getByRole("tab")).toHaveCount(0);
   const info = page.locator("#product-info");
   await expect(info.getByRole("heading", { name: "How to use" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Good to know" })).toBeVisible();
+  await expect(page.getByLabel("Good to know").getByText("Delivery:")).toBeVisible();
   await expect(page.getByRole("link", { name: "Ask about this product on WhatsApp" })).toHaveAttribute("href", /wa\.me\/254702388724/);
   await expect(page.locator("#reviews")).toBeVisible();
   // On a computer the Add to Cart button is on the first screen, beside the photo.

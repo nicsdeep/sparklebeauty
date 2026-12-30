@@ -72,7 +72,7 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
   const off = discountPercent(variant.price, variant.compare_at);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-3">
         <span className="text-4xl font-extrabold tracking-tight text-brand-600">{kes(unit)}</span>
         {unit < variant.price ? <span className="text-lg text-ink-muted line-through">{kes(variant.price)}</span>
@@ -127,7 +127,7 @@ export function AddToCart({ product, stock, breaks = {}, wishlisted }: { product
         </Button>
         <Button size="lg" variant="secondary" disabled={maxQty < 1} onClick={() => addToCart(true)}>Buy Now</Button>
         <Button size="lg" variant="secondary" onClick={wishlist} disabled={pending} aria-pressed={saved}>
-          <Heart className={cx("size-5", saved && "fill-brand-600 text-brand-600")} /> {saved ? "Saved" : "Wishlist"}
+          <Heart className={cx("size-5 shrink-0", saved && "fill-brand-600 text-brand-600")} /> {saved ? "Saved" : "Wishlist"}
         </Button>
       </div>
       {added && (

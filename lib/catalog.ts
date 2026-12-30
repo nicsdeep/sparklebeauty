@@ -1,8 +1,11 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { createClient as createPublicClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cleanDetails, type ProductDetails } from "@/lib/product-details";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { chunks, fetchAll } from "@/lib/supabase/fetch-all";
+import { CATALOG_TAG } from "@/lib/catalog-tag";
 import { toFacets, type Facets, type RawFacets, type ShopQuery } from "@/lib/shop-filters";
 
 export type Variant = {
@@ -117,12 +120,12 @@ export type ProductFilters = {
   ids?: string[];
 };
 
-export async function listProducts(filters: ProductFilters = {}): Promise<Product[]> {
+export async function listProducts(filters: ProductFilters = {}, client?: SupabaseClient): Promise<Product[]> {
   // A long id list goes in several requests: the ids are part of the request's URL.
   if (filters.ids && filters.ids.length > 150) {
-    return (await Promise.all(chunks(filters.ids, 150).map((ids) => listProducts({ ...filters, ids })))).flat();
+    return (await Promise.all(chunks(filters.ids, 150).map((ids) => listProducts({ ...filters, ids }, client)))).flat();
   }
-  const supabase = await createClient();
+  const supabase = client ?? await createClient();
   let categoryIds: string[] | null = null;
   if (filters.category) {
     const cats = await getCategories();
@@ -171,17 +174,15 @@ export async function getProduct(slug: string): Promise<Product | null> {
  * (Nicholas, 2026-12-25), so only what is in stock is searched; staff lists pass `withSoldOut`.
  */
 export async function searchShop(sp: ShopQuery, offset: number, perPage: number, opts: { withSoldOut?: boolean } = {}): Promise<{ products: Product[]; total: number; facets: Facets }> {
-  const supabase = await createClient();
   const num = (v?: string) => (v && Number.isFinite(Number(v)) ? Number(v) : null);
-  const { data, error } = await supabase.rpc("shop_search", {
+  const args = {
     p_category: sp.category || null, p_q: sp.q?.trim() || null, p_brand: sp.brand || null,
     p_color: sp.color || null, p_length: sp.length || null, p_size: sp.size || null,
     p_min: num(sp.min), p_max: num(sp.max), p_in_stock: !opts.withSoldOut, p_offers: sp.offers === "1",
     p_sort: sp.sort || null, p_offset: offset, p_limit: perPage,
-  });
-  if (error) throw new Error(`Shop search failed: ${error.message}`);
-  const result = data as RawFacets & { total: number; ids: string[] };
-  const rows = result.ids.length ? await listProducts({ ids: result.ids }) : [];
+  };
+  // Customers' pages share one remembered answer per search; staff lists always read afresh.
+  const { result, rows } = opts.withSoldOut ? await readShop(args, await createClient()) : await rememberedShop(JSON.stringify(args));
   const byId = new Map(rows.map((p) => [p.id, p]));
   return {
     products: result.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p),
@@ -189,6 +190,27 @@ export async function searchShop(sp: ShopQuery, offset: number, perPage: number,
     facets: toFacets(result),
   };
 }
+
+type ShopAnswer = { result: RawFacets & { total: number; ids: string[] }; rows: Product[] };
+
+async function readShop(args: Record<string, unknown>, supabase: SupabaseClient): Promise<ShopAnswer> {
+  const { data, error } = await supabase.rpc("shop_search", args);
+  if (error) throw new Error(`Shop search failed: ${error.message}`);
+  const result = data as ShopAnswer["result"];
+  return { result, rows: result.ids.length ? await listProducts({ ids: result.ids }, supabase) : [] };
+}
+
+/**
+ * A customer search and its products, remembered for one minute and shared by every visitor, so
+ * a busy shop asks the database once per search, not once per visitor (the catalogue is the same
+ * for everyone: it is read as a signed-out visitor). Stock is never remembered: every page reads
+ * it afresh (`getStock`) and drops what has sold out (`inStockOnly`), and the cart and checkout
+ * price and check stock on the server. A change made in Admin clears it at once.
+ */
+const rememberedShop = unstable_cache(
+  (key: string) => readShop(JSON.parse(key), createPublicClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })),
+  ["shop-search"], { revalidate: 60, tags: [CATALOG_TAG] },
+);
 
 export type Review = { id: string; reviewer_name: string; rating: number; body: string; created_at: string };
 
