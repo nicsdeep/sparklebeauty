@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — POS: no empty sale panel, the shop's search bar, a ticking clock, Quick actions, the pointing hand
+
+- **Why:** Nicholas's POS brief of 2026-12-31.
+- **What:** on a computer the Current Sale panel shows only while there is a sale (something in the cart, a customer chosen or being chosen, or a held sale brought back); otherwise the products take the whole width (`saleShown`, `app/admin/pos/terminal.tsx`). Phones are unchanged (the sale is a sheet opened from the cart bar). The POS search and Filter are the shop's short, round-ended, centred bar. `app/admin/pos/clock.tsx`: the full date in bold and the time with seconds, ticking each second with its own timer (added to the source test's timer list; `terminal.tsx` keeps only its half-minute beat for held sales). "Sale actions" is "Quick actions": round-ended buttons with pink icons. `app/globals.css`: everything that can be pressed shows the pointing hand, everywhere. Sparkle AI's ready questions wrap instead of scrolling sideways.
+- **Tested:** `tsc`, lint, source tests. The POS cannot be opened in the private copy (no staff sign-in there), so it is checked on live after release, building and clearing a cart only. Smoke tests updated.
+- **Not done:** the staff support chat (approved, next); downloadable reports with a designed PDF (Nicholas: later).
+
 ## 2026-12-31 — Claude — Phone header fits a 320px screen again with the Sparkle AI icon
 
 - **Why:** the live-site test "no sideways scrolling at 320px" failed after #273: the new Sparkle AI icon made the phone header 17px too wide on the narrowest phones.

@@ -122,6 +122,11 @@ body {
   }
   .login-panel { margin-top: 0; }
 }
+/* Anything that can be pressed shows the pointing hand (Nicholas, 2026-12-31): buttons, links,
+   tabs and the like, in the shop, Admin and POS. Tailwind 4 leaves buttons with the arrow. */
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="radio"], [role="option"], [role="menuitem"], summary, label[for], select {
+  cursor: pointer;
+}
 /* The wishlist heart beats once when pressed. */
 @keyframes heart-beat { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
 .heart-beat { animation: heart-beat 320ms ease-out; }

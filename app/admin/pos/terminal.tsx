@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Banknote, BadgePercent, CheckCircle2, ChevronDown, CircleAlert, Clock, CreditCard, History, Minus, PauseCircle, Plus,
+  Banknote, BadgePercent, CheckCircle2, ChevronDown, CircleAlert, CreditCard, History, Minus, PauseCircle, Plus,
   Landmark, Printer, RefreshCw, Search, ShoppingCart, Smartphone, Store, Trash2, UserPlus, UserRound, WifiOff, X,
   ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { Badge, Button, cx, inputClass } from "@/components/ui";
 import { ProductImage } from "@/components/shop/product-image";
 import { formatDateTime, kes, maskPhone } from "@/lib/format";
+import { PosClock } from "./clock";
 import { safeAction } from "@/lib/safe-action";
 import { MpesaRequest } from "./mpesa-request";
 import { useLiveTopic } from "@/lib/live";
@@ -197,11 +198,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const [serverOk, setServerOk] = useState(true);
   const [queue, setQueue] = useState<QueuedSale[]>([]);
   const [syncing, setSyncing] = useState(false);
+  // Half-minute beat for held sales that run out (the clock on screen ticks by itself: clock.tsx).
   const [now, setNow] = useState(() => new Date());
-  // The clock is shown only once the page runs in the browser (the server's time and locale differ).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  const clock = mounted ? now : null;
   const online = navOnline && serverOk;
 
   useEffect(() => {
@@ -663,15 +661,23 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     </div>
   );
 
+  // One look for every quick action under the products: a round-ended button with a pink icon.
+  const quick = "flex h-12 items-center justify-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-bold text-ink shadow-[0_1px_2px_rgba(15,23,56,0.05)] transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-white disabled:hover:text-ink";
+
+  // On a computer the sale panel is there only while there is a sale: something in the cart, a
+  // customer chosen or being chosen, or a held sale brought back.
+  const saleShown = lines.length > 0 || !!customer || customerOpen || !!resumed;
+
   return (
     // Desktop: a cashier workspace filling the screen below the admin header (no page scroll):
-    // products on the left, the current sale always beside them. Phones: products, with the sale in
+    // products across the screen, and the current sale beside them from the first product added
+    // until the sale is cleared (Nicholas, 2026-12-31: no empty "0 items" panel). Phones: products, with the sale in
     // a full-height sheet opened from the cart bar above the bottom menu.
     <div className="lg:flex lg:h-[calc(100dvh-6.5rem-1px)] lg:flex-col">
-      <div className="grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+      <div className={cx("grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:pb-0", saleShown && "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]")}>
         {/* Products */}
         <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
-          <div className="flex items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 max-sm:hidden lg:max-xl:hidden"><Store className="size-6" strokeWidth={1.6} /></span>
               <div className="min-w-0">
@@ -687,11 +693,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                   {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
                 </span>
               </button>
-              {clock && (
-                <span className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 text-sm text-ink-muted md:max-lg:flex 2xl:flex"><Clock className="size-4" strokeWidth={1.75} />
-                  {clock.toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })} · {clock.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}
-                </span>
-              )}
+              <PosClock />
             </div>
           </div>
           {!online && (
@@ -705,27 +707,27 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           {/* What can be done with the sale in hand. On a computer these live here, beside the products;
               on a phone or tablet the same ones are inside the sale sheet, so nothing shows twice.
               A cashier's menu already has My Sales, so only the others get that link. */}
-          <div className={cx("rounded-2xl border border-line bg-white p-3", posOnly && !can("pos.suspend") && "max-lg:hidden")} role="group" aria-label="Sale actions">
-            <p className="mb-2 text-sm font-semibold max-lg:hidden">Sale actions</p>
+          <div className={cx("rounded-2xl border border-line bg-white p-3", posOnly && !can("pos.suspend") && "max-lg:hidden")} role="group" aria-label="Quick actions">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.08em] text-ink-muted max-lg:hidden">Quick actions</p>
             <div className="grid auto-cols-fr grid-flow-col gap-2 max-lg:[&>.sale-only]:hidden">
               {saleActions.map(({ label, Icon, run, off, title }) => (
                 <button key={label} type="button" onClick={run} disabled={off} title={title}
-                  className="sale-only flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-40">
-                  <Icon className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">{label}</span>
+                  className={cx("sale-only", quick)}>
+                  <Icon className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">{label}</span>
                 </button>
               ))}
               <button type="button" onClick={() => lastReceipt && setReceipt(lastReceipt)} disabled={!lastReceipt} title={lastReceipt ? "Open the receipt of the sale just made" : "Shows after the next sale on this POS"}
-                className="sale-only flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-2 text-sm font-semibold text-ink transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-40">
-                <Printer className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">Last Receipt</span>
+                className={cx("sale-only", quick)}>
+                <Printer className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">Last Receipt</span>
               </button>
               {can("pos.suspend") && (
-                <Link href="/admin/pos/suspended" className={cx("flex h-11 items-center justify-center gap-2 rounded-xl border bg-white px-2 text-sm font-semibold hover:border-brand-200 hover:text-brand-700", suspensions.length ? "border-brand-200 text-brand-700" : "border-line")}>
-                  <PauseCircle className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">Suspended ({suspensions.length})</span>
+                <Link href="/admin/pos/suspended" className={cx(quick, suspensions.length > 0 && "border-brand-200 bg-brand-50 text-brand-700")}>
+                  <PauseCircle className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">Suspended ({suspensions.length})</span>
                 </Link>
               )}
               {!posOnly && (
-                <Link href="/admin/pos/sales" className="flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-2 text-sm font-semibold hover:border-brand-200 hover:text-brand-700">
-                  <History className="size-[18px] shrink-0" strokeWidth={1.75} /><span className="truncate">Recent Sales</span>
+                <Link href="/admin/pos/sales" className={quick}>
+                  <History className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">Recent Sales</span>
                 </Link>
               )}
             </div>
@@ -744,7 +746,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
         {cartOpen && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setCartOpen(false)} aria-hidden />}
         <section aria-label="Current sale" className={cx("flex flex-col gap-3 border border-line bg-white p-3.5",
           "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[max(1.5rem,env(safe-area-inset-top))] max-lg:z-50 max-lg:rounded-t-3xl max-lg:pb-[max(0.875rem,env(safe-area-inset-bottom))] max-lg:shadow-2xl",
-          "lg:h-full lg:min-h-0 lg:rounded-2xl lg:shadow-[0_1px_3px_rgba(15,23,56,0.06)]", !cartOpen && "max-lg:hidden")}>
+          "lg:h-full lg:min-h-0 lg:rounded-2xl lg:shadow-[0_1px_3px_rgba(15,23,56,0.06)]", !cartOpen && "max-lg:hidden", !saleShown && "lg:hidden")}>
           <div className="flex shrink-0 items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-bold"><ShoppingCart className="size-5 text-brand-600" strokeWidth={1.75} /> Current Sale <span className="font-semibold text-ink-muted">({units} item{units === 1 ? "" : "s"})</span></p>
             <span className="flex items-center gap-1">
