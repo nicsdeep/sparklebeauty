@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — The help form takes pictures; the Admin's help opens the form first, then WhatsApp
+
+- **Why:** Nicholas, 2026-12-31: typing the problem again in WhatsApp wastes time; write it once in a form, with screenshots, and send.
+- **What:** migration `20261231170000_support_pictures.sql` (private bucket `support`, `support_messages.pictures`, `support_send()` with `p_pictures`). `AskForm` (`app/admin/support/forms.tsx`): paste a screenshot, add pictures from the device, or take a photo (up to 4, shrunk in the browser), shown before sending. For staff it goes to the Admin, who sees the pictures in the thread. For the Admin, "Contact support" now opens Support, "Ask the developer": the same form, and Send opens WhatsApp to the developer with the words, who and where, and a link to each picture (links work seven days; `developerHelpLink()`). Rule 6 updated.
+- **Tested:** `tsc`, lint, source tests; migration tried on live in a block that rolls back; smoke test opens both forms and sends nothing.
+- **Apply after merge:** `20261231170000_support_pictures.sql`.
+- **Not done (asked the same day, coming next):** a profile page (name, nickname, photo); a cashier's restock request for sold-out products; one picture used by several products.
+
 ## 2026-12-31 — Claude — POS: thirty rows of smaller cards, centred pages, the clock above the search, a faster receipt
 
 - **Why:** Nicholas, 2026-12-31, after the first POS round.
