@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Staff support: a cashier or manager reports a problem, the Admin sees and answers it
+
+- **Why:** Nicholas approved the picture on 2026-12-31: a problem reported by staff reaches the Admin with who, when and what they were doing.
+- **What:** migration `20261231150000_staff_support.sql` (tables, RLS, three functions, permissions `support.ask` and `support.answer`, broadcast triggers). `app/admin/support`: for whoever answers, Waiting and Solved tabs with each thread, a reply box, Mark as solved and "Send to developer on WhatsApp"; for everyone else, Report a problem (topic, what happened; name, role, page and time sent with it) and their own messages with the answers. "Need help? Contact support" opens it for everyone but the Admin (whose link still goes to the developer). The bell says when a problem is waiting (answerer) or answered (sender). The Admin's menu has Support. Rule 6 says where support goes.
+- **Tested:** `tsc`, lint, source tests; the migration tried on live in a block that rolls back (a cashier sends, cannot solve; the Admin replies and solves; nothing left behind). Smoke test (opens the screens, sends nothing). On live after release: the screens for Admin and cashier.
+- **Apply after merge:** `20261231150000_staff_support.sql`.
+- **Not done:** a pop-up when a problem arrives (the bell shows it); sending a real message on live (changes data: Nicholas or his staff try it).
+
 ## 2026-12-31 — Claude — POS: no empty sale panel, the shop's search bar, a ticking clock, Quick actions, the pointing hand
 
 - **Why:** Nicholas's POS brief of 2026-12-31.

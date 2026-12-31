@@ -12,11 +12,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireStaff();
   const [supabase, perms] = await Promise.all([createClient(), getPermissions()]);
-  const [{ count: newOrders }, { data: stockCounts }, store, { count: unmatched }] = await Promise.all([
+  const [{ count: newOrders }, { data: stockCounts }, store, { count: unmatched }, { count: supportWaiting }] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending").eq("is_test", false),
     supabase.rpc("admin_stock_alert_counts").single<{ out_of_stock: number; low_stock: number }>(),
     getStoreSettings(),
     supabase.from("payment_transactions").select("id", { count: "exact", head: true }).eq("status", "unmatched"),
+    // Support threads where it is this person's turn: for whoever answers, a problem waiting; for
+    // the person who reported one, an answer (Row Level Security returns only their own).
+    supabase.from("support_requests").select("id", { count: "exact", head: true }).eq("status", "new").eq("last_from_sender", !!perms["support.answer"]),
   ]);
   const out = stockCounts?.out_of_stock ?? 0;
   const low = stockCounts?.low_stock ?? 0;
@@ -24,6 +27,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // The bell lists what needs this person's attention (only what their role works on);
   // each line links to the list that resolves it.
   const alerts: AdminAlert[] = [
+    ...(supportWaiting ? [perms["support.answer"]
+      ? { text: `${plural(supportWaiting, "problem reported by the team is", "problems reported by the team are")} waiting`, href: "/admin/support", tone: "rose" as const }
+      : { text: `The Admin answered your ${supportWaiting === 1 ? "message" : "messages"}`, href: "/admin/support", tone: "brand" as const }] : []),
     ...(newOrders && perms["orders.view"] ? [{ text: `${plural(newOrders, "new order", "new orders")} waiting`, href: "/admin/orders?tab=new", tone: "brand" as const }] : []),
     ...(unmatched && perms["payments.view"] ? [{ text: `${plural(unmatched, "M-Pesa payment needs", "M-Pesa payments need")} matching`, href: "/admin/payments?tab=attention", tone: "rose" as const }] : []),
     ...(out && perms["inventory.view"] ? [{ text: `${plural(out, "item is", "items are")} out of stock`, href: "/admin/inventory?filter=low", tone: "rose" as const }] : []),

@@ -75,8 +75,10 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
 }) {
   const pathname = usePathname();
   // Each person's menu holds only the pages their role may open (the pages and the database refuse the rest).
-  const extra = perms["settings.users"] ? [{ href: "/admin/team", label: "Team", Icon: UserCog }]
-    : perms["settings.audit"] ? [{ href: "/admin/team/activity", label: "Activity", Icon: UserCog }] : [];
+  // Whoever answers the team's problems has Support in the menu; the others reach it from "Need help?".
+  const answers = perms["support.answer"] ? [{ href: "/admin/support", label: "Support", Icon: Headset }] : [];
+  const extra = [...(perms["settings.users"] ? [{ href: "/admin/team", label: "Team", Icon: UserCog }]
+    : perms["settings.audit"] ? [{ href: "/admin/team/activity", label: "Activity", Icon: UserCog }] : []), ...answers];
   const full = [...SECTIONS.slice(0, -1), { links: [...extra, ...SECTIONS[SECTIONS.length - 1].links] }]
     .map((sec) => ({ ...sec, links: sec.links.filter((l) => allowedPath(l.href, perms)) })).filter((sec) => sec.links.length > 0);
   // Someone whose work starts at the POS (a cashier) gets the POS and its own pages first. Whatever
@@ -162,11 +164,14 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   );
 
   // Written when the link is pressed, so the page and the time are the ones the problem happened on.
+  // The Admin's help goes to the developer on WhatsApp; everyone else's goes to the Admin, in
+  // Support, with the page they are on now.
   const helpHref = developerSupport
     ? whatsappHref(DEVELOPER_WHATSAPP, `Hello Nicholas, I need help with the Sparkle system.\nFrom: ${user.name} (${user.role})\nPage: ${pathname}\nThe problem: `)
-    : supportHref;
+    : perms["support.ask"] ? `/admin/support?from=${encodeURIComponent(pathname)}` : supportHref;
+  const helpInside = helpHref?.startsWith("/admin/") ?? false;
   const support = (mini: boolean) => helpHref && (
-    <a href={helpHref} target="_blank" rel="noopener noreferrer" title={mini ? "Contact support" : undefined}
+    <a href={helpHref} {...(helpInside ? {} : { target: "_blank", rel: "noopener noreferrer" })} title={mini ? "Contact support" : undefined}
       className={cx("mt-3 flex shrink-0 items-center gap-3 rounded-xl border border-brand-100 bg-brand-50/70 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
         mini ? "justify-center p-2.5" : "px-3 py-2.5")}>
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-brand-600"><Headset className="size-[18px]" strokeWidth={1.75} /></span>

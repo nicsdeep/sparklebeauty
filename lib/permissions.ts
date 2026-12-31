@@ -31,6 +31,7 @@ const ROUTES: [string, string[]][] = [
   ["/admin/insights", ["reports.view"]],
   ["/admin/invoices", ["invoices.view"]],
   ["/admin/settings", ["settings.content", "settings.shop"]],
+  ["/admin/support", ["support.ask", "support.answer"]],
   ["/admin/search", ["orders.view", "products.view", "customers.view"]],
   ["/devCH", ["reports.view"]],
 ];
