@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — POS installs as an app with its own icon
+
+- **Why:** Nicholas, 2026-12-31: a desktop icon and a phone icon for the POS; he approved Look A (the logo on a white square).
+- **What:** `public/pos.webmanifest` ("Sparkle POS", starts at `/admin/pos`, stays inside `/admin`, opens in its own window) and four icons in `public/pos` (192, 512, a round-safe 512 and 180 for Apple), drawn from the approved logo file, whole and unchanged. `app/admin/pos/page.tsx` names them; only the POS page offers the install. `public/pos-sw.js` keeps them for offline; `middleware.ts` lets the app file through without a session check.
+- **Rule:** `AGENTS.md` §10 rule 13 now names these icons.
+- **Tested** in a private copy: Chrome read the app file with no errors and reported no installability errors; all five files are served; the POS opened with the connection cut at computer and phone sizes. `tsc`, lint, source tests (a new one pins the icons and the app file), build. Smoke test extended.
+- **Not tested:** installing on a real iPhone or Android phone.
+
 ## 2026-12-31 — Claude — POS opens and sells with no internet
 
 - **Why:** Nicholas, 2026-12-31, after the owner lost her connection: the POS must open and sell with no internet, show Offline and Online by itself, and send the sales when the internet returns. M-Pesa must not stop a sale. Messages must be short.

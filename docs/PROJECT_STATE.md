@@ -219,6 +219,8 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
   - sales are queued in the browser (`app/admin/pos/offline-queue.ts`), each with a unique `client_ref` and who took it;
   - while offline it asks every 15 seconds whether the server answers, turns Online by itself, and sends each person's sales under their own sign-in.
 
+  - the POS installs as an app, "Sparkle POS" (`public/pos.webmanifest`, icons in `public/pos`): a desktop icon on a computer, a home-screen icon on a phone or tablet; it opens the POS in its own window.
+
   `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock or whose M-Pesa code was already used. Refused sales stay on the POS as "needs attention" for a manager. They are never forced through. Signing in or out removes the kept POS.
 
 ## Database (as of migration `20261225090000`)
@@ -551,7 +553,6 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
   - queued sales live only in that browser;
   - an M-Pesa request to a phone, card, bank and Suspend need a connection;
   - if prices changed while offline, the synced sale is recorded at server prices and flagged for a manager;
-  - there is no desktop icon of its own yet (a browser shortcut or bookmark opens it): an installable app needs a square icon approved by Nicholas.
 - **Negotiated prices are set by product code** on the customer page ("Special prices"). There's no bulk import.
 
 - **Product photos:** the photos products have are Sparkle's own or ones staff added. A product without one shows the drawn "Photo coming soon" tile, never a stock photo (decision 2026-12-14). Unsplash photos are used only for the home page's category tiles.

@@ -34,6 +34,16 @@ Customers' names and numbers are not kept: offline, a sale is to a walk-in custo
 - Other pages (orders, reports, stock) need internet and say so.
 - A backup connection (a phone hotspot) keeps everything working, M-Pesa requests included.
 
+## The icon
+
+The POS installs as an app called "Sparkle POS" (`public/pos.webmanifest`; icons in `public/pos`, the approved logo on a white square). Sign in and open the POS first, then:
+
+- **Computer (Chrome or Edge):** the Install button at the right of the address bar, or the menu, "Cast, save and share", "Install page as app". An icon appears on the desktop.
+- **Android:** Chrome's menu, "Add to Home screen".
+- **iPhone or iPad:** Safari's Share button, "Add to Home Screen".
+
+The icon opens the POS in its own window. Everything above applies to it unchanged: it needs one online opening by that person on that device, and then opens without internet for 7 days.
+
 ## Trying it
 
 Chrome, DevTools, Network, "Offline", then reload `/admin/pos`. Do not complete a sale on the live system this way unless you mean it: it is recorded as a real sale when the connection returns.

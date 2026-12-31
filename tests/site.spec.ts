@@ -746,6 +746,9 @@ test("POS opens and builds a sale with no internet, and says when it is back", a
   await page.goto("/admin/pos");
   const connection = page.getByRole("button", { name: "Connection" });
   await expect(connection).toContainText("Live with website", { timeout: 30_000 });
+  // It can be installed as "Sparkle POS": the page names its app file, and the file and its icons are served.
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/pos.webmanifest");
+  for (const file of ["/pos.webmanifest", "/pos/icon-192.png", "/pos/icon-512.png", "/pos/icon-maskable-512.png", "/pos/icon-180.png"]) expect((await page.request.get(file)).status(), file).toBe(200);
   // The POS keeps itself on this computer once its product list has arrived.
   await expect.poll(() => page.evaluate(async () => !!(await (await caches.open("sparkle-pos-v1")).match("/__pos-kept"))), { timeout: 30_000 }).toBe(true);
   await context.setOffline(true);

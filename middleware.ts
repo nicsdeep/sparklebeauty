@@ -51,5 +51,5 @@ export async function middleware(request: NextRequest) {
 // and from a distant edge each one crossed half the world on every page (measured 2026-12-29).
 export const config = {
   runtime: "nodejs",
-  matcher: ["/((?!api/health|api/pay/|pos-sw\\.js|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  matcher: ["/((?!api/health|api/pay/|pos-sw\\.js|pos\\.webmanifest|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };
