@@ -666,8 +666,9 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   await expect(page.getByRole("heading", { name: "All products" })).toBeVisible();
   // Nothing is sold here: the cart is only built, priced and cleared.
   const sale = page.getByRole("region", { name: "Current sale" });
-  // With nothing in the cart there is no sale panel: the products have the whole screen.
-  await expect(sale).toBeHidden();
+  // The owner's layout (2026-12-31): the sale is on the left under the customer and the search, the
+  // products on the right, and the buttons with the total along the foot of the screen.
+  await expect(sale.getByText("Tap a product or search to start a sale.")).toBeVisible();
   // The date and the time, ticking by the second.
   const time = page.getByLabel("Date and time");
   const first = await time.innerText();
@@ -683,22 +684,31 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   // A page of products is thirty whole rows of small cards, with the page numbers centred under them.
   const cards = page.locator('button[aria-label^="Add "]');
   const across = await cards.evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().top === els[0].getBoundingClientRect().top).length);
-  expect(across).toBeGreaterThanOrEqual(7);
+  expect(across).toBeGreaterThanOrEqual(3);
   await expect(cards).toHaveCount(across * 30);
   const pagesNav = (await page.getByRole("navigation", { name: "Product pages" }).getByRole("button", { name: "Page 1", exact: true }).boundingBox())!;
   expect(pagesNav.x).toBeGreaterThan(300);
-  // Quick actions stay in view while the products scroll.
-  await expect(page.getByRole("group", { name: "Quick actions" })).toBeInViewport();
+  // The buttons along the foot stay in view, with their words in full, and Suspend is one of them.
+  const footBar = page.getByRole("group", { name: "Quick actions" });
+  await expect(footBar).toBeInViewport();
+  const saleBox = (await sale.boundingBox())!, searchNow = (await page.getByRole("combobox", { name: "Search products" }).boundingBox())!;
+  expect(searchNow.y).toBeLessThan(saleBox.y);
+  expect(saleBox.x).toBeLessThan((await cards.first().boundingBox())!.x);
+  for (const name of ["Suspend Sale", "Cancel", "Multiple Pay", "M-Pesa", "Cash"]) {
+    const b = footBar.getByRole("button", { name, exact: true });
+    expect(await b.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true);
+  }
   await page.locator('button[aria-label^="Add "]:not([disabled])').first().click();
   await expect(sale.getByRole("list", { name: "Cart" }).locator("li")).toHaveCount(1);
-  await sale.getByRole("button", { name: /Proceed to Payment/ }).click();
-  await expect(sale.getByRole("radio", { name: /Cash/ })).toBeVisible();
+  await footBar.getByRole("button", { name: "Cash", exact: true }).click();
+  await expect(sale.getByRole("radio", { name: /Cash/ })).toBeChecked();
+  // Suspend is offered at the payment step too.
+  await expect(footBar.getByRole("button", { name: "Suspend Sale" })).toBeEnabled();
   // The whole till fits the screen: the page itself doesn't scroll.
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
   await sale.getByRole("button", { name: /^Cart$/ }).click();
   await sale.getByRole("button", { name: "Clear sale" }).click();
-  // Cleared: the panel goes away again.
-  await expect(sale).toBeHidden();
+  await expect(sale.getByText("Tap a product or search to start a sale.")).toBeVisible();
   // A phone: the cart bar sits above the bottom menu, and every filter is under Filters, beside the search box.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("navigation", { name: "Quick menu" })).toBeVisible();
@@ -720,8 +730,8 @@ test("POS customer picker works from the keyboard", async ({ page }) => {
   await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos");
-  // On a computer the chooser opens from the sale actions beside the products.
-  await page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: "Add Customer" }).click();
+  // On a computer the customer is chosen beside the search, above the sale.
+  await page.getByRole("button", { name: /Walk-in Customer/ }).click();
   const find = page.getByRole("combobox", { name: "Find customer" });
   await find.fill("Grace");
   // Typing highlights the first match; up goes to Walk-in, down comes back; Enter picks it.
