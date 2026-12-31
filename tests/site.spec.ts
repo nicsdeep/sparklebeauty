@@ -570,6 +570,30 @@ test("admin card descriptions: products to check, a draft button each, and nothi
   await noSidewaysScroll(page);
 });
 
+test("staff support: a cashier's Contact support opens Report a problem with their page; the Admin has Support with its tabs", async ({ page }) => {
+  // Nothing is sent: the form is opened and read only.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await signInAs(page, "cashier");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.getByRole("link", { name: /Contact support/ }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/admin\/support\?from=/);
+  await expect(page.getByRole("heading", { name: "Report a problem" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Payment" })).toBeVisible();
+  await expect(page.getByText("Sent with your message:")).toContainText("POS");
+  await expect(page.getByRole("button", { name: "Send to Admin" })).toBeDisabled();
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await signInAs(page, "admin");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/support");
+  await expect(page.getByRole("heading", { name: "Support", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Waiting/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Solved/ })).toBeVisible();
+  // The Admin's own help still goes to the developer on WhatsApp.
+  await expect(page.getByRole("link", { name: /Contact support/ }).filter({ visible: true }).first()).toHaveAttribute("href", /wa\.me\/254727939626/);
+});
+
 test("add product: typing a name offers names already in the shop, and choosing one fills the box", async ({ page }) => {
   await page.goto("/login");
   await signInAs(page, "admin");
