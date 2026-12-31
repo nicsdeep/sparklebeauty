@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Uptime check: the phone sounds when the shop stops answering
+
+- **Why:** Nicholas, 2026-12-31, after the outage and the owner's "site can't be reached" reports: he wants to know at once, with a sound, when the shop is down, and nothing that can charge him.
+- **What:** `.github/workflows/uptime.yml` runs `scripts/uptime-check.sh` every five minutes on GitHub (free on a public repository; outside Vercel and Supabase). It opens `/login` and `/shop` as a visitor (three tries), and when they do not answer sends an urgent message through ntfy.sh to a private topic (secret `NTFY_TOPIC`; optional `ALERT_EMAIL`), repeated on every run until the shop is back, then one "back" message. It signs in nowhere and changes nothing. How it works and its set-up: `docs/uptime-check.md`.
+- **Tested:** the script run here against the live shop (up), against an address that does not exist (alarm sent, exit 1), the "back" message and the test alarm, all to a throwaway topic. `tsc`, lint, source tests.
+- **Not tested:** the workflow on GitHub (it runs only once merged), and the sound on a real phone.
+- **Not done (Nicholas):** install the ntfy app, choose a topic, add the `NTFY_TOPIC` secret, run the test alarm. Until then the check runs and fails visibly on GitHub when the shop is down, but no phone sounds.
+
 ## 2026-12-31 — Claude — Sign-in screens: no picture; soft pink with twinkling sparkles, centred on every screen
 
 - **Why:** Nicholas, 2026-12-31: the model's picture on the sign-in screen did not look professional; keep the pink, add sparkles, centre it well on phones.

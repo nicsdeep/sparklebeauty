@@ -489,6 +489,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 
 - **Error alerts (2026-12-26):** `instrumentation.ts` (`onRequestError`) and the daily health check call `reportError()` (`lib/alerts.ts`), which records the failure in `error_log` and emails it through Resend when the server variables `RESEND_API_KEY` and `ALERT_EMAIL` are set in Vercel (optional `ALERT_FROM`; without a verified domain Resend delivers only to the account owner's own address, which is enough for alerts). Until Nicholas sets them, failures are recorded and shown at `/devCH` but not emailed. Not covered: crashes in the browser only, and the whole site being down (nothing runs to send the email). Resend is called over HTTPS; no package was added.
+- **Uptime check (2026-12-31):** `.github/workflows/uptime.yml` runs `scripts/uptime-check.sh` every five minutes on GitHub, outside Vercel and Supabase: it opens `/login` and `/shop` as a visitor and, when they do not answer, sends an urgent message through ntfy.sh to the private topic in the GitHub secret `NTFY_TOPIC` (optional secret `ALERT_EMAIL`). No account, no card, no new dependency. Set-up and limits: `docs/uptime-check.md`.
 
 - **What remains from order to cash** is tracked item by item in `docs/COMPLETENESS.md` (shown at `/devCH`, staff only, since 2026-12-26). The points below give the detail.
 
