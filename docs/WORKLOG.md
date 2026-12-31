@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — POS: the new layout fitted to a short laptop screen
+
+- **Why:** the layout released earlier today was looked at on live at 1280 × 640 (the owner's laptop): the search box was squeezed to a sliver by the customer chooser, the total dropped to a second row, and at the payment step the pay button was pushed out of sight.
+- **What:** `app/admin/pos/terminal.tsx`: the search bar has the whole row above the sale; the customer is one short line in the sale's heading; the total sits on the buttons' row (words above the amount); at the payment step on a computer the items give their room to the payment (Cart brings them back), the payment scrolls inside the sale and the pay button stays in view.
+- **Tested:** `tsc`, lint, source tests; smoke test extended (short screen: pay button in view, total on the buttons' row, search wider than 250). Checked on live after release.
+
 ## 2026-12-31 — Claude — POS laid out as the owner's earlier POS; a different person starts with an empty sale
 
 - **Why:** Maureen (the shop's owner), 2026-12-31, by video and messages, approved "Look C": she wants the POS to work as the one she uses now. She also found that signing out as Admin and in as Associate Manager on the same computer showed the Admin's sale, and that the browser tab said "Sparkle Admin" for everyone.
