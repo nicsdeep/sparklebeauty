@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — POS: thirty rows of smaller cards, centred pages, the clock above the search, a faster receipt
+
+- **Why:** Nicholas, 2026-12-31, after the first POS round.
+- **What:** `app/admin/pos/product-finder.tsx`: a page is thirty whole rows (`ROWS`), the cards across follow the width the products have (`cardsAcross()`, measured, so the count stays whole rows when the sale panel opens), cards are smaller, and the page numbers are centred (Previous, numbers, Next, then "Showing …"); turning a page returns to its first row. `terminal.tsx`: the connection badge sits beside "Point of Sale", the date and time are centred above the search bar (`clock.tsx`, phones too), and Quick actions stay at the foot of the screen while products scroll. `completeSale()` (`app/admin/actions.ts`) no longer revalidates: that drew the whole POS page again inside the answer and kept the receipt waiting; stock is never remembered, the tables broadcast, and the POS re-reads at New Sale.
+- **Also in this change:** a sold-out option is no longer shown at the POS (grid or search); the Stock filter's "Out of stock" is the one place it appears (`sellable()`). The header's search box is not shown on the POS (it has its own), and the account menu repeats View Store only where the header does not show it.
+- **Also today:** the live shop was down about 45 minutes from 00:30 UTC (Supabase's services for the project stopped answering; the database had no locks and nothing left behind). Restarted the project through the management API; it came back. Cause not proven; most likely the smallest server size under the tests' load. Nicholas will buy a larger size with the domain. Until then: one thing at a time against live, and no rollback trials while a live-site run is in progress.
+- **Tested:** `tsc`, lint, source tests; smoke test extended. POS looked at on live after release (cart built and cleared only). The receipt's speed was not timed on a real sale (no sale may be completed in testing).
+
 ## 2026-12-31 — Claude — Staff support: a cashier or manager reports a problem, the Admin sees and answers it
 
 - **Why:** Nicholas approved the picture on 2026-12-31: a problem reported by staff reaches the Admin with who, when and what they were doing.
