@@ -645,17 +645,19 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 
   const customerPicker = (
     <div className="relative">
-      <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} className="flex w-full items-center gap-2.5 rounded-xl border border-line px-2.5 py-2 text-left hover:border-brand-200" aria-expanded={customerOpen}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><UserRound className="size-[18px]" strokeWidth={1.75} /></span>
+      {/* A computer: one short line in the sale's heading. Phone and tablet: a full row with the price rule. */}
+      <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} aria-expanded={customerOpen}
+        className={cx("flex items-center border border-line text-left hover:border-brand-200", wide ? "h-9 max-w-[15rem] gap-2 rounded-full pl-1.5 pr-2.5" : "w-full gap-2.5 rounded-xl px-2.5 py-2")}>
+        <span className={cx("grid shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600", wide ? "size-6" : "size-9")}><UserRound className={wide ? "size-3.5" : "size-[18px]"} strokeWidth={1.75} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{customer ? customer.business ?? customer.name : "Walk-in Customer"}</span>
-          <span className="block truncate text-xs text-ink-muted">{customer ? `${customer.business ? `${customer.name} · Wholesale prices` : `${customer.phone} · retail, wholesale at ${threshold}+`}` : `Retail price · wholesale at ${threshold}+ units of a product`}</span>
+          <span className={cx("block truncate text-xs text-ink-muted", wide && "hidden")}>{customer ? `${customer.business ? `${customer.name} · Wholesale prices` : `${customer.phone} · retail, wholesale at ${threshold}+`}` : `Retail price · wholesale at ${threshold}+ units of a product`}</span>
         </span>
         {customer?.business && <Badge tone="teal">Wholesale</Badge>}
         <ChevronDown className="size-4 shrink-0 text-ink-muted" />
       </button>
       {customerOpen && (
-        <div className="absolute z-30 mt-1 w-full min-w-[20rem] overflow-hidden rounded-xl border border-line bg-white shadow-lg">
+        <div className={cx("absolute z-30 mt-1 overflow-hidden rounded-xl border border-line bg-white shadow-lg", wide ? "right-0 w-80" : "w-full")}>
           <div className="relative border-b border-line p-2"><Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
             <input autoFocus value={customerQuery} onChange={(e) => { setCustomerQuery(e.target.value); setCustomerActive(e.target.value.trim() ? 1 : 0); }}
               onKeyDown={(e) => {
@@ -756,12 +758,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 
         {/* Current sale (on the left on a computer, under the customer and the search) */}
         <div className="max-lg:contents lg:flex lg:min-h-0 lg:flex-col lg:gap-3">
-        {wide && (
-          <div className="flex shrink-0 items-start gap-2">
-            <div className="w-64 shrink-0 rounded-xl bg-white">{customerPicker}</div>
-            <div ref={setSearchHost} className="min-w-0 flex-1" />
-          </div>
-        )}
+        {wide && <div ref={setSearchHost} className="shrink-0" />}
         {cartOpen && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setCartOpen(false)} aria-hidden />}
         <section aria-label="Current sale" className={cx("flex flex-col gap-3 border border-line bg-white p-3.5",
           "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[max(1.5rem,env(safe-area-inset-top))] max-lg:z-50 max-lg:rounded-t-3xl max-lg:pb-[max(0.875rem,env(safe-area-inset-bottom))] max-lg:shadow-2xl",
@@ -769,12 +766,13 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           <div className="flex shrink-0 items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-bold"><ShoppingCart className="size-5 text-brand-600" strokeWidth={1.75} /> Current Sale <span className="font-semibold text-ink-muted">({units} item{units === 1 ? "" : "s"})</span></p>
             <span className="flex items-center gap-1">
+              {wide && customerPicker}
               <button type="button" onClick={resetSale} disabled={!lines.length || pending} aria-label="Clear sale" title="Clear sale"
                 className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-rose-bg hover:text-rose-fg disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-muted"><Trash2 className="size-[18px]" strokeWidth={1.75} /></button>
               <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface lg:hidden"><X className="size-5" /></button>
             </span>
           </div>
-          {/* Phone and tablet: the customer is chosen here; on a computer, in the row above the sale. */}
+          {/* Phone and tablet: the customer is chosen here; on a computer, in the heading above. */}
           {!wide && <div className="shrink-0">{customerPicker}</div>}
           {resumed && (
             <p className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
@@ -783,7 +781,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             </p>
           )}
 
-          <ul className="-mx-1 min-h-[5rem] flex-1 divide-y divide-line overflow-y-auto px-1" aria-label="Cart">
+          <ul className={cx("-mx-1 min-h-[5rem] flex-1 divide-y divide-line overflow-y-auto px-1", step === "pay" && "lg:hidden")} aria-label="Cart">
             {priced.map((l) => {
               const label = ruleLabel(l.price.rule, l.price.minQty);
               return (
@@ -822,7 +820,9 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             )}
           </ul>
 
-          <div className="shrink-0 space-y-2.5 border-t border-line pt-3">
+          {/* A computer: at the payment step the items give their room to the payment (Cart brings them
+              back), it scrolls inside the sale on a short screen, and the pay button stays in view. */}
+          <div className={cx("shrink-0 space-y-2.5 border-t border-line pt-3", step === "cart" ? "lg:border-t-0 lg:pt-0" : "lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:border-t-0 lg:pt-0")}>
             {step === "cart" && (showDiscount || pct > 0) && (
               <label className="flex items-center gap-2 rounded-xl bg-surface px-3 py-1.5">
                 <BadgePercent className="size-4 text-ink-muted" /><span className="flex-1 text-sm">Discount (%)</span>
@@ -830,7 +830,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                   className="h-8 w-16 rounded-lg border border-line bg-white px-2 text-right text-sm" placeholder="0" aria-label="Discount percent" />
               </label>
             )}
-            <dl className={cx("space-y-1 text-sm", step === "cart" && discount === 0 && "lg:hidden")}>
+            <dl className={cx("space-y-1 text-sm", (step === "pay" || discount === 0) && "lg:hidden")}>
               <div className="flex justify-between"><dt className="text-ink-muted">Subtotal</dt><dd className="tabular-nums">{kes(subtotal)}</dd></div>
               {discount > 0 && <div className="flex justify-between"><dt className="text-ink-muted">Discount ({pct}%)</dt><dd className="text-rose-fg tabular-nums">−{kes(discount)}</dd></div>}
               <div className={cx("flex items-end justify-between pt-0.5", step === "cart" && "lg:hidden")}><dt className="text-lg font-bold">Total{store.vat_registered && vat.tax > 0 && <span className="block text-xs font-normal text-ink-muted">Includes VAT {kes(vat.tax)}</span>}</dt>
@@ -879,7 +879,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                 )}
                 {priced.length > 0 && paymentProblem && <p className="text-xs text-amber-fg">{paymentProblem}</p>}
                 {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
-                <Button className="h-12 w-full text-base" disabled={!canCharge} onClick={charge}>
+                <Button className="h-12 w-full text-base lg:sticky lg:bottom-0" disabled={!canCharge} onClick={charge}>
                   {request ? "Waiting for the customer…" : pending ? "Working…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
                     : !online ? `Pay ${kes(total)} cash (offline)`
                     : needsPrompt && mpesaSent ? "Record Practice M-Pesa and Complete" : mpesaLive && needsPrompt ? `Send M-Pesa Request – ${kes(Math.ceil(pay.amounts[tenders.indexOf(promptTenders[0])]))}` : needsPrompt ? `M-Pesa (practice) – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
@@ -909,9 +909,9 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
         <button type="button" disabled={!priced.length || pending || !online} onClick={payInParts} title="Pay in more than one way" className={cx(foot, "border-ink bg-ink text-white hover:opacity-90")}>Multiple Pay</button>
         <button type="button" disabled={!priced.length || pending || !online} onClick={() => payWith("mpesa")} className={cx(foot, "border-mint-fg bg-mint-fg text-white hover:opacity-90")}>M-Pesa</button>
         <button type="button" disabled={!priced.length || pending} onClick={() => payWith("cash")} className={cx(foot, "border-brand-600 bg-brand-600 text-white hover:bg-brand-700")}>Cash</button>
-        <p className="ml-auto flex items-baseline gap-3 whitespace-nowrap pl-2">
-          <span className="text-sm text-ink-muted">Total payable · {units} item{units === 1 ? "" : "s"}</span>
-          <strong className="font-display text-[28px] font-bold leading-none text-brand-700 tabular-nums">{kes(total)}</strong>
+        <p className="ml-auto whitespace-nowrap pl-2 text-right leading-tight">
+          <span className="block text-xs text-ink-muted">Total payable · {units} item{units === 1 ? "" : "s"}</span>
+          <strong className="font-display text-[26px] font-bold leading-none text-brand-700 tabular-nums">{kes(total)}</strong>
         </p>
       </div>
 

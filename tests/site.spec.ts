@@ -702,6 +702,13 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   await expect(sale.getByRole("list", { name: "Cart" }).locator("li")).toHaveCount(1);
   await footBar.getByRole("button", { name: "Cash", exact: true }).click();
   await expect(sale.getByRole("radio", { name: /Cash/ })).toBeChecked();
+  // On a short laptop screen the button that takes the payment is still in view, and the total stays on the buttons' row.
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await expect(sale.getByRole("button", { name: /Pay Now|still to pay/ })).toBeInViewport();
+  const totalBox = (await footBar.getByText(/Total payable/).boundingBox())!, cashBox = (await footBar.getByRole("button", { name: "Cash", exact: true }).boundingBox())!;
+  expect(Math.abs(totalBox.y - cashBox.y)).toBeLessThan(40);
+  expect((await page.getByRole("combobox", { name: "Search products" }).boundingBox())!.width).toBeGreaterThan(250);
+  await page.setViewportSize({ width: 1366, height: 768 });
   // Suspend is offered at the payment step too.
   await expect(footBar.getByRole("button", { name: "Suspend Sale" })).toBeEnabled();
   // The whole till fits the screen: the page itself doesn't scroll.
@@ -731,7 +738,7 @@ test("POS customer picker works from the keyboard", async ({ page }) => {
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos");
   // On a computer the customer is chosen beside the search, above the sale.
-  await page.getByRole("button", { name: /Walk-in Customer/ }).click();
+  await page.getByRole("button", { name: /Walk-in Customer/ }).filter({ visible: true }).click();
   const find = page.getByRole("combobox", { name: "Find customer" });
   await find.fill("Grace");
   // Typing highlights the first match; up goes to Walk-in, down comes back; Enter picks it.
