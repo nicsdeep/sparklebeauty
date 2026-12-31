@@ -263,3 +263,23 @@ test("the POS's offline helper only reads, under /admin (AGENTS §10 rule 21)", 
   expect(readFileSync(join("app", "login", "page.tsx"), "utf8")).toContain("<ActionForm action={signIn} forgetsPos");
   expect(readFileSync(join("components", "admin", "shell.tsx"), "utf8")).not.toMatch(/<ActionForm action=\{signOut\}(?! forgetsPos)/);
 });
+
+test("the POS installs as an app with the approved icon (AGENTS §10 rules 13 and 21)", () => {
+  // The icons are the approved logo on a white square, kept as approved (Look A, 2026-12-31).
+  const icons: Record<string, string> = {
+    "icon-180.png": "5b04cd2993bae45f7a13d57ee84ab96b82202f348bad46166d6bb76ce2437053",
+    "icon-192.png": "4eef73bdb8b736a4a07708c32ace49b4810e253d1c4ce3a7da354b4fbe5b3005",
+    "icon-512.png": "ad6bade53f1e4665d04e6c6a4c19d6043e5ac352586f208fd9c5950a63e24ca4",
+    "icon-maskable-512.png": "311535a390372f6ede644ea9a56ba5d52a53dc8e8417d62cd652f427c6a8b7fb",
+  };
+  expect(readdirSync(join("public", "pos")).sort()).toEqual(Object.keys(icons));
+  for (const [file, hash] of Object.entries(icons)) expect(createHash("sha256").update(readFileSync(join("public", "pos", file))).digest("hex"), file).toBe(hash);
+  // The app is the POS only: it starts there and stays inside the admin, where the offline helper answers.
+  const manifest = JSON.parse(readFileSync(join("public", "pos.webmanifest"), "utf8"));
+  expect([manifest.name, manifest.start_url, manifest.scope, manifest.display]).toEqual(["Sparkle POS", "/admin/pos", "/admin", "standalone"]);
+  expect(manifest.icons.map((i: { src: string; sizes: string; purpose: string }) => `${i.src} ${i.sizes} ${i.purpose}`)).toEqual([
+    "/pos/icon-192.png 192x192 any", "/pos/icon-512.png 512x512 any", "/pos/icon-maskable-512.png 512x512 maskable",
+  ]);
+  // Only the POS page offers the install.
+  expect(sources.filter((f) => f.text.includes("pos.webmanifest")).map((f) => f.path)).toEqual([join("app", "admin", "pos", "page.tsx")]);
+});

@@ -5,7 +5,14 @@ import { loadPosFirst } from "./catalog-data";
 import { KEPT_COOKIE } from "./catalog-cache";
 import { PosTerminal } from "./terminal";
 
-export const metadata = { title: "POS" };
+// The POS can be installed as "Sparkle POS" (a desktop or home-screen icon): public/pos.webmanifest,
+// with the icons in public/pos (the approved logo, whole, on a white square; AGENTS §10 rule 13).
+export const metadata = {
+  title: "POS",
+  manifest: "/pos.webmanifest",
+  appleWebApp: { capable: true, title: "Sparkle POS" },
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml", sizes: "any" }, apple: "/pos/icon-180.png" },
+};
 
 /**
  * The till. Its catalogue is loaded by the till itself from `/admin/pos/catalog` (see

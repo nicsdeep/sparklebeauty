@@ -92,7 +92,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(request).catch(() => notice("No internet", "This page needs a connection. The POS still works: sales are kept on this computer and sent when the connection returns.")));
     return;
   }
-  if (here && (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/brand/"))) { event.respondWith(programFile(request)); return; }
+  if (here && (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/brand/") || url.pathname.startsWith("/pos/") || url.pathname === "/pos.webmanifest")) { event.respondWith(programFile(request)); return; }
   if (request.destination === "image") event.respondWith(photo(request));
 });
 
