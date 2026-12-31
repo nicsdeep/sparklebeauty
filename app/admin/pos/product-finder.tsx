@@ -83,6 +83,9 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
     && (skip === "length" || !filters.length || i.length === filters.length || i.size === filters.length)
     && (skip === "brand" || !filters.brand || i.brand === filters.brand)
     && (skip === "stock" || !filters.stock || stockOf(i) === filters.stock);
+  // What is sold out is not shown at the POS (Nicholas, 2026-12-31); the Stock filter's
+  // "Out of stock" is the one place a cashier sees it.
+  const sellable = (i: PosItem) => i.available > 0 || filters.stock === "out";
   const options = {
     category: categories.filter((c) => items.some((i) => match(i, "category") && (i.group === c.slug || i.category === c.slug))).map((c) => ({ value: c.slug, label: c.name })),
     color: uniq(items.filter((i) => match(i, "color")).flatMap((i) => [i.color, i.shade])).map((v) => ({ value: v, label: v })),
@@ -102,13 +105,13 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const results = useMemo(() => {
     if (!words.length) return [];
-    const hits = items.filter((v) => match(v) && words.every((w) => searchText(v).includes(w)));
+    const hits = items.filter((v) => sellable(v) && match(v) && words.every((w) => searchText(v).includes(w)));
     const first = words[0];
     return hits.sort((a, b) => Number(!a.name.toLowerCase().startsWith(first)) - Number(!b.name.toLowerCase().startsWith(first))
       || Number(a.available <= 0) - Number(b.available <= 0) || a.name.localeCompare(b.name)).slice(0, MAX_RESULTS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, items, filters]);
-  const filtered = useMemo(() => (!words.length ? items.filter((i) => match(i)) : []),
+  const filtered = useMemo(() => (!words.length ? items.filter((i) => sellable(i) && match(i)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, filters, query]);
 

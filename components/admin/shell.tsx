@@ -222,7 +222,8 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
       <div className={cx("transition-[padding]", mini ? "lg:pl-20" : "lg:pl-60")}>
         <header className="no-print sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:px-8">
           <button onClick={toggleMenu} className="rounded-full p-2 hover:bg-surface" aria-label={mini ? "Expand menu" : "Menu"}><Menu className="size-6" /></button>
-          {canSearch && <>
+          {/* The POS has its own product search; a second box beside the menu would only confuse. */}
+          {canSearch && pathname !== "/admin/pos" && <>
           <SearchSuggest scope="admin" placeholder="Search orders, products, customers…" className="hidden max-w-md flex-1 sm:block"
             inputClassName="h-11 rounded-xl border border-line bg-surface text-[15px] focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100" />
           <Link href="/admin/search" className="rounded-full p-2 hover:bg-surface sm:hidden" aria-label="Search"><Search className="size-5" /></Link>
@@ -263,7 +264,8 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
               </button>
               {menu && (
                 <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-lg">
-                  <Link href="/" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><ExternalLink className="size-4" /> View Store</Link>
+                  {/* Where the header already shows View Store (wider screens), it is not repeated here. */}
+                  <Link href="/" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface md:hidden"><ExternalLink className="size-4" /> View Store</Link>
                   {allowedPath("/admin/settings", perms) && <Link href="/admin/settings" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><Settings className="size-4" /> Settings</Link>}
                   <ActionForm action={signOut}><SubmitButton unstyled className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[15px] text-rose-fg hover:bg-surface"><LogOut className="size-4" /> Sign out</SubmitButton></ActionForm>
                 </div>
