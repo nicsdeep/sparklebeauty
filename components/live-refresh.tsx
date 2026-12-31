@@ -25,7 +25,8 @@ export function LiveRefresh({ staff = false }: { staff?: boolean }) {
 
   const refresh = useRef(() => {});
   refresh.current = () => {
-    if (document.visibilityState !== "visible") { waiting.current = true; return; }
+    // No internet: asking would fail and reload the whole page. The next change after it returns re-reads.
+    if (document.visibilityState !== "visible" || !navigator.onLine) { waiting.current = true; return; }
     if (timer.current) return; // one is already on its way
     const wait = Math.max(SETTLE_MS, last.current + MIN_GAP_MS - Date.now()) + Math.random() * SETTLE_MS;
     timer.current = setTimeout(() => {
@@ -38,7 +39,8 @@ export function LiveRefresh({ staff = false }: { staff?: boolean }) {
   useEffect(() => {
     const seen = () => { if (document.visibilityState === "visible" && waiting.current) refresh.current(); };
     document.addEventListener("visibilitychange", seen);
-    return () => { document.removeEventListener("visibilitychange", seen); if (timer.current) clearTimeout(timer.current); };
+    window.addEventListener("online", seen);
+    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("online", seen); if (timer.current) clearTimeout(timer.current); };
   }, []);
 
   const status = useLiveTopic("catalog", changed);

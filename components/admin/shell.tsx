@@ -193,7 +193,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
         <div className="-mx-1 flex-1 overflow-y-auto px-1">{nav(mini)}</div>
         {support(mini)}
         {/* Everyone signs out here, at the foot of the menu (the name menu at the top right has it too). */}
-        <ActionForm action={signOut} className="mt-2 shrink-0 border-t border-line pt-2">
+        <ActionForm action={signOut} forgetsPos className="mt-2 shrink-0 border-t border-line pt-2">
             <SubmitButton unstyled title={mini ? "Sign Out" : undefined} className={cx("flex min-h-9 w-full items-center gap-3 rounded-lg py-1.5 text-[14px] font-medium text-ink hover:bg-surface", mini ? "justify-center" : "px-3")}>
               <LogOut className="size-[18px] shrink-0 text-ink-muted" strokeWidth={1.75} />{!mini && "Sign Out"}
             </SubmitButton>
@@ -207,7 +207,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
             <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2.5"><Logo href={homeFor(perms) ?? "/admin"} size="sm" />
               <button onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button></div>
             <div ref={drawerScroll} onScroll={(e) => { drawerTop.current = e.currentTarget.scrollTop; }} className="flex-1 overflow-y-auto px-3 py-3">{nav(false, true)}{support(false)}
-              <ActionForm action={signOut} className="mt-2 border-t border-line pt-2">
+              <ActionForm action={signOut} forgetsPos className="mt-2 border-t border-line pt-2">
                 <SubmitButton unstyled className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium text-ink hover:bg-surface">
                   <LogOut className="size-[18px] shrink-0 text-ink-muted" strokeWidth={1.75} />Sign Out
                 </SubmitButton>
@@ -265,7 +265,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
                   {/* Where the header already shows View Store (wider screens), it is not repeated here. */}
                   <Link href="/" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface md:hidden"><ExternalLink className="size-4" /> View Store</Link>
                   {allowedPath("/admin/settings", perms) && <Link href="/admin/settings" className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] hover:bg-surface"><Settings className="size-4" /> Settings</Link>}
-                  <ActionForm action={signOut}><SubmitButton unstyled className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[15px] text-rose-fg hover:bg-surface"><LogOut className="size-4" /> Sign out</SubmitButton></ActionForm>
+                  <ActionForm action={signOut} forgetsPos><SubmitButton unstyled className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[15px] text-rose-fg hover:bg-surface"><LogOut className="size-4" /> Sign out</SubmitButton></ActionForm>
                 </div>
               )}
             </div>

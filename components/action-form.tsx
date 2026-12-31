@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { forgetPosOffline } from "@/lib/pos-offline";
 
 // A form that posts straight to a server action (sign in, sign out, preferences), following
 // AGENTS.md §10: the call goes through safeAction, so a request that never completes shows
@@ -14,8 +15,10 @@ const Pending = createContext(false);
 /** True while the surrounding ActionForm is submitting. */
 export const useActionFormPending = () => useContext(Pending);
 
-export function ActionForm({ action, className, children }: {
+export function ActionForm({ action, forgetsPos, className, children }: {
   action: (form: FormData) => Promise<unknown>;
+  /** Signing in or out: the POS kept on this computer for offline use is removed first, so it never opens as someone else. */
+  forgetsPos?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -27,6 +30,7 @@ export function ActionForm({ action, className, children }: {
     <form method="post" className={className} onSubmit={keepValues((form) => {
       setError(null);
       start(async () => {
+        if (forgetsPos) await forgetPosOffline();
         const res = (await safeAction(() => action(form))) as { ok?: boolean; error?: string } | undefined;
         if (res?.ok === false) setError(res.error ?? "Something went wrong. Please try again.");
       });
