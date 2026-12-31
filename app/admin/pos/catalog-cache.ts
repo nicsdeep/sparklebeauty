@@ -4,11 +4,13 @@ import type { PosCatalog } from "./terminal";
 // for the whole list (about 3,600 options) to arrive. It is only the first picture: the POS still
 // loads the list from the database straight away and replaces this, and the server checks price
 // and stock again on every change to a sale and when it is paid. Customers are not kept here.
+// With no internet it is what the POS sells from (stock labelled "last known"), for as long as the
+// kept page may be opened offline: seven days (public/pos-sw.js).
 
 /** Says this device holds this person's list, so the page need not send the first screen. Holds only the person's id. */
 export const KEPT_COOKIE = "sparkle-pos-kept";
 
-const DB = "sparkle-pos", STORE = "catalog", MAX_AGE = 12 * 60 * 60 * 1000;
+const DB = "sparkle-pos", STORE = "catalog", MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

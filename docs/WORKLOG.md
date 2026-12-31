@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — POS opens and sells with no internet
+
+- **Why:** Nicholas, 2026-12-31, after the owner lost her connection: the POS must open and sell with no internet, show Offline and Online by itself, and send the sales when the internet returns. M-Pesa must not stop a sale. Messages must be short.
+- **What:** `public/pos-sw.js`, the one service worker (`/admin` only, `GET` only), keeps the signed-in person's POS page, program files and photos for 7 days; `lib/pos-offline.ts` starts it once the product list has arrived. `app/admin/pos/terminal.tsx`: a product list that cannot be fetched means Offline (a Wi-Fi with no internet behind it counts); while offline the POS asks every 15 seconds whether the server answers and turns Online by itself; offline it takes cash, or M-Pesa with the code from the customer's message (card, bank and Suspend need a connection); each queued sale carries who took it and is sent only under that person's sign-in; if the sign-in ended meanwhile it says "Sign in to send the saved sales". Signing in or out removes the kept POS (`ActionForm forgetsPos`). Other admin pages opened offline say so and lead back to the POS. `components/live-refresh.tsx` does not re-read while offline.
+- **New rule:** `AGENTS.md` §10 rule 21 (the helper only reads; one worker; short POS messages). `CONCURRENCY_DOCTRINE.md` §7.4 now allows M-Pesa by code offline. `docs/offline-pos.md` explains it all.
+- **Not possible:** an M-Pesa request to the customer's phone with no internet (it travels from the shop to Safaricom over the internet). A backup hotspot keeps it working.
+- **Tested** in a private copy of the app reading the live database as the test cashier, connection cut: the POS opened in a new tab and after a reload; search; a sale by M-Pesa code and one by cash were queued and receipted; another page said "No internet" and led back with the sale intact; with the server stopped but the browser "online", the POS opened Offline and turned Online 12 s after the server returned. A queued sale was made unrecordable before reconnecting: it ended as "needs attention" and nothing was recorded (no order was created on live). `tsc`, lint, source tests (a new one for the helper). A smoke test opens the POS offline on live without completing a sale.
+- **Not done:** a desktop icon of its own (needs an approved square icon); signing in with no internet (not safe to promise); the shop's M-Pesa number shown large on the offline payment step (waiting for the number).
+
 ## 2026-12-31 — Claude — POS: the way of paying is chosen once, in the foot row
 
 - **Why:** Nicholas, 2026-12-31: with Multiple Pay, M-Pesa and Cash along the foot, the sale showed M-Pesa, Cash, Card and Bank again at the payment step. One place only; and the "Current Sale" heading broke onto two lines.

@@ -30,6 +30,7 @@ import {
 } from "../actions";
 import { newClientRef } from "@/lib/client-ref";
 import { loadQueue, saveQueue, type QueuedSale } from "./offline-queue";
+import { keepPosForOffline, serverAnswers } from "@/lib/pos-offline";
 import { ProductFinder } from "./product-finder";
 import { readCatalog, writeCatalog } from "./catalog-cache";
 
@@ -112,17 +113,36 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, showFirst]);
   const [failed, setFailed] = useState(false);
+  // The server answers, but this person's sign-in has ended (the POS was opened from this computer's kept copy).
+  const [signedOut, setSignedOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Opened from this computer's kept copy: the page may be from before a release.
+  const fromKeptCopy = useRef(false);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch("/admin/pos/catalog", { cache: "no-store", signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((c: PosCatalog) => { setCatalog(c); setFromDevice(false); setFailed(false); if (userId) writeCatalog(userId, c); })
-      .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
+      .then((r) => {
+        const toSignIn = r.redirected && new URL(r.url).pathname.startsWith("/login");
+        setSignedOut(toSignIn);
+        return r.ok && !toSignIn ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`));
+      })
+      .then((c: PosCatalog) => {
+        // The internet is back after an offline start: take the page afresh from the server, so
+        // the waiting sales are sent by today's program. The sale being built is kept by the tab.
+        if (fromKeptCopy.current && !document.querySelector('[role="dialog"]')) { window.location.reload(); return; }
+        setCatalog(c); setFromDevice(false); setFailed(false);
+        if (userId) writeCatalog(userId, c);
+        // The whole list is here, so this computer can open the POS with no internet from now on:
+        // keep the page and its program files, the receipt's PDF maker included.
+        if (!c.partial) { keepPosForOffline(userId); import("@/lib/receipt-pdf").catch(() => {}); }
+      })
+      .catch(() => { if (!ctrl.signal.aborted) { setFailed(true); if (attempt === 0) fromKeptCopy.current = true; } });
     return () => ctrl.abort();
   }, [version, attempt, userId]);
 
-  if (catalog) return <Till {...catalog} store={store} cashier={cashier} userId={userId} refreshing={fromDevice} partial={!!catalog.partial} />;
+  const retry = useCallback(() => setAttempt((a) => a + 1), []);
+
+  if (catalog) return <Till {...catalog} store={store} cashier={cashier} userId={userId} refreshing={fromDevice} partial={!!catalog.partial} unreachable={failed} signedOut={signedOut} onReachable={retry} />;
   return (
     <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
       {first && <Suspense fallback={null}><FirstScreen data={first} onData={showFirst} /></Suspense>}
@@ -130,7 +150,7 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
         <div className="space-y-3 text-center">
           <p className="flex items-center justify-center gap-2 font-semibold"><CircleAlert className="size-5 text-rose-fg" /> Couldn&apos;t load products and prices.</p>
           <p className="text-sm text-ink-muted">Check the connection and try again.</p>
-          <Button size="sm" onClick={() => { setFailed(false); setAttempt((a) => a + 1); }}><RefreshCw className="size-4" /> Try again</Button>
+          <Button size="sm" onClick={retry}><RefreshCw className="size-4" /> Try again</Button>
         </div>
       ) : (
         <p className="flex items-center gap-2 text-sm text-ink-muted"><RefreshCw className="size-4 animate-spin" /> Opening POS…</p>
@@ -146,10 +166,16 @@ function FirstScreen({ data, onData }: { data: Promise<PosCatalog | null>; onDat
   return null;
 }
 
-function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, userId, activity, refreshing, partial }: PosCatalog & {
+function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, userId, activity, refreshing, partial, unreachable, signedOut, onReachable }: PosCatalog & {
   /** Who is signed in: a sale being built belongs to that person only. */
   userId: string;
   store: StoreSettings; cashier: string | null; refreshing: boolean; partial: boolean;
+  /** The product list could not be fetched: the POS was opened, or is running, with no internet. */
+  unreachable: boolean;
+  /** The internet is back but the sign-in has ended: sales keep being saved until the person signs in. */
+  signedOut: boolean;
+  /** The server answers again: fetch the list afresh. */
+  onReachable: () => void;
 }) {
   const router = useRouter();
   const itemsBy = useMemo(() => new Map(items.map((i) => [i.variantId, i])), [items]);
@@ -217,9 +243,27 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const [now, setNow] = useState(() => new Date());
   const online = navOnline && serverOk;
 
+  // The product list is the POS's proof that the server answers and knows this person.
+  useEffect(() => { setServerOk(!unreachable); }, [unreachable]);
+  const listMissing = useRef(unreachable);
+  listMissing.current = unreachable;
+  // Offline: ask the server every 15 seconds whether it answers again (a Wi-Fi with no internet
+  // behind it never tells the browser it is back). Nothing is asked while the POS is online.
+  const back = useRef(onReachable);
+  back.current = onReachable;
+  useEffect(() => {
+    if (online || signedOut) return;
+    const probe = setInterval(async () => {
+      if (!(await serverAnswers())) return;
+      setNavOnline(true);
+      if (listMissing.current) back.current(); else setServerOk(true);
+    }, 15000);
+    return () => clearInterval(probe);
+  }, [online, signedOut]);
+
   useEffect(() => {
     setQueue(loadQueue());
-    const up = () => { setNavOnline(true); setServerOk(true); };
+    const up = () => { setNavOnline(true); if (listMissing.current) back.current(); else setServerOk(true); };
     const down = () => setNavOnline(false);
     setNavOnline(navigator.onLine);
     window.addEventListener("online", up);
@@ -372,7 +416,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     if (receipt) setLastReceipt(receipt);
     setReceipt(null);
     resetSale();
-    router.refresh();
+    // Offline there is nothing to re-read, and asking would reload the whole page.
+    if (online) router.refresh();
     setTimeout(() => searchRef.current?.focus(), 50);
   }
 
@@ -403,18 +448,26 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       clientRef: currentSaleRef(), offlineAt: new Date().toISOString(), customerId: customer?.id ?? null,
       customerName: customer ? customer.business ?? customer.name : null,
       items: priced.map((l) => ({ variant_id: l.variantId, quantity: l.qty, name: l.item.name })),
-      discount, amountTendered: pay.cash, chargedTotal: total, status: "pending",
+      discount, amountTendered: pay.cash, chargedTotal: total, status: "pending", by: userId,
+      payments: tenders.map((t, i) => ({ method: t.method, amount: pay.amounts[i], phone: t.method === "mpesa" && t.phone.trim() ? t.phone.trim() : undefined,
+        reference: t.method === "mpesa" ? t.reference.trim().toUpperCase() : undefined })).filter((p) => p.amount > 0),
     };
     const next = [...queue, sale];
     setQueue(next); saveQueue(next);
     saleRef.current = null;
-    setReceipt(receiptFromCart(`OFFLINE-${sale.clientRef.slice(0, 6).toUpperCase()}`, true, [{ method: "cash", amount: total, reference: "Pending sync" }]));
+    // The receipt shows what was taken: cash less the change, and each M-Pesa part with its code.
+    let change = pay.change;
+    setReceipt(receiptFromCart(`OFFLINE-${sale.clientRef.slice(0, 6).toUpperCase()}`, true, sale.payments!.map((p) => {
+      const back = p.method === "cash" ? Math.min(change, p.amount) : 0;
+      change -= back;
+      return { method: p.method, amount: p.amount - back, reference: p.reference ?? "Pending sync" };
+    }).filter((p) => p.amount > 0)));
   }
 
   async function charge() {
     setError(null);
     if (!online) {
-      if (!allCash || pay.balance > 0) { setError("Offline: take the full amount in cash."); return; }
+      if (!offlineOk || pay.balance > 0) { setError("No internet: take cash, or M-Pesa with its code."); return; }
       queueOffline();
       return;
     }
@@ -465,8 +518,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     } catch (e) {
       if (!isNetworkError(e)) { setError("Something went wrong. Please try again."); return; }
       setServerOk(false);
-      if (allCash && pay.balance === 0) queueOffline();
-      else setError("The connection dropped. M-Pesa, card and bank need a connection; take cash or wait for the connection to return.");
+      if (offlineOk && pay.balance === 0) queueOffline();
+      else setError("No internet: take cash, or M-Pesa with its code.");
     } finally {
       setPending(false);
     }
@@ -475,14 +528,16 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   // Sync the offline queue whenever we are back online.
   const syncNow = useCallback(async () => {
     const pendingSales = loadQueue();
-    if (!pendingSales.some((s) => s.status === "pending") || syncing) return;
+    // Each person's sales are sent under their own sign-in, never under someone else's.
+    const mine = (s: QueuedSale) => s.status === "pending" && (!s.by || s.by === userId);
+    if (!pendingSales.some(mine) || syncing) return;
     setSyncing(true);
     let current = pendingSales;
-    for (const sale of pendingSales.filter((s) => s.status === "pending")) {
+    for (const sale of pendingSales.filter(mine)) {
       try {
         const res = await completeSale({
           customerId: sale.customerId, items: sale.items.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
-          discount: sale.discount, payments: [{ method: "cash", amount: sale.amountTendered }], clientRef: sale.clientRef, offlineAt: sale.offlineAt,
+          discount: sale.discount, payments: sale.payments ?? [{ method: "cash", amount: sale.amountTendered }], clientRef: sale.clientRef, offlineAt: sale.offlineAt,
         });
         current = res.ok
           ? current.filter((s) => s.clientRef !== sale.clientRef)
@@ -498,13 +553,13 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     }
     setSyncing(false);
     router.refresh();
-  }, [syncing, router]);
+  }, [syncing, router, userId]);
   useEffect(() => {
-    if (!online || !queue.some((s) => s.status === "pending")) return;
+    if (!online || !queue.some((s) => s.status === "pending" && (!s.by || s.by === userId))) return;
     syncNow();
     const t = setInterval(syncNow, 20000);
     return () => clearInterval(t);
-  }, [online, queue, syncNow]);
+  }, [online, queue, syncNow, userId]);
 
   // Suspended sales: held in the database with their stock (24 h by default, see the migration).
   const refreshSuspensions = useCallback(async () => {
@@ -618,7 +673,6 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   // An emptied cart goes back to the cart step.
   useEffect(() => { if (!lines.length) setStep("cart"); }, [lines.length]);
 
-  const allCash = tenders.every((t) => t.method === "cash");
   // Real M-Pesa on (store_settings.mpesa_live): an M-Pesa part without a code sends a real request
   // to the customer's phone (sendPosMpesa) and the sale is recorded only once Safaricom confirms it;
   // a code typed instead is for a customer who already paid the shop's number. In practice mode a
@@ -627,14 +681,20 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const promptTenders = tenders.filter((t, i) => t.method === "mpesa" && !t.promptId && !isMpesaCode(t.reference) && pay.amounts[i] > 0);
   const needsPrompt = promptTenders.length > 0;
   const promptAmount = tenders.reduce((a, t, i) => a + (promptTenders.includes(t) ? pay.amounts[i] : 0), 0);
-  const paymentProblem = !online && !allCash ? "Offline: only cash can be taken."
+  // No internet: cash, and M-Pesa the customer sends to the shop's number from their own phone
+  // (M-Pesa needs no internet). Its code from the message is typed here and checked when the sale
+  // reaches the server. Card and bank wait for the connection.
+  const offlineOk = tenders.every((t, i) => t.method === "cash" || (t.method === "mpesa" && (isMpesaCode(t.reference) || pay.amounts[i] === 0)));
+  const paymentProblem = !online && tenders.some((t) => t.method === "card" || t.method === "bank_transfer") ? "Card and bank need internet."
+    : !online && !offlineOk ? "Enter the M-Pesa code."
     : pay.overCharged ? "M-Pesa, card and bank add up to more than the total."
     : tenders.some((t) => t.method === "mpesa" && !t.promptId && t.reference.trim() && !isMpesaCode(t.reference)) ? "An M-Pesa code is 10 letters and numbers, e.g. SGH7K2LMQP."
     : promptTenders.some((t) => t.phone.replace(/\D/g, "").length < 9) ? "Enter the M-Pesa number, or the code if already paid."
     : null;
   const canCharge = priced.length > 0 && !pending && !request && allConfirmed && pay.balance === 0 && !paymentProblem;
   const conflicts = queue.filter((s) => s.status === "conflict").length;
-  const waiting = queue.filter((s) => s.status === "pending").length;
+  const waiting = queue.filter((s) => s.status === "pending" && (!s.by || s.by === userId)).length;
+  const others = queue.filter((s) => s.status === "pending" && s.by && s.by !== userId).length;
 
   // Customer picker (the row at the top of the sale and the Add Customer button both open it).
   // One list for both places these buttons appear (beside the products on a computer, inside the
@@ -716,7 +776,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
             <span className="max-sm:sr-only">{online ? "Online" : "Offline"}</span>
             <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && (refreshing || partial) ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-              {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
+              {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash or M-Pesa code"}
             </span>
           </button>
         </div>
@@ -724,7 +784,9 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       </div>
       {!online && (
         <p className="mb-3 flex shrink-0 items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg lg:mb-0" role="status">
-          <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this device and sent when the connection returns. Stock shown is the last known count, not live.
+          <CircleAlert className="size-4 shrink-0" /> {signedOut
+            ? <span>The internet is back. <a href="/login?next=/admin/pos" className="font-bold underline">Sign in</a> to send the saved sales.</span>
+            : "No internet. Sales are saved and sent when it returns."}
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] lg:pb-0">
@@ -886,7 +948,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                 {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
                 <Button className="h-12 w-full text-base lg:sticky lg:bottom-0" disabled={!canCharge} onClick={charge}>
                   {request ? "Waiting for the customer…" : pending ? "Working…" : pay.balance > 0 && priced.length ? `${kes(pay.balance)} still to pay`
-                    : !online ? `Pay ${kes(total)} cash (offline)`
+                    : !online ? `Complete Sale – ${kes(total)} (offline)`
                     : needsPrompt && mpesaSent ? "Record Practice M-Pesa and Complete" : mpesaLive && needsPrompt ? `Send M-Pesa Request – ${kes(Math.ceil(pay.amounts[tenders.indexOf(promptTenders[0])]))}` : needsPrompt ? `M-Pesa (practice) – ${kes(promptAmount)}` : `Pay Now – ${kes(total)}`}
                 </Button>
               </>
@@ -913,12 +975,12 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
         <span className="mx-1 h-8 w-px bg-line" aria-hidden />
         {/* How it is paid is chosen here and nowhere else on a computer: the sale above shows only
             what that way of paying needs. The one in use is ringed. */}
-        <button type="button" disabled={!priced.length || pending || !online} onClick={payInParts} title="Pay in more than one way" aria-pressed={step === "pay" && tenders.length > 1}
+        <button type="button" disabled={!priced.length || pending} onClick={payInParts} title="Pay in more than one way" aria-pressed={step === "pay" && tenders.length > 1}
           className={cx(foot, "border-ink bg-ink text-white hover:opacity-90", step === "pay" && tenders.length > 1 && ringed)}>Multiple Pay</button>
         {METHODS.map(([m]) => {
           const on = step === "pay" && tenders.length === 1 && tenders[0].method === m;
           return (
-            <button key={m} type="button" disabled={!priced.length || pending || (!online && m !== "cash")} onClick={() => payWith(m)} aria-pressed={on}
+            <button key={m} type="button" disabled={!priced.length || pending || (!online && m !== "cash" && m !== "mpesa")} onClick={() => payWith(m)} title={!online && m !== "cash" && m !== "mpesa" ? "Needs a connection" : undefined} aria-pressed={on}
               className={cx(foot, m === "mpesa" ? "border-mint-fg bg-mint-fg text-white hover:opacity-90" : m === "cash" ? "border-brand-600 bg-brand-600 text-white hover:bg-brand-700" : "border-ink bg-white text-ink hover:bg-surface", on && ringed)}>
               {SHORT_LABEL[m]}
             </button>
@@ -951,7 +1013,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             {panel === "manual" && <ManualProduct items={items} onAdd={(i, q) => { addItem(i, q); setPanel(null); }} />}
             {panel === "sync" && (
               <div className="space-y-3 text-[15px]">
-                <p>{online ? (live === "live" ? "Connected. Stock and prices update live from the shared database." : "Connected. Live updates are reconnecting…") : "Offline. Cash sales are kept on this device and sent automatically when the connection returns."}</p>
+                <p>{online ? (live === "live" ? "Connected. Stock and prices update live from the shared database." : "Connected. Live updates are reconnecting…") : "No internet. Sales are kept on this computer and sent by themselves when the internet returns."}</p>
+                {others > 0 && <p className="rounded-xl bg-amber-bg px-3 py-2 text-sm text-amber-fg">{others} sale{others === 1 ? "" : "s"} taken by another person on this computer {others === 1 ? "is" : "are"} waiting for that person to sign in.</p>}
                 {queue.length > 0 ? (
                   <ul className="divide-y divide-line rounded-xl border border-line">
                     {queue.map((s) => (
@@ -1014,7 +1077,7 @@ function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpes
       <div className="mb-2 flex items-center justify-between gap-2">
         <button type="button" onClick={onBack} className="-ml-1 flex items-center gap-0.5 rounded-lg px-1 py-0.5 text-sm font-semibold text-ink-muted hover:text-ink"><ChevronLeft className="size-4" /> Cart</button>
         <p className="mr-auto font-semibold">{chosenBelow && !split ? `Paying by ${SHORT_LABEL[tenders[0].method]}` : "Payment"}</p>
-        {!chosenBelow && !split && online && hasItems && <button onClick={() => onAdd(tenders[0].method === "cash" ? "mpesa" : "cash")} className="text-sm font-semibold text-brand-700">Split payment</button>}
+        {!chosenBelow && !split && hasItems && <button onClick={() => onAdd(tenders[0].method === "cash" ? "mpesa" : "cash")} className="text-sm font-semibold text-brand-700">Split payment</button>}
       </div>
       <ul className="space-y-3">
         {tenders.map((t, i) => (
@@ -1028,7 +1091,7 @@ function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpes
             )}
             {(split || !chosenBelow) && <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={`Payment ${i + 1} method`}>
               {METHODS.map(([m, Icon]) => {
-                const disabled = !online && m !== "cash";
+                const disabled = !online && m !== "cash" && m !== "mpesa";
                 return (
                   <button key={m} role="radio" aria-checked={t.method === m} disabled={disabled} onClick={() => onUpdate(t.id, { method: m, reference: "" })}
                     title={disabled ? "Needs a connection" : undefined}
@@ -1054,7 +1117,13 @@ function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpes
                 ))}
               </div>
             )}
-            {t.method === "mpesa" && !t.promptId && (
+            {t.method === "mpesa" && !t.promptId && !online && (
+              <div className="space-y-2">
+                <input value={t.reference} onChange={(e) => onUpdate(t.id, { reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) })}
+                  className={cx(inputClass, "font-mono")} placeholder="M-Pesa code from the customer's message" aria-label="M-Pesa code from the customer's message" />
+              </div>
+            )}
+            {t.method === "mpesa" && !t.promptId && online && (
               <div className="grid grid-cols-2 gap-2">
                 <input value={t.phone} onChange={(e) => onUpdate(t.id, { phone: e.target.value })} className={inputClass} placeholder={mpesaLive ? "Customer's M-Pesa number" : "Customer M-Pesa number"}
                   inputMode="tel" aria-label="M-Pesa phone" disabled={isMpesaCode(t.reference)} />
@@ -1078,7 +1147,7 @@ function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpes
             <div>
               <p className="mb-1.5 text-sm text-ink-muted">Pay the {kes(pay.balance)} balance by:</p>
               <div className="grid grid-cols-4 gap-2">
-                {METHODS.filter(([m]) => online || m === "cash").map(([m, Icon]) => (
+                {METHODS.filter(([m]) => online || m === "cash" || m === "mpesa").map(([m, Icon]) => (
                   <button key={m} onClick={() => onAdd(m)} className="flex flex-col items-center gap-1 rounded-xl border border-line bg-white py-2 text-xs font-semibold hover:border-brand-200">
                     <Icon className="size-5" strokeWidth={1.7} /> {SHORT_LABEL[m]}
                   </button>

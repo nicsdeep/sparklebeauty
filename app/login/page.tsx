@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           That sign-in didn&apos;t match. Check the username or email, and the password.
         </p>
       )}
-      <ActionForm action={signIn} className="mt-5 space-y-3.5">
+      <ActionForm action={signIn} forgetsPos className="mt-5 space-y-3.5">
         {next && <input type="hidden" name="next" value={next} />}
         <div className="relative">
           <Mail className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted" strokeWidth={1.75} aria-hidden />

@@ -203,7 +203,7 @@ test("live updates and one reference per sale (AGENTS §10 rule 18, CONCURRENCY_
   expect(all.filter((f) => f.path !== join("lib", "live.ts") && /\.channel\(/.test(f.text)).map((f) => f.path)).toEqual([]);
   // No polling. A timer is allowed only where the doctrine (section 6) says why:
   const timers = [
-    join("app", "admin", "pos", "terminal.tsx"), // a half-minute beat for held sales; sending the offline queue while sales are waiting
+    join("app", "admin", "pos", "terminal.tsx"), // a half-minute beat for held sales; sending the offline queue while sales are waiting; asking whether the server answers, only while offline
     join("app", "admin", "pos", "clock.tsx"), // the clock on the POS, ticking each second; no server call
     join("app", "admin", "pos", "suspension-actions.tsx"), // a countdown on the screen
     join("app", "admin", "pos", "mpesa-request.tsx"), // a countdown; asks Safaricom itself only when its answer has not come after 20 seconds
@@ -246,4 +246,20 @@ test("Sparkle AI's plain rules: health first, Settings topics, follow-ups, and t
   expect(askSearches("Do you have wigs")).toEqual(["wigs", "wig"]);
   expect(askSearches("I need a body lotion for dry skin")).toContain("body lotion");
   expect(askSearches("which is the best among them all?")).toEqual([]);
+});
+
+test("the POS's offline helper only reads, under /admin (AGENTS §10 rule 21)", () => {
+  const worker = readFileSync(join("public", "pos-sw.js"), "utf8");
+  // Anything but a GET is left to the browser, before anything else is looked at.
+  expect(worker).toMatch(/addEventListener\("fetch", \(event\) => \{\s*const request = event\.request;\s*if \(request\.method !== "GET"\) return;/);
+  // Pages are answered only under /admin, and the kept page expires.
+  expect(worker).toContain('if (!here || !url.pathname.startsWith("/admin")) return;');
+  expect(worker).toContain("const KEPT_FOR = 7 * 24 * 60 * 60 * 1000;");
+  // One worker, started in one place, for /admin only.
+  const all = [...sources, { path: join("lib", "pos-offline.ts"), text: readFileSync(join("lib", "pos-offline.ts"), "utf8") }];
+  expect(all.filter((f) => /serviceWorker\.register\(/.test(f.text)).map((f) => f.path)).toEqual([join("lib", "pos-offline.ts")]);
+  expect(readFileSync(join("lib", "pos-offline.ts"), "utf8")).toContain('register(WORKER, { scope: "/admin" })');
+  // Signing in and out both remove the kept POS.
+  expect(readFileSync(join("app", "login", "page.tsx"), "utf8")).toContain("<ActionForm action={signIn} forgetsPos");
+  expect(readFileSync(join("components", "admin", "shell.tsx"), "utf8")).not.toMatch(/<ActionForm action=\{signOut\}(?! forgetsPos)/);
 });

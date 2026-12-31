@@ -213,12 +213,13 @@ Passwords are set outside the repo to the `DEMO_PASSWORD` value. Other seeded cu
 - **Search, selection and POS cards (doctrine §22–§38).** `components/combobox.tsx`: the shared searchable dropdown (type at once, arrow keys, Enter, Escape, clear, empty state, opens towards the side with room) and `FilterChips`. `components/product-result-row.tsx`: one exact variant as a result row (name, variant, category and brand, SKU, price, compact stock), plus `variantText()` and `stockText()`. The POS uses them: filters are comboboxes with chips and Clear all, remembered for the tab (`sparkle-pos-finder-v1`); search lists one row per variant (arrow keys plus Enter adds; exact SKU or barcode adds at once; clear empty state); cards are variant-first (photo, name, variant, price, stock and Add; SKU and the wholesale break are in the card's tooltip). The product form's category uses the same combobox.
 - **Admin pages share one set of pieces (2026-12-22, `AGENTS.md` §10 rule 10).** `PageHeader`, `Stat`/`StatGrid`, `ViewTabs`, `PhoneRows`/`PhoneRow` with `DESKTOP_TABLE` (`components/admin/rows.tsx`) and `CollapsibleCard`. Lists are compact rows on phones and tablets and a table on desktops; history, technical set-up and rarely used tools are collapsed by default (Payments: M-Pesa set-up, real-money test, callback URLs; Inventory: recent stock movements; Settings: announcement bar, homepage banner, price lists).
 - **Admin navigation: pages, not popups.** Lists and details open as pages in the admin shell (Recent Sales `/admin/pos/sales`, Sale `/admin/pos/sales/<number>`, Suspended Sales `/admin/pos/suspended`, `/admin/pos/suspended/<reference>`), with database paging (`components/admin/list-controls.tsx`). Small dialogs only for confirmations. `BackLink` (`components/admin/back-link.tsx`) goes back along the pages actually visited in the tab, restoring filters, page and scroll; the POS cart is kept in sessionStorage across pages.
-- **Offline POS.** If the till loses its connection while open:
-  - it shows Offline and allows cash sales only;
-  - it labels stock "last known";
-  - it queues sales in the browser (`app/admin/pos/offline-queue.ts`), each with a unique `client_ref`.
+- **Offline POS** (`docs/offline-pos.md`). The POS opens and sells with no internet on a computer where a team member opened it online in the last 7 days:
+  - `public/pos-sw.js` (a service worker for `/admin` only, `GET` only) keeps that person's POS page, its program files and the photos seen; the product list is kept in IndexedDB (`app/admin/pos/catalog-cache.ts`);
+  - it shows Offline, labels stock "last known", and takes cash, or M-Pesa with the code from the customer's message; card, bank and Suspend need a connection;
+  - sales are queued in the browser (`app/admin/pos/offline-queue.ts`), each with a unique `client_ref` and who took it;
+  - while offline it asks every 15 seconds whether the server answers, turns Online by itself, and sends each person's sales under their own sign-in.
 
-  When the connection returns, it syncs them. `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock. Refused sales stay on the till as "needs attention" for a manager. They are never forced through.
+  `pos_complete_sale` returns an already-recorded `client_ref` instead of recording it twice, and refuses a sale that no longer fits the stock or whose M-Pesa code was already used. Refused sales stay on the POS as "needs attention" for a manager. They are never forced through. Signing in or out removes the kept POS.
 
 ## Database (as of migration `20261225090000`)
 
@@ -546,10 +547,11 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 - **KRA eTIMS isn't connected yet.** Tax invoices and credit notes are issued and kept in order with `etims_status = 'pending'`; nothing is sent to KRA. Connecting needs Sparkle's eTIMS (OSCU) registration from KRA: the shop's KRA PIN, branch ID, device serial and communication key (server-only secret). Then a server job sends pending invoices (never `is_test` ones: test orders' documents) and stores KRA's reply (`etims_receipt_number`, `etims_signature`, `etims_internal_data`, `etims_sent_at`). Admin → Invoices shows how many are waiting.
 - **Orders from before VAT** (including the demo seed) have no VAT lines and no tax invoice. Reports and dashboard revenue use order totals, which now include VAT for new orders.
 - **Offline POS limits:**
-  - the till must already be open when the connection drops (there's no offline page caching);
-  - queued and parked sales live only in that browser;
-  - M-Pesa and card need a connection;
-  - if prices changed while offline, the synced sale is recorded at server prices and flagged for a manager.
+  - the POS must have been opened online on that computer by that person in the last 7 days; nobody can sign in without internet;
+  - queued sales live only in that browser;
+  - an M-Pesa request to a phone, card, bank and Suspend need a connection;
+  - if prices changed while offline, the synced sale is recorded at server prices and flagged for a manager;
+  - there is no desktop icon of its own yet (a browser shortcut or bookmark opens it): an installable app needs a square icon approved by Nicholas.
 - **Negotiated prices are set by product code** on the customer page ("Special prices"). There's no bulk import.
 
 - **Product photos:** the photos products have are Sparkle's own or ones staff added. A product without one shows the drawn "Photo coming soon" tile, never a stock photo (decision 2026-12-14). Unsplash photos are used only for the home page's category tiles.
