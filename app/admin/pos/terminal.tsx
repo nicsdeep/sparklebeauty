@@ -113,11 +113,17 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, showFirst]);
   const [failed, setFailed] = useState(false);
+  // The server answers, but this person's sign-in has ended (the POS was opened from this computer's kept copy).
+  const [signedOut, setSignedOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch("/admin/pos/catalog", { cache: "no-store", signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((r) => {
+        const toSignIn = r.redirected && new URL(r.url).pathname.startsWith("/login");
+        setSignedOut(toSignIn);
+        return r.ok && !toSignIn ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`));
+      })
       .then((c: PosCatalog) => {
         setCatalog(c); setFromDevice(false); setFailed(false);
         if (userId) writeCatalog(userId, c);
@@ -129,9 +135,9 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
     return () => ctrl.abort();
   }, [version, attempt, userId]);
 
-  const retry = useCallback(() => { setFailed(false); setAttempt((a) => a + 1); }, []);
+  const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
-  if (catalog) return <Till {...catalog} store={store} cashier={cashier} userId={userId} refreshing={fromDevice} partial={!!catalog.partial} unreachable={failed} onReachable={retry} />;
+  if (catalog) return <Till {...catalog} store={store} cashier={cashier} userId={userId} refreshing={fromDevice} partial={!!catalog.partial} unreachable={failed} signedOut={signedOut} onReachable={retry} />;
   return (
     <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
       {first && <Suspense fallback={null}><FirstScreen data={first} onData={showFirst} /></Suspense>}
@@ -155,12 +161,14 @@ function FirstScreen({ data, onData }: { data: Promise<PosCatalog | null>; onDat
   return null;
 }
 
-function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, userId, activity, refreshing, partial, unreachable, onReachable }: PosCatalog & {
+function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, userId, activity, refreshing, partial, unreachable, signedOut, onReachable }: PosCatalog & {
   /** Who is signed in: a sale being built belongs to that person only. */
   userId: string;
   store: StoreSettings; cashier: string | null; refreshing: boolean; partial: boolean;
   /** The product list could not be fetched: the POS was opened, or is running, with no internet. */
   unreachable: boolean;
+  /** The internet is back but the sign-in has ended: sales keep being saved until the person signs in. */
+  signedOut: boolean;
   /** The server answers again: fetch the list afresh. */
   onReachable: () => void;
 }) {
@@ -230,22 +238,27 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const [now, setNow] = useState(() => new Date());
   const online = navOnline && serverOk;
 
-  useEffect(() => { if (unreachable) setServerOk(false); }, [unreachable]);
+  // The product list is the POS's proof that the server answers and knows this person.
+  useEffect(() => { setServerOk(!unreachable); }, [unreachable]);
+  const listMissing = useRef(unreachable);
+  listMissing.current = unreachable;
   // Offline: ask the server every 15 seconds whether it answers again (a Wi-Fi with no internet
   // behind it never tells the browser it is back). Nothing is asked while the POS is online.
   const back = useRef(onReachable);
   back.current = onReachable;
   useEffect(() => {
-    if (online) return;
+    if (online || signedOut) return;
     const probe = setInterval(async () => {
-      if (await serverAnswers()) { setNavOnline(true); setServerOk(true); back.current(); }
+      if (!(await serverAnswers())) return;
+      setNavOnline(true);
+      if (listMissing.current) back.current(); else setServerOk(true);
     }, 15000);
     return () => clearInterval(probe);
-  }, [online]);
+  }, [online, signedOut]);
 
   useEffect(() => {
     setQueue(loadQueue());
-    const up = () => { setNavOnline(true); setServerOk(true); back.current(); };
+    const up = () => { setNavOnline(true); if (listMissing.current) back.current(); else setServerOk(true); };
     const down = () => setNavOnline(false);
     setNavOnline(navigator.onLine);
     window.addEventListener("online", up);
@@ -766,7 +779,9 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       </div>
       {!online && (
         <p className="mb-3 flex shrink-0 items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg lg:mb-0" role="status">
-          <CircleAlert className="size-4 shrink-0" /> No internet. Sales are saved and sent when it returns.
+          <CircleAlert className="size-4 shrink-0" /> {signedOut
+            ? <span>The internet is back. <a href="/login?next=/admin/pos" className="font-bold underline">Sign in</a> to send the saved sales.</span>
+            : "No internet. Sales are saved and sent when it returns."}
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] lg:pb-0">

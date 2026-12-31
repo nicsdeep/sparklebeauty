@@ -738,6 +738,42 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   expect(errors).toEqual([]);
 });
 
+test("POS opens and builds a sale with no internet, and says when it is back", async ({ page, context }) => {
+  // No sale is completed: one taken offline would be recorded as a real sale when the connection returned.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await signInAs(page, "cashier");
+  await page.goto("/admin/pos");
+  const connection = page.getByRole("button", { name: "Connection" });
+  await expect(connection).toContainText("Live with website", { timeout: 30_000 });
+  // The POS keeps itself on this computer once its product list has arrived.
+  await expect.poll(() => page.evaluate(async () => !!(await (await caches.open("sparkle-pos-v1")).match("/__pos-kept"))), { timeout: 30_000 }).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(connection).toContainText("Offline", { timeout: 15_000 });
+  await expect(page.getByText("No internet. Sales are saved and sent when it returns.")).toBeVisible();
+  await page.locator('button[aria-label^="Add "]').first().click();
+  const footBar = page.getByRole("group", { name: "Quick actions" });
+  // Cash and M-Pesa can be taken; card and bank wait for the connection.
+  await expect(footBar.getByRole("button", { name: "Cash", exact: true })).toBeEnabled();
+  await expect(footBar.getByRole("button", { name: "Card", exact: true })).toBeDisabled();
+  await footBar.getByRole("button", { name: "M-Pesa", exact: true }).click();
+  const sale = page.getByRole("region", { name: "Current sale" });
+  await expect(sale.getByLabel("M-Pesa code from the customer's message")).toBeVisible();
+  await expect(sale.getByRole("button", { name: /Complete Sale/ })).toBeDisabled();
+  // Another admin page says it needs a connection and leads back to the POS, where the sale is still there.
+  await page.goto("/admin/orders").catch(() => {});
+  await page.getByRole("link", { name: "Open the POS" }).click();
+  await expect(page.getByRole("region", { name: "Current sale" }).getByText("(1 item)")).toBeVisible({ timeout: 15_000 });
+  await footBar.getByRole("button", { name: "Cancel", exact: true }).click();
+  await footBar.getByRole("button", { name: "Press again to cancel" }).click();
+  await expect(page.getByText("Tap a product or search to start a sale.")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("sparkle-pos-offline-v1") ?? "[]")).toBe("[]");
+  // The connection returns: the POS says so by itself.
+  await context.setOffline(false);
+  await expect(connection).toContainText("Online", { timeout: 30_000 });
+});
+
 test("POS customer picker works from the keyboard", async ({ page }) => {
   await page.goto("/login");
   await signInAs(page, "admin");

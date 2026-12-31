@@ -11,7 +11,7 @@ Sparkle is one system used at the same moment by many cashiers (20, 100, 500 or 
 ## 1. One database is the truth
 
 1. There is one database (Supabase project `sparkle-beauty`). Every figure anyone sees was read from it. There is no second store of stock, sales, payments or shifts: not in a browser, not in a cache, not in another service.
-2. A browser may hold only (a) what the person is doing right now (the cart, a draft form, search and filters) and (b) cash sales taken while offline, waiting to be sent (section 7). Neither is ever treated as stock or sales truth.
+2. A browser may hold only (a) what the person is doing right now (the cart, a draft form, search and filters) and (b) sales taken while offline (cash, or M-Pesa with the customer's code), waiting to be sent (section 7). Neither is ever treated as stock or sales truth.
 3. A screen never patches its own copy of a record from a live message. It re-reads from the database (section 6).
 
 ## 2. Each person works independently
@@ -74,7 +74,7 @@ Rules for new work:
 1. **Stale screen:** a screen may show stock that has just been sold. The database decides at the moment of sale; the cashier or customer is told plainly ("Only 0 in stock of …") and nothing is taken.
 2. **Reply lost:** if the connection drops after a sale was sent, the same sale is sent again with the same reference and the database answers with the sale it already made.
 3. **Live connection lost:** the screen says so, falls back to checking at a slow interval where it matters (order tracking, waiting for an M-Pesa payment), and re-reads once when the connection returns, because it may have missed messages.
-4. **Offline POS:** only cash sales can be taken offline, they are kept in that browser with their reference, and they are sent when the connection returns. Each is checked like any other sale (permission, stock, price). A sale that can no longer be recorded (its stock was sold by someone else, a price changed) is **never dropped and never forced through**: it stays on the cashier's screen as "needs attention" with the reason, for a manager to settle. Offline sales never bypass a permission.
+4. **Offline POS:** offline, the POS takes cash, and M-Pesa with the code from the customer's message (Nicholas, 2026-12-31); card and bank need a connection. The sales are kept in that browser with their reference and who took them, and are sent when the connection returns, each under the sign-in of the person who took it. The POS also opens with no internet from the copy kept on that computer (`docs/offline-pos.md`). Each is checked like any other sale (permission, stock, price). A sale that can no longer be recorded (its stock was sold by someone else, a price changed) is **never dropped and never forced through**: it stays on the cashier's screen as "needs attention" with the reason, for a manager to settle. Offline sales never bypass a permission.
 5. Stock shown while offline is labelled as the last known figure.
 
 ## 8. What a change must do

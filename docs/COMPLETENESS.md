@@ -87,11 +87,11 @@ Do last: I5
 
 | ID | Item | Side | Size | Status | Blocks go-live | Waiting on | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| G1 | POS: sell, suspend, resume, receipts, offline cash sales | Both | 5 | Done | No | | |
+| G1 | POS: sell, suspend, resume, receipts, offline sales | Both | 5 | Done | No | | |
 | G2 | Stock: adjustments, deliveries received, low-stock and out-of-stock alerts, suggestions | Both | 4 | Done | No | | |
 | G3 | Suppliers and purchase orders | Both | 2 | Open | No | | Decide if Sparkle wants them in this system |
 | G4 | More than one shop or store room | BE | 1 | Open | No | Sparkle | Only if a second location opens |
-| G5 | Offline POS: works only if already open; queued sales live in that browser | FE | 1 | Partial | No | | Keep the POS on the device so it opens offline |
+| G5 | Offline POS: opens and sells with no internet (cash, M-Pesa by code); sales sent when it returns (docs/offline-pos.md) | FE | 1 | Done | No | | |
 
 ## H. Customers and accounts
 
