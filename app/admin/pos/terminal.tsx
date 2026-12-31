@@ -344,8 +344,12 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     setMpesaSent(false); setError(null);
   }
   // The pay buttons along the foot of the screen: open the payment step with that way of paying.
+  // One way of paying replaces whatever was being set up, unless a part is already paid.
   function payWith(method: PosPaymentMethod) {
-    if (tenders.length === 1 && tenders[0].method !== method) updateTender(tenders[0].id, { method });
+    if (!tenders.some((t) => t.promptId) && (tenders.length > 1 || tenders[0].method !== method)) {
+      setTenders([newTender(method, method === "mpesa" ? customer?.phone ?? "" : "")]);
+      setMpesaSent(false); setError(null); setRequest(null);
+    }
     setStep("pay");
   }
   function payInParts() {
@@ -647,7 +651,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     <div className="relative">
       {/* A computer: one short line in the sale's heading. Phone and tablet: a full row with the price rule. */}
       <button onClick={() => { setCustomerOpen((o) => !o); setCustomerActive(0); }} aria-expanded={customerOpen}
-        className={cx("flex items-center border border-line text-left hover:border-brand-200", wide ? "h-9 max-w-[15rem] gap-2 rounded-full pl-1.5 pr-2.5" : "w-full gap-2.5 rounded-xl px-2.5 py-2")}>
+        className={cx("flex items-center border border-line text-left hover:border-brand-200", wide ? "h-9 max-w-[12rem] gap-2 rounded-full pl-1.5 pr-2.5" : "w-full gap-2.5 rounded-xl px-2.5 py-2")}>
         <span className={cx("grid shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600", wide ? "size-6" : "size-9")}><UserRound className={wide ? "size-3.5" : "size-[18px]"} strokeWidth={1.75} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{customer ? customer.business ?? customer.name : "Walk-in Customer"}</span>
@@ -689,7 +693,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   );
 
   // One look for the buttons along the foot of the screen: tall, with their words in full.
-  const foot = "flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 text-[15px] font-bold transition disabled:opacity-40";
+  const foot = "flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[15px] font-bold transition disabled:opacity-40";
+  const ringed = "ring-2 ring-brand-500 ring-offset-2";
   // One look for the links to the other POS pages: a round-ended button with a pink icon.
   const quick = "flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line bg-white px-4 text-sm font-bold text-ink shadow-[0_1px_2px_rgba(15,23,56,0.05)] transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-white disabled:hover:text-ink";
 
@@ -764,11 +769,11 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[max(1.5rem,env(safe-area-inset-top))] max-lg:z-50 max-lg:rounded-t-3xl max-lg:pb-[max(0.875rem,env(safe-area-inset-bottom))] max-lg:shadow-2xl",
           "lg:min-h-0 lg:flex-1 lg:rounded-2xl lg:shadow-[0_1px_3px_rgba(15,23,56,0.06)]", !cartOpen && "max-lg:hidden")}>
           <div className="flex shrink-0 items-center justify-between gap-2">
-            <p className="flex items-center gap-2 font-bold"><ShoppingCart className="size-5 text-brand-600" strokeWidth={1.75} /> Current Sale <span className="font-semibold text-ink-muted">({units} item{units === 1 ? "" : "s"})</span></p>
-            <span className="flex items-center gap-1">
+            <p className="flex shrink-0 items-center gap-2 whitespace-nowrap font-bold"><ShoppingCart className="size-5 text-brand-600" strokeWidth={1.75} /> Current Sale <span className="font-semibold text-ink-muted">({units} item{units === 1 ? "" : "s"})</span></p>
+            <span className="flex min-w-0 items-center gap-1">
               {wide && customerPicker}
               <button type="button" onClick={resetSale} disabled={!lines.length || pending} aria-label="Clear sale" title="Clear sale"
-                className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-rose-bg hover:text-rose-fg disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-muted"><Trash2 className="size-[18px]" strokeWidth={1.75} /></button>
+                className="grid size-9 place-items-center lg:hidden rounded-full text-ink-muted hover:bg-rose-bg hover:text-rose-fg disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-muted"><Trash2 className="size-[18px]" strokeWidth={1.75} /></button>
               <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface lg:hidden"><X className="size-5" /></button>
             </span>
           </div>
@@ -864,7 +869,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               </>
             ) : (
               <>
-                <PaymentPanel tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0} mpesaLive={mpesaLive}
+                <PaymentPanel chosenBelow={wide} tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0} mpesaLive={mpesaLive}
                   onUpdate={updateTender} onAdd={addTender} onRemove={removeTender} onBack={() => { setStep("cart"); setMpesaSent(false); setRequest(null); }} />
                 {request && (
                   <MpesaRequest key={request.id} id={request.id} phone={request.phone} amount={request.amount}
@@ -906,9 +911,19 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           <X className="size-[18px] shrink-0" strokeWidth={2} />{cancelAsk ? "Press again to cancel" : "Cancel"}
         </button>
         <span className="mx-1 h-8 w-px bg-line" aria-hidden />
-        <button type="button" disabled={!priced.length || pending || !online} onClick={payInParts} title="Pay in more than one way" className={cx(foot, "border-ink bg-ink text-white hover:opacity-90")}>Multiple Pay</button>
-        <button type="button" disabled={!priced.length || pending || !online} onClick={() => payWith("mpesa")} className={cx(foot, "border-mint-fg bg-mint-fg text-white hover:opacity-90")}>M-Pesa</button>
-        <button type="button" disabled={!priced.length || pending} onClick={() => payWith("cash")} className={cx(foot, "border-brand-600 bg-brand-600 text-white hover:bg-brand-700")}>Cash</button>
+        {/* How it is paid is chosen here and nowhere else on a computer: the sale above shows only
+            what that way of paying needs. The one in use is ringed. */}
+        <button type="button" disabled={!priced.length || pending || !online} onClick={payInParts} title="Pay in more than one way" aria-pressed={step === "pay" && tenders.length > 1}
+          className={cx(foot, "border-ink bg-ink text-white hover:opacity-90", step === "pay" && tenders.length > 1 && ringed)}>Multiple Pay</button>
+        {METHODS.map(([m]) => {
+          const on = step === "pay" && tenders.length === 1 && tenders[0].method === m;
+          return (
+            <button key={m} type="button" disabled={!priced.length || pending || (!online && m !== "cash")} onClick={() => payWith(m)} aria-pressed={on}
+              className={cx(foot, m === "mpesa" ? "border-mint-fg bg-mint-fg text-white hover:opacity-90" : m === "cash" ? "border-brand-600 bg-brand-600 text-white hover:bg-brand-700" : "border-ink bg-white text-ink hover:bg-surface", on && ringed)}>
+              {SHORT_LABEL[m]}
+            </button>
+          );
+        })}
         <p className="ml-auto whitespace-nowrap pl-2 text-right leading-tight">
           <span className="block text-xs text-ink-muted">Total payable · {units} item{units === 1 ? "" : "s"}</span>
           <strong className="font-display text-[26px] font-bold leading-none text-brand-700 tabular-nums">{kes(total)}</strong>
@@ -983,7 +998,9 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 /** The notes a customer hands over (Nicholas, 2026-12-27). Tapping one adds it to the cash received. */
 const CASH_NOTES = [50, 100, 200, 500, 1000];
 
-function PaymentPanel({ tenders, pay, online, total, hasItems, mpesaLive, onUpdate, onAdd, onRemove, onBack }: {
+function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpesaLive, onUpdate, onAdd, onRemove, onBack }: {
+  /** A computer: the way of paying is chosen in the row along the foot of the screen, so it is not offered again here. */
+  chosenBelow: boolean;
   tenders: Tender[]; pay: ReturnType<typeof settle>; online: boolean; total: number; hasItems: boolean;
   /** Real M-Pesa is on: only the code from the customer's message is asked for. */
   mpesaLive: boolean;
@@ -996,8 +1013,8 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, mpesaLive, onUpda
     <div>
       <div className="mb-2 flex items-center justify-between gap-2">
         <button type="button" onClick={onBack} className="-ml-1 flex items-center gap-0.5 rounded-lg px-1 py-0.5 text-sm font-semibold text-ink-muted hover:text-ink"><ChevronLeft className="size-4" /> Cart</button>
-        <p className="mr-auto font-semibold">Payment</p>
-        {!split && online && hasItems && <button onClick={() => onAdd(tenders[0].method === "cash" ? "mpesa" : "cash")} className="text-sm font-semibold text-brand-700">Split payment</button>}
+        <p className="mr-auto font-semibold">{chosenBelow && !split ? `Paying by ${SHORT_LABEL[tenders[0].method]}` : "Payment"}</p>
+        {!chosenBelow && !split && online && hasItems && <button onClick={() => onAdd(tenders[0].method === "cash" ? "mpesa" : "cash")} className="text-sm font-semibold text-brand-700">Split payment</button>}
       </div>
       <ul className="space-y-3">
         {tenders.map((t, i) => (
@@ -1009,7 +1026,7 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, mpesaLive, onUpda
                   <button onClick={() => onRemove(t.id)} aria-label={`Remove payment ${i + 1}`} className="text-rose-fg"><X className="size-4" /></button></span>
               </div>
             )}
-            <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={`Payment ${i + 1} method`}>
+            {(split || !chosenBelow) && <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={`Payment ${i + 1} method`}>
               {METHODS.map(([m, Icon]) => {
                 const disabled = !online && m !== "cash";
                 return (
@@ -1021,7 +1038,7 @@ function PaymentPanel({ tenders, pay, online, total, hasItems, mpesaLive, onUpda
                   </button>
                 );
               })}
-            </div>
+            </div>}
             {(t.method === "cash" || split) && (
               <input value={t.amount} onChange={(e) => onUpdate(t.id, { amount: e.target.value.replace(/[^\d]/g, "") })} className={inputClass} inputMode="numeric"
                 placeholder={t.method === "cash" ? "Cash received (KES)" : `Amount (KES), blank = balance ${kes(pay.amounts[i])}`}

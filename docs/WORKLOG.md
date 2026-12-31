@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — POS: the way of paying is chosen once, in the foot row
+
+- **Why:** Nicholas, 2026-12-31: with Multiple Pay, M-Pesa and Cash along the foot, the sale showed M-Pesa, Cash, Card and Bank again at the payment step. One place only; and the "Current Sale" heading broke onto two lines.
+- **What (computers):** `app/admin/pos/terminal.tsx`: the foot row has Multiple Pay, M-Pesa, Cash, Card and Bank, and rings the one in use; the payment step in the sale shows only what that way needs under "Paying by …" (`PaymentPanel chosenBelow`); the choices show inside the sale only for a payment in parts, where each part needs its own. "Split payment" and the bin in the heading are not shown on a computer (Multiple Pay and Cancel do those). The heading stays on one line. Phones and tablets are unchanged.
+- **Tested:** `tsc`, lint, source tests; smoke test updated. Checked on live after release (a cart built and cancelled only).
+
 ## 2026-12-31 — Claude — POS: the new layout fitted to a short laptop screen
 
 - **Why:** the layout released earlier today was looked at on live at 1280 × 640 (the owner's laptop): the search box was squeezed to a sliver by the customer chooser, the total dropped to a second row, and at the payment step the pay button was pushed out of sight.

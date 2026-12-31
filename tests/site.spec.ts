@@ -694,14 +694,18 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   const saleBox = (await sale.boundingBox())!, searchNow = (await page.getByRole("combobox", { name: "Search products" }).boundingBox())!;
   expect(searchNow.y).toBeLessThan(saleBox.y);
   expect(saleBox.x).toBeLessThan((await cards.first().boundingBox())!.x);
-  for (const name of ["Suspend Sale", "Cancel", "Multiple Pay", "M-Pesa", "Cash"]) {
+  for (const name of ["Suspend Sale", "Cancel", "Multiple Pay", "M-Pesa", "Cash", "Card", "Bank"]) {
     const b = footBar.getByRole("button", { name, exact: true });
     expect(await b.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true);
   }
   await page.locator('button[aria-label^="Add "]:not([disabled])').first().click();
   await expect(sale.getByRole("list", { name: "Cart" }).locator("li")).toHaveCount(1);
   await footBar.getByRole("button", { name: "Cash", exact: true }).click();
-  await expect(sale.getByRole("radio", { name: /Cash/ })).toBeChecked();
+  // The way of paying is chosen in the foot row only: the sale shows what cash needs, not the choices again.
+  await expect(sale.getByText("Paying by Cash")).toBeVisible();
+  await expect(sale.getByRole("radiogroup")).toHaveCount(0);
+  await expect(footBar.getByRole("button", { name: "Cash", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(sale.getByText("Current Sale")).toHaveCSS("white-space", "nowrap");
   // On a short laptop screen the button that takes the payment is still in view, and the total stays on the buttons' row.
   await page.setViewportSize({ width: 1280, height: 640 });
   await expect(sale.getByRole("button", { name: /Pay Now|still to pay/ })).toBeInViewport();
@@ -714,7 +718,9 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   // The whole till fits the screen: the page itself doesn't scroll.
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
   await sale.getByRole("button", { name: /^Cart$/ }).click();
-  await sale.getByRole("button", { name: "Clear sale" }).click();
+  // Cancel asks for a second press.
+  await footBar.getByRole("button", { name: "Cancel", exact: true }).click();
+  await footBar.getByRole("button", { name: "Press again to cancel" }).click();
   await expect(sale.getByText("Tap a product or search to start a sale.")).toBeVisible();
   // A phone: the cart bar sits above the bottom menu, and every filter is under Filters, beside the search box.
   await page.setViewportSize({ width: 390, height: 844 });
