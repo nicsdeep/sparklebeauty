@@ -7,9 +7,9 @@ values ('support', 'support', false, 5242880, array['image/jpeg', 'image/png', '
 
 -- A team member puts pictures only in their own folder (<their id>/...).
 create policy "support pictures upload (own folder)" on storage.objects for insert to authenticated
-  with check (bucket_id = 'support' and (select public.is_admin()) and (storage.foldername(name))[1] = (select auth.uid())::text);
+  with check (bucket_id = 'support' and (select public.is_admin()) and name like (select auth.uid())::text || '/%');
 create policy "support pictures read (own or answerer)" on storage.objects for select to authenticated
-  using (bucket_id = 'support' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.has_permission('support.answer'))));
+  using (bucket_id = 'support' and (name like (select auth.uid())::text || '/%' or (select public.has_permission('support.answer'))));
 
 alter table public.support_messages
   add column pictures text[] not null default '{}' check (cardinality(pictures) <= 4);
