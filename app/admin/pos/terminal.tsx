@@ -677,25 +677,21 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       <div className={cx("grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:pb-0", saleShown && "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]")}>
         {/* Products */}
         <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          {/* The title with the connection beside it; the date and time sit centred above the search bar. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 max-sm:hidden lg:max-xl:hidden"><Store className="size-6" strokeWidth={1.6} /></span>
-              <div className="min-w-0">
-                <h1 className="whitespace-nowrap text-2xl font-bold leading-tight tracking-tight">Point of Sale</h1>
-                <p className="text-sm text-ink-muted max-sm:hidden lg:max-xl:hidden">Search, select and sell</p>
-              </div>
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 max-sm:hidden"><Store className="size-6" strokeWidth={1.6} /></span>
+              <h1 className="whitespace-nowrap text-2xl font-bold leading-tight tracking-tight">Point of Sale</h1>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-              <button onClick={() => setPanel("sync")} className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-semibold" aria-label="Connection">
-                {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
-                <span className="max-sm:sr-only lg:max-xl:sr-only">{online ? "Online" : "Offline"}</span>
-                <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && (refreshing || partial) ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-                  {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
-                </span>
-              </button>
-              <PosClock />
-            </div>
+            <button onClick={() => setPanel("sync")} className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-semibold" aria-label="Connection">
+              {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
+              <span className="max-sm:sr-only">{online ? "Online" : "Offline"}</span>
+              <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && (refreshing || partial) ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
+                {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
+              </span>
+            </button>
           </div>
+          <PosClock />
           {!online && (
             <p className="flex items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg" role="status">
               <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this device and sent when the connection returns. Stock shown is the last known count, not live.
@@ -706,8 +702,9 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 
           {/* What can be done with the sale in hand. On a computer these live here, beside the products;
               on a phone or tablet the same ones are inside the sale sheet, so nothing shows twice.
+              They stay at the foot of the screen while the products scroll (thirty rows a page).
               A cashier's menu already has My Sales, so only the others get that link. */}
-          <div className={cx("rounded-2xl border border-line bg-white p-3", posOnly && !can("pos.suspend") && "max-lg:hidden")} role="group" aria-label="Quick actions">
+          <div className={cx("rounded-2xl border border-line bg-white p-3 lg:sticky lg:bottom-0 lg:z-10 lg:shadow-[0_-6px_16px_rgba(15,23,56,0.08)]", posOnly && !can("pos.suspend") && "max-lg:hidden")} role="group" aria-label="Quick actions">
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.08em] text-ink-muted max-lg:hidden">Quick actions</p>
             <div className="grid auto-cols-fr grid-flow-col gap-2 max-lg:[&>.sale-only]:hidden">
               {saleActions.map(({ label, Icon, run, off, title }) => (

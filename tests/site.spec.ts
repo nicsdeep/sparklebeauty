@@ -667,7 +667,22 @@ test("POS: cards add to the current sale, payment is a step, and phones keep the
   const first = await time.innerText();
   await expect.poll(() => time.innerText(), { timeout: 5_000 }).not.toBe(first);
   // The search bar is the shop's: short and centred, not the width of the screen.
-  expect((await page.getByRole("combobox", { name: "Search products" }).boundingBox())!.width).toBeLessThanOrEqual(768);
+  const searchBox = (await page.getByRole("combobox", { name: "Search products" }).boundingBox())!;
+  expect(searchBox.width).toBeLessThanOrEqual(768);
+  // The date and time sit above the search bar; the connection sits beside the title.
+  expect((await time.boundingBox())!.y).toBeLessThan(searchBox.y);
+  const title = (await page.getByRole("heading", { name: "Point of Sale" }).boundingBox())!;
+  const connection = (await page.getByRole("button", { name: "Connection" }).boundingBox())!;
+  expect(Math.abs(connection.y + connection.height / 2 - (title.y + title.height / 2))).toBeLessThan(20);
+  // A page of products is thirty whole rows of small cards, with the page numbers centred under them.
+  const cards = page.locator('button[aria-label^="Add "]');
+  const across = await cards.evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().top === els[0].getBoundingClientRect().top).length);
+  expect(across).toBeGreaterThanOrEqual(7);
+  await expect(cards).toHaveCount(across * 30);
+  const pagesNav = (await page.getByRole("navigation", { name: "Product pages" }).getByRole("button", { name: "Page 1", exact: true }).boundingBox())!;
+  expect(pagesNav.x).toBeGreaterThan(300);
+  // Quick actions stay in view while the products scroll.
+  await expect(page.getByRole("group", { name: "Quick actions" })).toBeInViewport();
   await page.locator('button[aria-label^="Add "]:not([disabled])').first().click();
   await expect(sale.getByRole("list", { name: "Cart" }).locator("li")).toHaveCount(1);
   await sale.getByRole("button", { name: /Proceed to Payment/ }).click();

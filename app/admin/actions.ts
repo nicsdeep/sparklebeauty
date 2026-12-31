@@ -151,7 +151,9 @@ export async function completeSale(input: PosSaleInput): Promise<ActionResult<Po
     supabase.from("orders").select("tax_amount, receipt_token, prices_include_vat").eq("id", row.order_id).single(),
     supabase.from("invoices").select("invoice_number").eq("order_id", row.order_id).eq("kind", "invoice").maybeSingle(),
   ]);
-  revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);
+  // Nothing is revalidated here: that would draw the whole POS page again inside this answer and
+  // keep the receipt waiting. Stock is never remembered, the tables broadcast the sale to every
+  // open screen, and the POS re-reads when the cashier starts the next sale.
   return {
     ok: true,
     data: {

@@ -31,8 +31,10 @@ type Filters = { category: string; color: string; length: string; brand: string;
 const NO_FILTERS: Filters = { category: "", color: "", length: "", brand: "", stock: "" };
 const STATE_KEY = "sparkle-pos-finder-v2";
 const MAX_RESULTS = 10;
-/** Cards per page: whole rows at 2, 3, 4 and 6 across. */
-const PAGE_SIZE = 12;
+/** A page of products is thirty whole rows (Nicholas, 2026-12-31), however many cards fit across. */
+const ROWS = 30;
+/** Cards across for the width the products have: small cards, two at least on a phone. */
+const cardsAcross = (width: number) => Math.max(2, Math.min(12, Math.floor((width + 10) / 138)));
 
 const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 const stockOf = (i: PosItem) => (i.available <= 0 ? "out" : i.low ? "low" : "in");
@@ -144,7 +146,20 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
   }
 
   // What can be sold now, most sold first.
-  const frequent = activity.frequent.map((id) => itemsBy.get(id)).filter((x): x is PosItem => !!x && x.available > 0).slice(0, PAGE_SIZE);
+  // The cards across follow the room the products have (it changes when the sale panel opens).
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [cols, setCols] = useState(6);
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const measure = () => setCols(cardsAcross(el.clientWidth));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const PAGE_SIZE = cols * ROWS;
+  const frequent = activity.frequent.map((id) => itemsBy.get(id)).filter((x): x is PosItem => !!x && x.available > 0);
   const meta = (i: PosItem) => [categoryName(i.category), i.brand].filter(Boolean).join(" · ");
   const showList = open && words.length > 0;
 
@@ -163,9 +178,12 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const at = Math.min(page, pages - 1);
   const shown = list.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
+  // A new page starts at its first row, not where the last one was left.
+  const gridTop = useRef<HTMLDivElement>(null);
+  const turn = (n: number) => { setPage(n); gridTop.current?.scrollIntoView({ block: "start", behavior: "smooth" }); };
 
   return (
-    <div className="@container space-y-3">
+    <div ref={areaRef} className="space-y-3">
       {/* The same short, round-ended search bar as the shop's, centred (Nicholas, 2026-12-31). */}
       <div className="mx-auto flex w-full max-w-3xl gap-2">
         <div ref={boxRef} className="relative min-w-0 flex-1">
@@ -247,7 +265,7 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
       </div>
       <FilterChips chips={chips} onClearAll={() => setFilters(NO_FILTERS)} />
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div ref={gridTop} className="flex scroll-mt-2 flex-wrap items-center gap-x-3 gap-y-1">
         {browsing ? (
           <>
             <h2 className="text-lg font-bold sm:text-xl">{filters.category ? categoryName(filters.category) : "All products"}</h2>
@@ -263,22 +281,22 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
           </>
         )}
       </div>
-      <ProductGrid list={shown} sheet={sheet} online={online} qtyOf={qtyOf} onAdd={add}
+      <ProductGrid cols={cols} list={shown} sheet={sheet} online={online} qtyOf={qtyOf} onAdd={add}
         empty={browsing && partial ? "Still loading all products. This takes a few seconds…" : browsing ? <>No products match these filters. <button onClick={() => setFilters(NO_FILTERS)} className="font-semibold text-brand-700">Clear filters</button></> : "Products you sell often appear here. Search, or choose a category."} />
       {list.length > PAGE_SIZE && (
-        <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="text-sm text-ink-muted">Showing {at * PAGE_SIZE + 1}–{Math.min(list.length, (at + 1) * PAGE_SIZE)} of {list.length} products</p>
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => setPage(at - 1)} disabled={at === 0} aria-label="Previous page" className="grid size-9 place-items-center rounded-lg border border-line bg-white disabled:opacity-40"><ChevronLeft className="size-4" /></button>
+        <nav aria-label="Product pages" className="flex flex-col items-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button type="button" onClick={() => turn(at - 1)} disabled={at === 0} className="flex h-11 items-center gap-1 rounded-full border border-line bg-white pl-3 pr-4 text-sm font-bold hover:border-brand-300 hover:bg-brand-50 disabled:opacity-40"><ChevronLeft className="size-4" /> Previous</button>
             {Array.from({ length: pages }, (_, n) => n).filter((n) => pages <= 5 || Math.abs(n - at) <= 1 || n === 0 || n === pages - 1).map((n, k, shownPages) => (
               <span key={n} className="flex items-center gap-1">
                 {k > 0 && n - shownPages[k - 1] > 1 && <span className="px-0.5 text-sm text-ink-muted" aria-hidden>…</span>}
-                <button type="button" onClick={() => setPage(n)} aria-current={n === at ? "page" : undefined} aria-label={`Page ${n + 1}`}
-                  className={cx("grid h-9 min-w-9 place-items-center rounded-lg border px-1.5 text-sm font-semibold tabular-nums", n === at ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{n + 1}</button>
+                <button type="button" onClick={() => turn(n)} aria-current={n === at ? "page" : undefined} aria-label={`Page ${n + 1}`}
+                  className={cx("grid h-11 min-w-11 place-items-center rounded-full border px-2 text-sm font-bold tabular-nums", n === at ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white hover:border-brand-300 hover:bg-brand-50")}>{n + 1}</button>
               </span>
             ))}
-            <button type="button" onClick={() => setPage(at + 1)} disabled={at >= pages - 1} aria-label="Next page" className="grid size-9 place-items-center rounded-lg border border-line bg-white disabled:opacity-40"><ChevronRight className="size-4" /></button>
+            <button type="button" onClick={() => turn(at + 1)} disabled={at >= pages - 1} className="flex h-11 items-center gap-1 rounded-full border border-line bg-white pl-4 pr-3 text-sm font-bold hover:border-brand-300 hover:bg-brand-50 disabled:opacity-40">Next <ChevronRight className="size-4" /></button>
           </div>
+          <p className="text-sm text-ink-muted">Showing {at * PAGE_SIZE + 1}–{Math.min(list.length, (at + 1) * PAGE_SIZE)} of {list.length} products</p>
         </nav>
       )}
       {idle && (
@@ -298,12 +316,12 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
  * The whole card adds it; a product that is out of stock (or all in the cart) is greyed out and
  * can't be added. White with a subtle border; pink only for the price-side Add.
  */
-function ProductGrid({ list, sheet, online, qtyOf, onAdd, empty }: {
-  list: PosItem[]; sheet: Sheet | undefined; online: boolean; qtyOf: (id: string) => number; onAdd: (i: PosItem) => void; empty: React.ReactNode;
+function ProductGrid({ cols, list, sheet, online, qtyOf, onAdd, empty }: {
+  cols: number; list: PosItem[]; sheet: Sheet | undefined; online: boolean; qtyOf: (id: string) => number; onAdd: (i: PosItem) => void; empty: React.ReactNode;
 }) {
   if (!list.length) return <p className="rounded-2xl border border-dashed border-line py-10 text-center text-sm text-ink-muted">{empty}</p>;
   return (
-    <div className="grid grid-cols-2 gap-2.5 @md:grid-cols-3 @xl:grid-cols-4 @3xl:grid-cols-5 @5xl:grid-cols-6 @7xl:grid-cols-7">
+    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {list.map((i) => {
         const inCart = qtyOf(i.variantId);
         const left = i.available - inCart;
@@ -319,19 +337,19 @@ function ProductGrid({ list, sheet, online, qtyOf, onAdd, empty }: {
           <button key={i.variantId} type="button" onClick={() => onAdd(i)} disabled={left <= 0}
             aria-label={`Add ${i.name}${variant ? ` (${variant})` : ""}, ${kes(price)}`}
             title={[`SKU ${i.sku}`, bulk && `Wholesale: ${bulk.min_qty}+ at ${kes(bulk.unit_price)} each`, !online && "Stock is the last known count"].filter(Boolean).join(" · ")}
-            className={cx("group flex flex-col rounded-2xl border border-line bg-white p-2.5 text-left transition",
+            className={cx("group flex flex-col rounded-xl border border-line bg-white p-2 text-left transition",
               left > 0 ? "hover:border-brand-200 hover:shadow-md active:scale-[0.99]" : "cursor-not-allowed", out && "opacity-60")}>
-            <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface">
-              <ProductImage category={i.category} name={i.name} image={i.image} size="sm" className="aspect-auto! size-full rounded-xl" />
+            <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface">
+              <ProductImage category={i.category} name={i.name} image={i.image} size="sm" className="aspect-auto! size-full rounded-lg" />
               {inCart > 0 && <span className="absolute right-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white tabular-nums">{inCart}</span>}
             </span>
-            <span className="mt-2 line-clamp-2 min-h-[2.4em] text-sm font-semibold leading-tight">{i.name}</span>
+            <span className="mt-1.5 line-clamp-2 min-h-[2.4em] text-[13px] font-semibold leading-tight">{i.name}</span>
             <span className="block min-h-4 truncate text-xs text-ink-muted">{variant}</span>
-            <span className="mt-1 block text-base font-bold tabular-nums">{kes(price)}</span>
-            <span className={cx("mt-1 inline-flex max-w-full items-center gap-1 self-start truncate rounded-full px-2 py-0.5 text-xs font-semibold", stock.tone)}>
+            <span className="mt-0.5 block text-[15px] font-bold tabular-nums">{kes(price)}</span>
+            <span className={cx("mt-1 inline-flex max-w-full items-center gap-1 self-start truncate rounded-full px-1.5 py-0.5 text-[11px] font-semibold", stock.tone)}>
               <stock.Icon className="size-3.5 shrink-0" strokeWidth={2} /><span className="truncate">{stock.text}</span>
             </span>
-            <span aria-hidden className={cx("mt-2 flex h-9 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition",
+            <span aria-hidden className={cx("mt-1.5 flex h-8 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition",
               left > 0 ? "border-brand-600 text-brand-700 group-hover:bg-brand-600 group-hover:text-white" : "border-line text-ink-muted")}><Plus className="size-4" strokeWidth={2.25} /> Add</span>
           </button>
         );
