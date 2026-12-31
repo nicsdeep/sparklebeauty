@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — Sign-in screens: no picture; soft pink with twinkling sparkles, centred on every screen
+
+- **Why:** Nicholas, 2026-12-31: the model's picture on the sign-in screen did not look professional; keep the pink, add sparkles, centre it well on phones.
+- **What:** `app/login/frame.tsx` (used by Sign In and Forgot password): the banner picture is gone; the page is a soft pink gradient with two slow glows and twelve twinkling sparkles round the edges (still for people who ask for less motion), and the white panel is centred both ways at every size. `app/globals.css`: the `.login-art` and `.login-panel` rules are deleted, `.login-glow` added.
+- **Forgot password** was checked and left as it is: it opens its own page, where a customer messages the shop on WhatsApp and a team member asks the Admin (who sets a new password in Team). A reset link by email still waits for the shop's own email sending (`docs/COMPLETENESS.md`).
+- **Tested:** `tsc`, lint, source tests; the private copy at 320, 360, 820 and 1366 wide: the panel has equal space left and right and above and below, nothing scrolls sideways, no picture.
+
 ## 2026-12-31 — Claude — The help form takes pictures; the Admin's help opens the form first, then WhatsApp
 
 - **Why:** Nicholas, 2026-12-31: typing the problem again in WhatsApp wastes time; write it once in a form, with screenshots, and send.
