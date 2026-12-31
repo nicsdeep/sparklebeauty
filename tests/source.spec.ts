@@ -203,7 +203,8 @@ test("live updates and one reference per sale (AGENTS §10 rule 18, CONCURRENCY_
   expect(all.filter((f) => f.path !== join("lib", "live.ts") && /\.channel\(/.test(f.text)).map((f) => f.path)).toEqual([]);
   // No polling. A timer is allowed only where the doctrine (section 6) says why:
   const timers = [
-    join("app", "admin", "pos", "terminal.tsx"), // the clock; sending the offline queue while sales are waiting
+    join("app", "admin", "pos", "terminal.tsx"), // a half-minute beat for held sales; sending the offline queue while sales are waiting
+    join("app", "admin", "pos", "clock.tsx"), // the clock on the POS, ticking each second; no server call
     join("app", "admin", "pos", "suspension-actions.tsx"), // a countdown on the screen
     join("app", "admin", "pos", "mpesa-request.tsx"), // a countdown; asks Safaricom itself only when its answer has not come after 20 seconds
     join("app", "devCH", "auto-refresh.tsx"), // health page: no event to listen to

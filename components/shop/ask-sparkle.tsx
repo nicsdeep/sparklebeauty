@@ -119,10 +119,10 @@ export function AskSparkle() {
           </div>
 
           <div className="border-t border-line bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
-            <div className="flex gap-2 overflow-x-auto pb-2">
+            <div className="flex flex-wrap gap-2 pb-2">
               {READY.map(([topic, label]) => (
                 <button key={topic} type="button" onClick={() => ready(topic, label)}
-                  className="h-11 shrink-0 rounded-full border border-brand-600 bg-white px-3.5 text-sm font-bold text-brand-700 hover:bg-brand-50">{label}</button>
+                  className="h-10 rounded-full border border-brand-600 bg-white px-3 text-sm font-bold text-brand-700 hover:bg-brand-50">{label}</button>
               ))}
             </div>
             <form onSubmit={keepValues(ask)} className="flex gap-2">

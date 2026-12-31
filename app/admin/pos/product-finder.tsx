@@ -166,11 +166,12 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
 
   return (
     <div className="@container space-y-3">
-      <div className="flex gap-2">
+      {/* The same short, round-ended search bar as the shop's, centred (Nicholas, 2026-12-31). */}
+      <div className="mx-auto flex w-full max-w-3xl gap-2">
         <div ref={boxRef} className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted sm:left-4" />
           <input ref={searchRef} autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
-            className="h-13 w-full rounded-2xl border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            className="h-12 w-full rounded-full border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
             placeholder="Search by product, brand, colour or size…" aria-label="Search products" autoComplete="off"
             role="combobox" aria-expanded={showList} aria-controls="pos-results" aria-activedescendant={showList && results[active] ? `pos-result-${active}` : undefined} />
           {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"
@@ -202,7 +203,7 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
         </div>
         <div ref={moreRef} className="relative">
           <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} aria-haspopup="dialog" aria-label="Filters"
-            className={cx("flex h-13 items-center gap-2 rounded-2xl border bg-white px-4 text-[15px] font-semibold", filterCount ? "border-brand-600 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
+            className={cx("flex h-12 items-center gap-2 rounded-full border bg-white px-4 text-[15px] font-semibold", filterCount ? "border-brand-600 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
             <SlidersHorizontal className="size-[18px]" strokeWidth={1.75} /><span className="max-[419px]:sr-only">Filter</span>
             {filterCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{filterCount}</span>}
           </button>
