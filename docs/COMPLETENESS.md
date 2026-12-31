@@ -119,6 +119,7 @@ Do last: I5
 | I7 | Next.js upgrade, then remove the `NavNudge` safeguard | Both | 1 | Open | No | Nicholas | Upgrade to Next.js 16 in its own PR, retest everything |
 | I8 | Remaining navigation-doctrine gaps (hardcoded Back links, two large dialogs, paging on Customers and Inventory) | FE | 1 | Partial | No | | Close each as its page is next touched |
 | I9 | Header search runs in the database before the catalogue grows further | BE | 1 | Open | No | | Move suggestions to database search |
+| I10 | Uptime check: a phone alarm when the live shop stops answering (docs/uptime-check.md) | BE | 1 | Partial | No | Nicholas | Install the ntfy app, add the NTFY_TOPIC secret on GitHub, run the test alarm |
 
 ## J. Many people at once
 
