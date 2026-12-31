@@ -20,8 +20,6 @@ import { cx } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
 import { ActionForm } from "@/components/action-form";
 import { useDismiss } from "@/components/use-dismiss";
-import { DEVELOPER_WHATSAPP } from "@/lib/support";
-import { whatsappHref } from "@/lib/store-types";
 
 // Grouped by the job staff are doing, so the menu reads as a few short lists.
 const SECTIONS: { title?: string; links: { href: string; label: string; Icon: typeof Package }[] }[] = [
@@ -167,7 +165,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   // The Admin's help goes to the developer on WhatsApp; everyone else's goes to the Admin, in
   // Support, with the page they are on now.
   const helpHref = developerSupport
-    ? whatsappHref(DEVELOPER_WHATSAPP, `Hello Nicholas, I need help with the Sparkle system.\nFrom: ${user.name} (${user.role})\nPage: ${pathname}\nThe problem: `)
+    ? `/admin/support?tab=developer&from=${encodeURIComponent(pathname)}`
     : perms["support.ask"] ? `/admin/support?from=${encodeURIComponent(pathname)}` : supportHref;
   const helpInside = helpHref?.startsWith("/admin/") ?? false;
   const support = (mini: boolean) => helpHref && (

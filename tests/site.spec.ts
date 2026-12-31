@@ -582,6 +582,9 @@ test("staff support: a cashier's Contact support opens Report a problem with the
   await expect(page.getByRole("radio", { name: "Payment" })).toBeVisible();
   await expect(page.getByText("Sent with your message:")).toContainText("POS");
   await expect(page.getByRole("button", { name: "Send to Admin" })).toBeDisabled();
+  // Pictures can be added, by file or by the camera.
+  await expect(page.getByRole("button", { name: "Add a picture" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take a photo" })).toBeVisible();
   await page.context().clearCookies();
   await page.goto("/login");
   await signInAs(page, "admin");
@@ -590,8 +593,11 @@ test("staff support: a cashier's Contact support opens Report a problem with the
   await expect(page.getByRole("heading", { name: "Support", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Waiting/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Solved/ })).toBeVisible();
-  // The Admin's own help still goes to the developer on WhatsApp.
-  await expect(page.getByRole("link", { name: /Contact support/ }).filter({ visible: true }).first()).toHaveAttribute("href", /wa\.me\/254727939626/);
+  // The Admin's own help is the same form, sent to the developer on WhatsApp.
+  await page.getByRole("link", { name: /Contact support/ }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/tab=developer/);
+  await expect(page.getByRole("heading", { name: "Ask the developer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send on WhatsApp" })).toBeDisabled();
 });
 
 test("add product: typing a name offers names already in the shop, and choosing one fills the box", async ({ page }) => {
