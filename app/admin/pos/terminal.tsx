@@ -122,7 +122,7 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
     return () => ctrl.abort();
   }, [version, attempt, userId]);
 
-  if (catalog) return <Till {...catalog} store={store} cashier={cashier} refreshing={fromDevice} partial={!!catalog.partial} />;
+  if (catalog) return <Till {...catalog} store={store} cashier={cashier} userId={userId} refreshing={fromDevice} partial={!!catalog.partial} />;
   return (
     <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
       {first && <Suspense fallback={null}><FirstScreen data={first} onData={showFirst} /></Suspense>}
@@ -146,7 +146,9 @@ function FirstScreen({ data, onData }: { data: Promise<PosCatalog | null>; onDat
   return null;
 }
 
-function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, activity, refreshing, partial }: PosCatalog & {
+function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, userId, activity, refreshing, partial }: PosCatalog & {
+  /** Who is signed in: a sale being built belongs to that person only. */
+  userId: string;
   store: StoreSettings; cashier: string | null; refreshing: boolean; partial: boolean;
 }) {
   const router = useRouter();
@@ -174,6 +176,19 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   // Highlighted row in the customer list: 0 is Walk-in, then the matches (arrow keys move it).
   const [customerActive, setCustomerActive] = useState(0);
   const [panel, setPanel] = useState<null | "suspend" | "manual" | "sync">(null);
+  // A computer: the search bar and the customer sit above the sale, on the left (searchHost).
+  const [wide, setWide] = useState(false);
+  const [searchHost, setSearchHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const set = () => setWide(mq.matches);
+    set();
+    mq.addEventListener("change", set);
+    return () => mq.removeEventListener("change", set);
+  }, []);
+  // Cancel asks for a second press, so a sale is not thrown away by a slip.
+  const [cancelAsk, setCancelAsk] = useState(false);
+  useEffect(() => { if (!cancelAsk) return; const t = setTimeout(() => setCancelAsk(false), 4000); return () => clearTimeout(t); }, [cancelAsk]);
   // Below the lg breakpoint the sale panel is a drawer opened from the bar at the bottom.
   const [cartOpen, setCartOpen] = useState(false);
   // The sale panel shows the cart, then (Proceed to Payment) how it's paid.
@@ -327,6 +342,15 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   function addTender(method: PosPaymentMethod) {
     setTenders((ts) => (ts.length >= MAX_TENDERS ? ts : [...ts, newTender(method, method === "mpesa" ? customer?.phone ?? "" : "")]));
     setMpesaSent(false); setError(null);
+  }
+  // The pay buttons along the foot of the screen: open the payment step with that way of paying.
+  function payWith(method: PosPaymentMethod) {
+    if (tenders.length === 1 && tenders[0].method !== method) updateTender(tenders[0].id, { method });
+    setStep("pay");
+  }
+  function payInParts() {
+    if (tenders.length < 2) addTender("cash");
+    setStep("pay");
   }
   function removeTender(id: string) {
     if (paidPart(id)) return;
@@ -533,14 +557,15 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   }
 
   // The sale being built survives going to another page (Recent Sales, a sale, Suspended Sales)
-  // and back: kept for this browser tab only. Stock and prices are re-read from the database.
+  // and back: kept for this browser tab only, and only for the person who built it (someone else
+  // signing in on the same computer starts with an empty sale). Stock and prices are re-read from the database.
   // Saving starts only after the saved cart has been applied (else the empty first render overwrites it).
   const [restored, setRestored] = useState(false);
   const [pendingResume, setPendingResume] = useState<string | null>(null);
   useEffect(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(CART_KEY) ?? "null") as { lines: Line[]; customerId: string | null; discountPct: string; resumedId: string | null } | null;
-      if (saved) {
+      const saved = JSON.parse(sessionStorage.getItem(CART_KEY) ?? "null") as { by?: string; lines: Line[]; customerId: string | null; discountPct: string; resumedId: string | null } | null;
+      if (saved && saved.by === userId) {
         setLines(saved.lines.filter((l) => itemsBy.has(l.variantId)));
         setDiscountPct(saved.discountPct);
         const c = customers.find((x) => x.id === saved.customerId) ?? null;
@@ -557,8 +582,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   }, []);
   useEffect(() => {
     if (!restored) return;
-    try { sessionStorage.setItem(CART_KEY, JSON.stringify({ lines, customerId: customer?.id ?? null, discountPct, resumedId: resumed?.id ?? null })); } catch { /* ignore */ }
-  }, [restored, lines, customer, discountPct, resumed]);
+    try { sessionStorage.setItem(CART_KEY, JSON.stringify({ by: userId, lines, customerId: customer?.id ?? null, discountPct, resumedId: resumed?.id ?? null })); } catch { /* ignore */ }
+  }, [restored, userId, lines, customer, discountPct, resumed]);
   // Once the suspended sales are loaded, resume the one asked for (or keep the one already in the cart).
   useEffect(() => {
     if (!pendingResume || !suspensionsLoaded) return;
@@ -630,7 +655,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
         <ChevronDown className="size-4 shrink-0 text-ink-muted" />
       </button>
       {customerOpen && (
-        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-line bg-white shadow-lg">
+        <div className="absolute z-30 mt-1 w-full min-w-[20rem] overflow-hidden rounded-xl border border-line bg-white shadow-lg">
           <div className="relative border-b border-line p-2"><Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
             <input autoFocus value={customerQuery} onChange={(e) => { setCustomerQuery(e.target.value); setCustomerActive(e.target.value.trim() ? 1 : 0); }}
               onKeyDown={(e) => {
@@ -661,73 +686,63 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     </div>
   );
 
-  // One look for every quick action under the products: a round-ended button with a pink icon.
-  const quick = "flex h-12 items-center justify-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-bold text-ink shadow-[0_1px_2px_rgba(15,23,56,0.05)] transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-white disabled:hover:text-ink";
-
-  // On a computer the sale panel is there only while there is a sale: something in the cart, a
-  // customer chosen or being chosen, or a held sale brought back.
-  const saleShown = lines.length > 0 || !!customer || customerOpen || !!resumed;
+  // One look for the buttons along the foot of the screen: tall, with their words in full.
+  const foot = "flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 text-[15px] font-bold transition disabled:opacity-40";
+  // One look for the links to the other POS pages: a round-ended button with a pink icon.
+  const quick = "flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line bg-white px-4 text-sm font-bold text-ink shadow-[0_1px_2px_rgba(15,23,56,0.05)] transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-white disabled:hover:text-ink";
 
   return (
-    // Desktop: a cashier workspace filling the screen below the admin header (no page scroll):
-    // products across the screen, and the current sale beside them from the first product added
-    // until the sale is cleared (Nicholas, 2026-12-31: no empty "0 items" panel). Phones: products, with the sale in
-    // a full-height sheet opened from the cart bar above the bottom menu.
-    <div className="lg:flex lg:h-[calc(100dvh-6.5rem-1px)] lg:flex-col">
-      <div className={cx("grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:pb-0", saleShown && "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]")}>
-        {/* Products */}
-        <section className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
-          {/* The title with the connection beside it; the date and time sit centred above the search bar. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 max-sm:hidden"><Store className="size-6" strokeWidth={1.6} /></span>
-              <h1 className="whitespace-nowrap text-2xl font-bold leading-tight tracking-tight">Point of Sale</h1>
-            </div>
-            <button onClick={() => setPanel("sync")} className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-semibold" aria-label="Connection">
-              {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
-              <span className="max-sm:sr-only">{online ? "Online" : "Offline"}</span>
-              <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && (refreshing || partial) ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-                {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
-              </span>
-            </button>
+    // Desktop: a cashier workspace filling the screen below the admin header (no page scroll), laid
+    // out as the shop's earlier POS was (the owner approved it on 2026-12-31): the customer and the
+    // search at the top left with the sale under them, the products on the right, and one row of
+    // labelled buttons with the total along the foot. Phones: products, with the sale in a
+    // full-height sheet opened from the cart bar above the bottom menu.
+    <div className="lg:flex lg:h-[calc(100dvh-6.5rem-1px)] lg:flex-col lg:gap-3">
+      {/* The title with the connection beside it, and the date and time. */}
+      <div className="mb-3 space-y-3 lg:mb-0 lg:flex lg:shrink-0 lg:items-center lg:justify-between lg:gap-4 lg:space-y-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 max-sm:hidden"><Store className="size-6" strokeWidth={1.6} /></span>
+            <h1 className="whitespace-nowrap text-2xl font-bold leading-tight tracking-tight">Point of Sale</h1>
           </div>
-          <PosClock />
-          {!online && (
-            <p className="flex items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg" role="status">
-              <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this device and sent when the connection returns. Stock shown is the last known count, not live.
-            </p>
-          )}
+          <button onClick={() => setPanel("sync")} className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-semibold" aria-label="Connection">
+            {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
+            <span className="max-sm:sr-only">{online ? "Online" : "Offline"}</span>
+            <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && (refreshing || partial) ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
+              {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash sales only"}
+            </span>
+          </button>
+        </div>
+        <PosClock />
+      </div>
+      {!online && (
+        <p className="mb-3 flex shrink-0 items-center gap-2 rounded-xl bg-amber-bg px-4 py-2.5 text-sm text-amber-fg lg:mb-0" role="status">
+          <CircleAlert className="size-4 shrink-0" /> No connection. Cash sales are saved on this device and sent when the connection returns. Stock shown is the last known count, not live.
+        </p>
+      )}
+      <div className="grid grid-cols-1 gap-4 pb-12 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] lg:pb-0">
+        {/* Products (on the right on a computer) */}
+        <section className="flex min-w-0 flex-col gap-3 lg:order-last lg:h-full lg:overflow-y-auto lg:pr-1">
+          <ProductFinder partial={partial} items={items} categories={categories} sheet={sheet} activity={activity} online={online} idle={!lines.length} searchRef={searchRef} searchHost={wide ? searchHost : null} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
 
-          <ProductFinder partial={partial} items={items} categories={categories} sheet={sheet} activity={activity} online={online} idle={!lines.length} searchRef={searchRef} qtyOf={qtyOf} onAdd={(i) => addItem(i)} />
-
-          {/* What can be done with the sale in hand. On a computer these live here, beside the products;
-              on a phone or tablet the same ones are inside the sale sheet, so nothing shows twice.
-              They stay at the foot of the screen while the products scroll (thirty rows a page).
-              A cashier's menu already has My Sales, so only the others get that link. */}
-          <div className={cx("rounded-2xl border border-line bg-white p-3 lg:sticky lg:bottom-0 lg:z-10 lg:shadow-[0_-6px_16px_rgba(15,23,56,0.08)]", posOnly && !can("pos.suspend") && "max-lg:hidden")} role="group" aria-label="Quick actions">
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.08em] text-ink-muted max-lg:hidden">Quick actions</p>
-            <div className="grid auto-cols-fr grid-flow-col gap-2 max-lg:[&>.sale-only]:hidden">
-              {saleActions.map(({ label, Icon, run, off, title }) => (
-                <button key={label} type="button" onClick={run} disabled={off} title={title}
-                  className={cx("sale-only", quick)}>
-                  <Icon className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">{label}</span>
-                </button>
-              ))}
-              <button type="button" onClick={() => lastReceipt && setReceipt(lastReceipt)} disabled={!lastReceipt} title={lastReceipt ? "Open the receipt of the sale just made" : "Shows after the next sale on this POS"}
-                className={cx("sale-only", quick)}>
-                <Printer className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">Last Receipt</span>
-              </button>
-              {can("pos.suspend") && (
-                <Link href="/admin/pos/suspended" className={cx(quick, suspensions.length > 0 && "border-brand-200 bg-brand-50 text-brand-700")}>
-                  <PauseCircle className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">Suspended ({suspensions.length})</span>
-                </Link>
-              )}
-              {!posOnly && (
-                <Link href="/admin/pos/sales" className={quick}>
-                  <History className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} /><span className="truncate">Recent Sales</span>
-                </Link>
-              )}
-            </div>
+          {/* The other POS pages and the last receipt: a slim row above the products on a computer,
+              under them on a phone or tablet. A cashier's menu already has My Sales, so only the
+              others get that link. */}
+          <div className={cx("flex flex-wrap gap-2 lg:order-first lg:justify-end", posOnly && !can("pos.suspend") && "max-lg:hidden")} role="group" aria-label="POS pages">
+            <button type="button" onClick={() => lastReceipt && setReceipt(lastReceipt)} disabled={!lastReceipt} title={lastReceipt ? "Open the receipt of the sale just made" : "Shows after the next sale on this POS"}
+              className={cx(quick, "max-lg:hidden")}>
+              <Printer className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} />Last Receipt
+            </button>
+            {can("pos.suspend") && (
+              <Link href="/admin/pos/suspended" className={cx(quick, "max-lg:flex-1", suspensions.length > 0 && "border-brand-200 bg-brand-50 text-brand-700")}>
+                <PauseCircle className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} />Suspended ({suspensions.length})
+              </Link>
+            )}
+            {!posOnly && (
+              <Link href="/admin/pos/sales" className={cx(quick, "max-lg:flex-1")}>
+                <History className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} />Recent Sales
+              </Link>
+            )}
           </div>
 
           {/* The buttons these keys press are above; this only reminds a keyboard user. */}
@@ -739,11 +754,18 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           </p>
         </section>
 
-        {/* Current sale */}
+        {/* Current sale (on the left on a computer, under the customer and the search) */}
+        <div className="max-lg:contents lg:flex lg:min-h-0 lg:flex-col lg:gap-3">
+        {wide && (
+          <div className="flex shrink-0 items-start gap-2">
+            <div className="w-64 shrink-0 rounded-xl bg-white">{customerPicker}</div>
+            <div ref={setSearchHost} className="min-w-0 flex-1" />
+          </div>
+        )}
         {cartOpen && <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setCartOpen(false)} aria-hidden />}
         <section aria-label="Current sale" className={cx("flex flex-col gap-3 border border-line bg-white p-3.5",
           "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[max(1.5rem,env(safe-area-inset-top))] max-lg:z-50 max-lg:rounded-t-3xl max-lg:pb-[max(0.875rem,env(safe-area-inset-bottom))] max-lg:shadow-2xl",
-          "lg:h-full lg:min-h-0 lg:rounded-2xl lg:shadow-[0_1px_3px_rgba(15,23,56,0.06)]", !cartOpen && "max-lg:hidden", !saleShown && "lg:hidden")}>
+          "lg:min-h-0 lg:flex-1 lg:rounded-2xl lg:shadow-[0_1px_3px_rgba(15,23,56,0.06)]", !cartOpen && "max-lg:hidden")}>
           <div className="flex shrink-0 items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-bold"><ShoppingCart className="size-5 text-brand-600" strokeWidth={1.75} /> Current Sale <span className="font-semibold text-ink-muted">({units} item{units === 1 ? "" : "s"})</span></p>
             <span className="flex items-center gap-1">
@@ -752,9 +774,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               <button onClick={() => setCartOpen(false)} aria-label="Back to products" className="rounded-full p-2 hover:bg-surface lg:hidden"><X className="size-5" /></button>
             </span>
           </div>
-          {/* On a computer a walk-in sale shows one line here; Add Customer (sale actions) opens the chooser. */}
-          <div className={cx("shrink-0", !customer && !customerOpen && "lg:hidden")}>{customerPicker}</div>
-          {!customer && !customerOpen && <p className="-mt-1.5 hidden shrink-0 text-sm text-ink-muted lg:block">Walk-in customer · retail price</p>}
+          {/* Phone and tablet: the customer is chosen here; on a computer, in the row above the sale. */}
+          {!wide && <div className="shrink-0">{customerPicker}</div>}
           {resumed && (
             <p className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
               <PauseCircle className="size-4 shrink-0 text-ink-muted" />
@@ -809,10 +830,10 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                   className="h-8 w-16 rounded-lg border border-line bg-white px-2 text-right text-sm" placeholder="0" aria-label="Discount percent" />
               </label>
             )}
-            <dl className="space-y-1 text-sm">
+            <dl className={cx("space-y-1 text-sm", step === "cart" && discount === 0 && "lg:hidden")}>
               <div className="flex justify-between"><dt className="text-ink-muted">Subtotal</dt><dd className="tabular-nums">{kes(subtotal)}</dd></div>
               {discount > 0 && <div className="flex justify-between"><dt className="text-ink-muted">Discount ({pct}%)</dt><dd className="text-rose-fg tabular-nums">−{kes(discount)}</dd></div>}
-              <div className="flex items-end justify-between pt-0.5"><dt className="text-lg font-bold">Total{store.vat_registered && vat.tax > 0 && <span className="block text-xs font-normal text-ink-muted">Includes VAT {kes(vat.tax)}</span>}</dt>
+              <div className={cx("flex items-end justify-between pt-0.5", step === "cart" && "lg:hidden")}><dt className="text-lg font-bold">Total{store.vat_registered && vat.tax > 0 && <span className="block text-xs font-normal text-ink-muted">Includes VAT {kes(vat.tax)}</span>}</dt>
                 <dd className="text-2xl font-extrabold text-brand-600 tabular-nums">{kes(total)}</dd></div>
             </dl>
             {(nudges.wholesale || nudges.wholesaleUnlocked.length > 0) && (
@@ -839,7 +860,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                   ))}
                 </div>}
                 {error && <p className="rounded-xl bg-rose-bg px-3 py-2 text-sm text-rose-fg" role="alert">{error}</p>}
-                <Button className="h-12 w-full text-base" disabled={!priced.length} onClick={() => setStep("pay")}>Proceed to Payment <ChevronRight className="size-5" /></Button>
+                <Button className="h-12 w-full text-base lg:hidden" disabled={!priced.length} onClick={() => setStep("pay")}>Proceed to Payment <ChevronRight className="size-5" /></Button>
               </>
             ) : (
               <>
@@ -869,6 +890,29 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             {step === "pay" && !allConfirmed && priced.length > 0 && <p className="text-center text-xs text-ink-muted">Confirming prices and stock…</p>}
           </div>
         </section>
+        </div>
+      </div>
+
+      {/* A computer: what can be done with the sale, in words, always at the foot of the screen;
+          Suspend is here at the payment step too. On a phone or tablet these are inside the sale sheet. */}
+      <div className="hidden shrink-0 flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-2.5 shadow-[0_-6px_16px_rgba(15,23,56,0.08)] lg:flex" role="group" aria-label="Quick actions">
+        {saleActions.slice(1).map(({ label, short, Icon, run, off, title }) => (
+          <button key={label} type="button" onClick={run} disabled={off} title={title} aria-label={label} className={cx(foot, "border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700")}>
+            <Icon className="size-[18px] shrink-0 text-brand-600" strokeWidth={1.75} />{short}
+          </button>
+        ))}
+        <button type="button" disabled={!lines.length || pending} onClick={() => { if (cancelAsk) { setCancelAsk(false); resetSale(); } else setCancelAsk(true); }}
+          className={cx(foot, cancelAsk ? "border-rose-fg bg-rose-fg text-white" : "border-line bg-white text-rose-fg hover:bg-rose-bg")}>
+          <X className="size-[18px] shrink-0" strokeWidth={2} />{cancelAsk ? "Press again to cancel" : "Cancel"}
+        </button>
+        <span className="mx-1 h-8 w-px bg-line" aria-hidden />
+        <button type="button" disabled={!priced.length || pending || !online} onClick={payInParts} title="Pay in more than one way" className={cx(foot, "border-ink bg-ink text-white hover:opacity-90")}>Multiple Pay</button>
+        <button type="button" disabled={!priced.length || pending || !online} onClick={() => payWith("mpesa")} className={cx(foot, "border-mint-fg bg-mint-fg text-white hover:opacity-90")}>M-Pesa</button>
+        <button type="button" disabled={!priced.length || pending} onClick={() => payWith("cash")} className={cx(foot, "border-brand-600 bg-brand-600 text-white hover:bg-brand-700")}>Cash</button>
+        <p className="ml-auto flex items-baseline gap-3 whitespace-nowrap pl-2">
+          <span className="text-sm text-ink-muted">Total payable · {units} item{units === 1 ? "" : "s"}</span>
+          <strong className="font-display text-[28px] font-bold leading-none text-brand-700 tabular-nums">{kes(total)}</strong>
+        </p>
       </div>
 
       {panel && (

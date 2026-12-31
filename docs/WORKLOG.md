@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2026-12-31 — Claude — POS laid out as the owner's earlier POS; a different person starts with an empty sale
+
+- **Why:** Maureen (the shop's owner), 2026-12-31, by video and messages, approved "Look C": she wants the POS to work as the one she uses now. She also found that signing out as Admin and in as Associate Manager on the same computer showed the Admin's sale, and that the browser tab said "Sparkle Admin" for everyone.
+- **What (computers only; phones and tablets are unchanged):** `app/admin/pos/terminal.tsx`: the title, connection and clock are one strip; the customer and the search bar sit at the top left with the Current Sale under them (always there, with its empty message, which replaces the same day's "no empty panel"); the products are on the right; one row along the foot has Discount, Suspend, Cancel (asks for a second press), Multiple Pay, M-Pesa, Cash and the total payable, with their words in full. The pay buttons open the payment step with that way of paying; Suspend stays there at the payment step. Last Receipt, Suspended and Recent Sales are a slim row above the products. `product-finder.tsx` shows its search bar in the place the POS gives it (`searchHost`).
+- **A different person:** the sale kept in the browser tab now carries who built it (`by`), and is ignored for anyone else. Admin tab titles read "· Sparkle Beauty".
+- **Tested:** `tsc`, lint, source tests, build. The POS cannot be opened in the private copy, so it is checked on live after release (a cart built and cleared only). Smoke tests updated.
+- **Not done (asked the same day):** a sale the customer pays later with its stock held longer than 24 hours; correcting a paid sale (Admin and Manager); new roles made by the Admin.
+
 ## 2026-12-31 — Claude — Uptime check: the phone sounds when the shop stops answering
 
 - **Why:** Nicholas, 2026-12-31, after the outage and the owner's "site can't be reached" reports: he wants to know at once, with a sound, when the shop is down, and nothing that can charge him.

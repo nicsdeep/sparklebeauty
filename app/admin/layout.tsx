@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
 import { telHref, whatsappHref } from "@/lib/store-types";
 
-export const metadata = { title: { default: "Admin", template: "%s · Sparkle Admin" } };
+export const metadata = { title: { default: "Admin", template: "%s · Sparkle Beauty" } };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 

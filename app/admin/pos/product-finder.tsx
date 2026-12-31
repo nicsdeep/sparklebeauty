@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import {
   Bath, ChevronLeft, ChevronRight, CircleCheck, CircleX, Droplets, Flame, Gem, HeartPulse, LayoutGrid, Palette, Plus, Scissors, Search,
   ShoppingBag, SlidersHorizontal, SprayCan, Tag, TriangleAlert, X, type LucideIcon,
@@ -40,13 +41,15 @@ const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string =
 const stockOf = (i: PosItem) => (i.available <= 0 ? "out" : i.low ? "low" : "in");
 const searchText = (v: PosItem) => `${v.name} ${v.brand ?? ""} ${v.category} ${v.group} ${v.variantName ?? ""} ${v.color ?? ""} ${v.shade ?? ""} ${v.length ?? ""} ${v.size ?? ""} ${v.sku} ${v.barcode ?? ""}`.toLowerCase();
 
-export function ProductFinder({ partial, items, categories, sheet, activity, online, idle, searchRef, qtyOf, onAdd }: {
+export function ProductFinder({ partial, items, categories, sheet, activity, online, idle, searchRef, searchHost, qtyOf, onAdd }: {
   /** Only the Frequently Sold options have arrived; the rest of the list is still loading. */
   partial: boolean;
   items: PosItem[]; categories: PosCategory[]; sheet: Sheet | undefined;
   activity: { frequent: string[]; own: boolean };
   /** No sale has been started yet: the screen says it is ready for the next customer. */
   online: boolean; idle: boolean; searchRef: RefObject<HTMLInputElement | null>;
+  /** On a computer: the place above the sale where the search bar is shown. */
+  searchHost: HTMLElement | null;
   qtyOf: (variantId: string) => number;
   onAdd: (item: PosItem) => void;
 }) {
@@ -185,72 +188,77 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
   const gridTop = useRef<HTMLDivElement>(null);
   const turn = (n: number) => { setPage(n); gridTop.current?.scrollIntoView({ block: "start", behavior: "smooth" }); };
 
-  return (
-    <div ref={areaRef} className="space-y-3">
-      {/* The same short, round-ended search bar as the shop's, centred (Nicholas, 2026-12-31). */}
-      <div className="mx-auto flex w-full max-w-3xl gap-2">
-        <div ref={boxRef} className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted sm:left-4" />
-          <input ref={searchRef} autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
-            className="h-12 w-full rounded-full border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-            placeholder="Search by product, brand, colour or size…" aria-label="Search products" autoComplete="off"
-            role="combobox" aria-expanded={showList} aria-controls="pos-results" aria-activedescendant={showList && results[active] ? `pos-result-${active}` : undefined} />
-          {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"
-            className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button>}
-          {showList && (
-            <div className="absolute z-30 mt-1.5 w-full rounded-2xl border border-line bg-white p-1.5 shadow-xl">
-              {results.length ? (
-                <ul id="pos-results" ref={listRef} role="listbox" aria-label="Matching products" className="max-h-[min(28rem,60vh)] overflow-y-auto">
-                  {results.map((i, n) => (
-                    <li key={i.variantId} id={`pos-result-${n}`} data-index={n} role="option" aria-selected={n === active} aria-disabled={left(i) <= 0}>
-                      <button type="button" onClick={() => add(i)} onMouseEnter={() => setActive(n)} disabled={left(i) <= 0} className="block w-full">
-                        <ProductResultRow image={i.image} category={i.category} name={i.name} variant={variantText(i)} meta={meta(i)} sku={i.sku}
-                          price={breakFor(sheet?.[i.variantId], 1)?.unit_price ?? i.retail} available={i.available} low={i.low} active={n === active} lastKnown={!online} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="px-4 py-6 text-center" role="status">
-                  <p className="text-sm">{partial ? "Still loading all products. This takes a few seconds…" : <>No products found for “{query.trim()}”{filtering ? " with these filters" : ""}.</>}</p>
-                  <div className="mt-3 flex justify-center gap-2">
-                    {filtering && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Clear filters</button>}
-                    <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Try another search</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        <div ref={moreRef} className="relative">
-          <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} aria-haspopup="dialog" aria-label="Filters"
-            className={cx("flex h-12 items-center gap-2 rounded-full border bg-white px-4 text-[15px] font-semibold", filterCount ? "border-brand-600 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
-            <SlidersHorizontal className="size-[18px]" strokeWidth={1.75} /><span className="max-[419px]:sr-only">Filter</span>
-            {filterCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{filterCount}</span>}
-          </button>
-          {more && (
-            <>
-              <div className="fixed inset-0 z-40 bg-ink/30 sm:hidden" aria-hidden onClick={() => setMore(false)} />
-              <div role="dialog" aria-label="Filters"
-                className="drawer-up fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 sm:rounded-2xl sm:border sm:border-line sm:pb-4 sm:shadow-xl sm:[animation:none]">
-                <div className="flex items-center justify-between">
-                  <p className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="size-4 text-brand-600" /> Filters</p>
-                  <button type="button" onClick={() => setMore(false)} aria-label="Close filters" className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
-                </div>
-                <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
-                <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
-                <Combobox label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
-                <Combobox label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
-                <Combobox label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button type="button" onClick={() => setFilters(NO_FILTERS)} className="h-11 rounded-xl border border-line text-sm font-semibold">Clear</button>
-                  <button type="button" onClick={() => setMore(false)} className="h-11 rounded-xl bg-brand-600 text-sm font-semibold text-white">Done</button>
+  // The same short, round-ended search bar as the shop's (Nicholas, 2026-12-31). On a computer it
+  // sits above the sale, on the left (searchHost); on a phone or tablet it stays above the products.
+  const searchBar = (
+    <div className={cx("flex w-full gap-2", !searchHost && "mx-auto max-w-3xl")}>
+      <div ref={boxRef} className="relative min-w-0 flex-1">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted sm:left-4" />
+        <input ref={searchRef} autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
+          className="h-12 w-full rounded-full border border-line bg-white pl-11 pr-11 text-[15px] sm:pl-12 sm:text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          placeholder="Search by product, brand, colour or size…" aria-label="Search products" autoComplete="off"
+          role="combobox" aria-expanded={showList} aria-controls="pos-results" aria-activedescendant={showList && results[active] ? `pos-result-${active}` : undefined} />
+        {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"
+          className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button>}
+        {showList && (
+          <div className="absolute z-30 mt-1.5 w-full rounded-2xl border border-line bg-white p-1.5 shadow-xl">
+            {results.length ? (
+              <ul id="pos-results" ref={listRef} role="listbox" aria-label="Matching products" className="max-h-[min(28rem,60vh)] overflow-y-auto">
+                {results.map((i, n) => (
+                  <li key={i.variantId} id={`pos-result-${n}`} data-index={n} role="option" aria-selected={n === active} aria-disabled={left(i) <= 0}>
+                    <button type="button" onClick={() => add(i)} onMouseEnter={() => setActive(n)} disabled={left(i) <= 0} className="block w-full">
+                      <ProductResultRow image={i.image} category={i.category} name={i.name} variant={variantText(i)} meta={meta(i)} sku={i.sku}
+                        price={breakFor(sheet?.[i.variantId], 1)?.unit_price ?? i.retail} available={i.available} low={i.low} active={n === active} lastKnown={!online} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="px-4 py-6 text-center" role="status">
+                <p className="text-sm">{partial ? "Still loading all products. This takes a few seconds…" : <>No products found for “{query.trim()}”{filtering ? " with these filters" : ""}.</>}</p>
+                <div className="mt-3 flex justify-center gap-2">
+                  {filtering && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Clear filters</button>}
+                  <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} className="rounded-lg border border-line px-3 py-1.5 text-sm font-semibold">Try another search</button>
                 </div>
               </div>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
+      <div ref={moreRef} className="relative">
+        <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} aria-haspopup="dialog" aria-label="Filters"
+          className={cx("flex h-12 items-center gap-2 rounded-full border bg-white px-4 text-[15px] font-semibold", filterCount ? "border-brand-600 text-brand-700" : "border-line text-ink hover:border-brand-200")}>
+          <SlidersHorizontal className="size-[18px]" strokeWidth={1.75} /><span className="max-[419px]:sr-only">Filter</span>
+          {filterCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{filterCount}</span>}
+        </button>
+        {more && (
+          <>
+            <div className="fixed inset-0 z-40 bg-ink/30 sm:hidden" aria-hidden onClick={() => setMore(false)} />
+            <div role="dialog" aria-label="Filters"
+              className="drawer-up fixed inset-x-0 bottom-0 z-50 space-y-3 rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 sm:rounded-2xl sm:border sm:border-line sm:pb-4 sm:shadow-xl sm:[animation:none]">
+              <div className="flex items-center justify-between">
+                <p className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="size-4 text-brand-600" /> Filters</p>
+                <button type="button" onClick={() => setMore(false)} aria-label="Close filters" className="grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-5" /></button>
+              </div>
+              <Combobox label="Category" value={filters.category} options={options.category} onChange={(v) => set("category", v)} allLabel="All categories" />
+              <Combobox label="Brand / Supplier" value={filters.brand} options={options.brand} onChange={(v) => set("brand", v)} allLabel="All brands" />
+              <Combobox label="Color" value={filters.color} options={options.color} onChange={(v) => set("color", v)} allLabel="All colours" />
+              <Combobox label="Size / Length" value={filters.length} options={options.length} onChange={(v) => set("length", v)} allLabel="All sizes" />
+              <Combobox label="Stock" value={filters.stock} options={STOCK} onChange={(v) => set("stock", v)} allLabel="All stock" />
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onClick={() => setFilters(NO_FILTERS)} className="h-11 rounded-xl border border-line text-sm font-semibold">Clear</button>
+                <button type="button" onClick={() => setMore(false)} className="h-11 rounded-xl bg-brand-600 text-sm font-semibold text-white">Done</button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div ref={areaRef} className="space-y-3">
+      {searchHost ? createPortal(searchBar, searchHost) : searchBar}
 
       {/* The main categories, one tap each. On a narrow screen the row scrolls sideways inside itself. */}
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Categories">
