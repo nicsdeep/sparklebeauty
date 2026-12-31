@@ -50,7 +50,7 @@ async function posPage(request) {
     return res;
   });
   const kept = await keptPage();
-  if (!kept) return fresh.catch(() => notice("No internet", "The POS has not been opened on this computer in the last 7 days, so it cannot open without a connection. Connect once, open the POS, and it will open offline after that."));
+  if (!kept) return fresh.catch(() => notice("No internet", "The POS is not saved on this computer. Connect, sign in and open the POS once; after that it opens without internet for 7 days."));
   let timer;
   const slow = new Promise((resolve) => { timer = setTimeout(() => resolve(kept), SLOW); });
   return Promise.race([fresh.catch(() => kept), slow]).finally(() => clearTimeout(timer));

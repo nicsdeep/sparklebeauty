@@ -116,6 +116,8 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
   // The server answers, but this person's sign-in has ended (the POS was opened from this computer's kept copy).
   const [signedOut, setSignedOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Opened from this computer's kept copy: the page may be from before a release.
+  const fromKeptCopy = useRef(false);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch("/admin/pos/catalog", { cache: "no-store", signal: ctrl.signal })
@@ -125,13 +127,16 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
         return r.ok && !toSignIn ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`));
       })
       .then((c: PosCatalog) => {
+        // The internet is back after an offline start: take the page afresh from the server, so
+        // the waiting sales are sent by today's program. The sale being built is kept by the tab.
+        if (fromKeptCopy.current && !document.querySelector('[role="dialog"]')) { window.location.reload(); return; }
         setCatalog(c); setFromDevice(false); setFailed(false);
         if (userId) writeCatalog(userId, c);
         // The whole list is here, so this computer can open the POS with no internet from now on:
         // keep the page and its program files, the receipt's PDF maker included.
         if (!c.partial) { keepPosForOffline(userId); import("@/lib/receipt-pdf").catch(() => {}); }
       })
-      .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
+      .catch(() => { if (!ctrl.signal.aborted) { setFailed(true); if (attempt === 0) fromKeptCopy.current = true; } });
     return () => ctrl.abort();
   }, [version, attempt, userId]);
 
