@@ -93,8 +93,8 @@ def main():
     # Fixture: N cashiers, one manager, a product with two options, N customers.
     sql("select set_config('request.jwt.claims', %s, false)", (J({"sub": ADMIN, "role": "authenticated"}),))
     for i in range(N):
-        sql("select public.admin_save_staff_user(%s, %s, null, 'cashier', 'not-a-real-password', %s)", (f"cc{i}@sparkle.example", f"Cashier {i}", f"cctest{i:03d}"))
-    sql("select public.admin_save_staff_user('ccmn@sparkle.example', 'Manager', null, 'manager', 'not-a-real-password', 'cctestmn')")
+        sql("select public.admin_save_staff_user(%s, %s, null, (select id from public.roles where builtin = 'cashier'), 'not-a-real-password', %s)", (f"cc{i}@sparkle.example", f"Cashier {i}", f"cctest{i:03d}"))
+    sql("select public.admin_save_staff_user('ccmn@sparkle.example', 'Manager', null, (select id from public.roles where builtin = 'manager'), 'not-a-real-password', 'cctestmn')")
     for i in range(N):
         sql("insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), %s, %s)", (f"cust{i}@example.com", J({"full_name": f"Customer {i}"})))
     sql("select set_config('request.jwt.claims', '{}', false)")

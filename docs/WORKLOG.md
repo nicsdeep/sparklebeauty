@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — Roles the Admin creates herself
+
+- **Why:** Nicholas, 2027-01-01, from the owner's video of the system she used before: she adds a role (her example: Supplies Manager), names it and ticks what it may do. He approved the two looks (Roles list; Edit Role).
+- **Database** (two migrations, applied after merge): `20270101090000_role_custom_value.sql` adds `custom` to `app_role`; `20270101090100_roles_the_admin_creates.sql` adds the `roles` table (four built-in rows and any she adds), `profiles.role_id` (kept in step with `profiles.role` by a trigger) and `role_permissions.role_id` in place of `role_permissions.role`. `has_permission()`, `permission_limit()`, `payment_pos_stk_check()` read by `role_id`. **Changed signatures:** `set_role_permission(p_role_id uuid, …)`, `admin_save_staff_user(…, p_role_id uuid, …)`, `admin_list_users()` (adds `role_id`, `role_name`). New: `role_save(p_name, p_id)`, `role_delete(p_id)`.
+- **Screens:** Team, Roles is now a list (Add; Edit and Delete per role; the Admin cannot be changed; built-in roles are not deleted). `/admin/team/roles/new` and `/admin/team/roles/<id>` are Add Role and Edit Role: the name, then the ticks grouped by area with Select all; each tick still saves by itself and is recorded. A user's role is chosen from the `roles` table. `lib/team.ts` no longer lists roles in code (`TEAM_ROLES` is gone; `ROLE_NOTES`, `roleLabel(name)`, `getRoleName()` in `lib/auth.ts`). `app/admin/team/roles/role-permissions.tsx` is replaced by `[id]/role-editor.tsx`.
+- **Rule:** `AGENTS.md` §10 rule 17 and §6 now describe the `roles` table.
+- **Tested:** private database with every migration: add, rename, tick, give to a person, refuse deleting while in use, move the person, delete; every refusal (not Admin, Admin-only tick, cashier limit, built-in rename or delete, duplicate name, direct table write); 20 of 20 concurrency cases. Rollback-only trial on the live database: all 4 staff had the same permissions and discount limit before and after, 93 ticks carried over, nothing left behind. `tsc`, lint, source tests, build. Smoke test rewritten for the new screens (reads only).
+- **Not tested before release:** the screens against the new tables (the live database has them only after the migrations are applied); checked on live straight after.
+
 ## 2027-01-01 — Claude — Admin menu laid out as in the owner's earlier system
 
 - **Why:** Nicholas, 2027-01-01, after the owner's video of the system she uses now: she must find the same names in the same order, so she does not learn a new layout.

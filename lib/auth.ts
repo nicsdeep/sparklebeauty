@@ -5,7 +5,9 @@ import type { Perms } from "@/lib/permissions";
 
 export type Profile = {
   id: string;
-  role: "customer" | "admin" | "manager" | "associate_manager" | "cashier";
+  /** 'custom' is a role the Admin made; its row is `role_id`, its name `roles.name`. */
+  role: "customer" | "admin" | "manager" | "associate_manager" | "cashier" | "custom";
+  role_id: string | null;
   full_name: string | null;
   phone: string | null;
   email: string | null;
@@ -30,6 +32,15 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient();
   const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   return (data as Profile) ?? null;
+});
+
+/** The name of the signed-in team member's role (its row in `roles`), once per request. Null for a customer. */
+export const getRoleName = cache(async (): Promise<string | null> => {
+  const profile = await getProfile();
+  if (!profile?.role_id) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("roles").select("name").eq("id", profile.role_id).maybeSingle();
+  return (data as { name: string } | null)?.name ?? null;
 });
 
 export async function requireUser(next: string) {

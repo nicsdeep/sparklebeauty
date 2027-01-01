@@ -470,21 +470,31 @@ test("Team: users, roles and the audit trail, on a phone and a desktop, without 
   await expect(page.locator("table:visible").first()).toBeVisible();
   await page.goBack();
   await expect(page.locator("input[name=username]")).toHaveCount(0);
-  // Roles: four roles; the Admin cannot be changed; a cashier can never be given stock.
-  await page.goto("/admin/team/roles?role=cashier", { waitUntil: "networkidle" });
-  await expect(page.getByRole("navigation", { name: "Roles" }).getByRole("link")).toHaveCount(4);
-  await page.locator("summary", { hasText: "Inventory" }).click();
+  // Roles: the built-in four first, each with Edit; the Admin cannot be changed; a built-in role is not deleted.
+  await page.goto("/admin/team/roles", { waitUntil: "networkidle" });
+  const roleRows = page.locator("table:visible tbody tr");
+  await expect(roleRows.locator("td:first-child span.font-semibold").first()).toHaveText("Admin");
+  for (const name of ["Manager", "Associate Manager", "Cashier"]) await expect(page.getByRole("link", { name: `Edit ${name}`, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit Admin", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Delete (Manager|Associate Manager|Cashier)$/ })).toHaveCount(0);
+  // Edit Role: the name, then the ticks by area with Select all; a cashier can never be given stock.
+  await page.getByRole("link", { name: "Edit Cashier", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Edit Role" })).toBeVisible();
+  await expect(page.getByLabel("Role Name *")).toHaveValue("Cashier");
+  await expect(page.getByLabel("Role Name *")).not.toBeEditable();
   await expect(page.getByLabel("Receive and adjust stock")).toBeDisabled();
-  await page.goto("/admin/team/roles?role=admin", { waitUntil: "networkidle" });
-  await page.locator("summary", { hasText: "Settings" }).click();
-  await expect(page.getByLabel("Users, roles and permissions")).toBeChecked();
+  await expect(page.getByLabel("Select all in POS")).toBeEnabled();
   await expect(page.getByLabel("Users, roles and permissions")).toBeDisabled();
-  // Phone: the list alone, then one role alone with a way back.
+  // Add Role: the name comes first; nothing can be ticked (and nothing is saved here) until it is saved.
+  await page.goto("/admin/team/roles/new", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Add Role" })).toBeVisible();
+  await expect(page.getByLabel("Role Name *")).toHaveValue("");
+  await expect(page.getByLabel("Sell in POS and print receipts")).toBeDisabled();
+  // Phone: the roles as rows, then one role with a way back.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/team/roles", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "Manager", exact: true })).toBeHidden();
-  await page.getByRole("navigation", { name: "Roles" }).getByRole("link", { name: /^Cashier/ }).click();
-  await expect(page.getByRole("heading", { name: "Cashier", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /^Cashier/ }).filter({ visible: true }).first().click();
+  await expect(page.getByLabel("Role Name *")).toHaveValue("Cashier");
   await noSidewaysScroll(page);
   await page.goto("/admin/team/activity", { waitUntil: "networkidle" });
   await expect(page.getByRole("navigation", { name: "Activity views" })).toBeVisible();

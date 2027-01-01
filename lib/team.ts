@@ -1,20 +1,24 @@
-/** The internal roles, in rank order, and how each is described. One place for the Team module. */
-export type TeamRole = "admin" | "manager" | "associate_manager" | "cashier";
+/**
+ * The team's roles. They live in the `roles` table: the four built-in ones and any the Admin adds
+ * (Team, Roles). What a role may do is its ticks in `role_permissions`. One place for the Team module.
+ */
+export type Role = { id: string; name: string; builtin: string | null };
 
-export const TEAM_ROLES: { key: TeamRole; label: string; note: string }[] = [
-  { key: "admin", label: "Admin", note: "Everything, including users, roles and settings" },
-  { key: "manager", label: "Manager", note: "Runs the shop day to day" },
-  { key: "associate_manager", label: "Associate Manager", note: "Orders, stock and the shop floor" },
-  { key: "cashier", label: "Cashier", note: "Sells in POS" },
-];
+/** What each built-in role is for, shown under its name. */
+export const ROLE_NOTES: Record<string, string> = {
+  admin: "Everything, including users, roles and settings",
+  manager: "Runs the shop day to day",
+  associate_manager: "Orders, stock and the shop floor",
+  cashier: "Sells in POS",
+};
 
-/** A role's name as shown to people. */
-export const roleLabel = (role: string) => TEAM_ROLES.find((r) => r.key === role)?.label ?? role;
+/** A role's name as shown to people: the name on its row in `roles`. */
+export const roleLabel = (name: string | null | undefined) => name || "Team member";
 
 export type TeamUser = {
   id: string; full_name: string | null; username: string | null; email: string | null; phone: string | null;
-  role: string; active: boolean; last_sign_in_at: string | null;
+  role: string; role_id: string | null; role_name: string | null; active: boolean; last_sign_in_at: string | null;
 };
 
 export type Permission = { key: string; area: string; label: string; sort: number; admin_only: boolean; cashier_allowed: boolean; has_limit: boolean };
-export type RolePermission = { role: string; permission: string; allowed: boolean; limit_percent: number | null };
+export type RolePermission = { role_id: string; permission: string; allowed: boolean; limit_percent: number | null };

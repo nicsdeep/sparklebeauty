@@ -102,7 +102,7 @@ Do last: I5
 | H3 | Forgotten password: the sign-in page's Forgot password page sends a customer to the shop on WhatsApp and a team member to the Admin; a reset link by email is not built | Both | 1 | Partial | No | Nicholas | Add an email service, then the reset link |
 | H4 | Shop email, TikTok and YouTube links | BE | 1 | Waiting | No | Sparkle | Enter them in Admin, Settings |
 | H5 | Public one-click sign-in as Admin and cashier removed from the sign-in page | Both | 1 | Done | Yes | | |
-| H6 | Four internal roles (Admin, Manager, Associate Manager, Cashier) with permissions set per role and enforced in the database; each role sees only the pages and buttons it may use | Both | 5 | Partial | Yes | Sparkle | The owner reviews the default ticks in Team, Roles and Permissions |
+| H6 | Four built-in roles (Admin, Manager, Associate Manager, Cashier) and roles the Admin adds herself, with permissions set per role and enforced in the database; each role sees only the pages and buttons it may use | Both | 5 | Partial | Yes | Sparkle | The owner reviews the default ticks in Team, Roles and Permissions |
 | H7 | Sign-in screen in the approved look: show or hide password, Remember me, Forgot password, Back to Shop to the page the shopper left; no role choice and no account creation | Both | 2 | Done | No | | |
 | H8 | POS in the approved look: search first, category tiles, Frequently Sold from the cashier's own sales, compact cards, sale actions shown once and only with permission, cashier's own menu with Close Shift and Sign Out | FE | 3 | Done | No | | |
 
