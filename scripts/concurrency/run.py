@@ -164,8 +164,14 @@ def main():
 
     stock(50); n0 = orders()
     total = float(sql("select total_amount from public.orders o join public.order_items i on i.order_id = o.id where i.sku = 'CC-TEST-A' and o.channel = 'pos' limit 1")[0][0])
+    # A typed code is a payment only when Safaricom reported it: first one nobody reported, then a real one.
+    t = tally(together([lambda c=c: sale(c, [a], payments=[{"method": "mpesa", "amount": total, "reference": "SGH7K2LMQP"}]) for c in cashiers[:3]]
+                       + [lambda: sale(cashiers[3], [a], payments=[{"method": "mpesa", "amount": total, "reference": "0727000000"}])]))
+    report("6a. An M-Pesa code Safaricom never reported, and a phone number typed as a code", "0 sales", f"{orders() - n0} sale(s) accepted it", orders() - n0 == 0, f"refused: {t['errors']}")
+    sql("select public.payment_c2b_record('SGH7K2LMQP', public.mpesa_amount(%s), 'TILL', '254700000000', 'Test Payer', now(), '{}'::jsonb, null)", (total,))
     t = tally(together([lambda c=c: sale(c, [a], payments=[{"method": "mpesa", "amount": total, "reference": "SGH7K2LMQP"}]) for c in cashiers]))
-    report(f"6. One M-Pesa code typed on {N} POS sales at once", "1 sale accepts it", f"{orders() - n0} sale(s) accepted it", orders() - n0 == 1, f"refused: {t['errors']}")
+    used = sql("select count(*) from public.payment_transactions where mpesa_receipt = 'SGH7K2LMQP' and status = 'paid' and order_id is not null")[0][0]
+    report(f"6. One reported M-Pesa code typed on {N} POS sales at once", "1 sale accepts it; the payment is linked to it", f"{orders() - n0} sale(s) accepted it; linked: {used}", orders() - n0 == 1 and used == 1, f"refused: {t['errors']}")
 
     stock(5); n0 = orders(); sid = suspend()
     t = tally(together([lambda c=c: sale(c, [a], suspension=sid) for c in cashiers]))

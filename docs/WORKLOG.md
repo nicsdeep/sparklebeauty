@@ -1,5 +1,15 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — Only real M-Pesa at the POS; offline is cash only
+
+- **Why:** Nicholas tested the installed POS offline and typed a phone number as the M-Pesa code: the POS said "Saved on this device". He requires that a payment which is not real is refused.
+- **Found:** (1) a typed code was checked only for shape (8 to 12 letters or numbers) and reuse, never against Safaricom; (2) the screen offered M-Pesa with a code offline, but `pos_complete_sale()` has always refused an offline sale that is not cash, so such a sale could never be recorded.
+- **Database** (`20270101150000_pos_mpesa_code_must_be_reported.sql`, applied after merge): a typed code is taken only when `payment_c2b_record()` stored that payment from Safaricom (same code, same amount, unused); the row is locked and linked to the sale. A code is 10 letters and numbers starting with a letter.
+- **POS:** offline is cash only (M-Pesa, card and bank are greyed out; the badge says "Cash only"); the offline code box is removed.
+- **Rules:** `AGENTS.md` §10 rules 9 and 21 updated. `docs/mpesa.md`, `docs/offline-pos.md`, `PROJECT_STATE` updated.
+- **Tested:** concurrency 21 of 21, with a new case 6a (a code Safaricom never reported, and a phone number: 0 sales) and case 6 now using a reported payment (1 of 20 sales takes it; the payment is linked). `tsc`, lint, source tests, build.
+- **Not done:** the C2B addresses are not registered with Safaricom (`payment_callbacks`: one `c2b_register`, failed), so no typed code can be accepted yet; M-Pesa at the POS is the request. Payments are still in practice mode (`store_settings.mpesa_live` false): switching live is Nicholas's step.
+
 ## 2027-01-01 — Claude — The POS is kept for offline on the first visit after signing in
 
 - **Why:** regression test of the POS app (Android phone, tablet, desktop) asked for by Nicholas found one fault: after signing in, the POS was not kept on the device until it was loaded a second time. A cashier who signed in, worked, and then lost the internet before any reload had no kept POS.

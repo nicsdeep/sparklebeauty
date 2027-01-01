@@ -1,6 +1,6 @@
 import type { PosPaymentMethod } from "../actions";
 
-// Offline POS sales (cash, and M-Pesa with the code the customer was sent) waiting to reach the server. They live only in this browser until synced.
+// Offline POS sales (cash only) waiting to reach the server. They live only in this browser until synced.
 // Each has a unique clientRef, so pos_complete_sale records it at most once even if a sync is
 // retried after a dropped connection. The server re-checks stock and prices when it syncs;
 // a sale that no longer fits the stock is kept here as a "conflict" for a manager to resolve,
