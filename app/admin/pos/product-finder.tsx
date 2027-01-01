@@ -31,7 +31,8 @@ const STOCK: ComboOption[] = [{ value: "in", label: "In stock" }, { value: "low"
 type Filters = { category: string; color: string; length: string; brand: string; stock: string };
 const NO_FILTERS: Filters = { category: "", color: "", length: "", brand: "", stock: "" };
 const STATE_KEY = "sparkle-pos-finder-v2";
-const MAX_RESULTS = 10;
+/** The list scrolls; past this many it says how many there are, so nobody takes a part for the whole. */
+const MAX_RESULTS = 50;
 /** A page of products is thirty whole rows (Nicholas, 2026-12-31), however many cards fit across. */
 const ROWS = 30;
 /** Cards across for the width the products have: small cards, two at least on a phone. */
@@ -106,14 +107,17 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
   // Type-ahead: one row per exact variant whose name, brand, category, attributes or SKU match every
   // word typed, within the active filters; names starting with the text come first (§26, §34).
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const results = useMemo(() => {
+  const found = useMemo(() => {
     if (!words.length) return [];
     const hits = items.filter((v) => sellable(v) && match(v) && words.every((w) => searchText(v).includes(w)));
     const first = words[0];
-    return hits.sort((a, b) => Number(!a.name.toLowerCase().startsWith(first)) - Number(!b.name.toLowerCase().startsWith(first))
-      || Number(a.available <= 0) - Number(b.available <= 0) || a.name.localeCompare(b.name)).slice(0, MAX_RESULTS);
+    // A name may be typed as the screen shows it or as the shop's own list writes it.
+    const starts = (v: PosItem) => v.name.toLowerCase().startsWith(first) || !!v.listName?.toLowerCase().startsWith(first);
+    return hits.sort((a, b) => Number(!starts(a)) - Number(!starts(b))
+      || Number(a.available <= 0) - Number(b.available <= 0) || a.name.localeCompare(b.name));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, items, filters]);
+  const results = useMemo(() => found.slice(0, MAX_RESULTS), [found]);
   const filtered = useMemo(() => (!words.length ? items.filter((i) => sellable(i) && match(i)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, filters, query]);
@@ -212,6 +216,9 @@ export function ProductFinder({ partial, items, categories, sheet, activity, onl
                     </button>
                   </li>
                 ))}
+                {found.length > results.length && (
+                  <li role="presentation" className="px-4 py-2.5 text-center text-sm text-ink-muted">Showing {results.length} of {found.length}. Type more of the name.</li>
+                )}
               </ul>
             ) : (
               <div className="px-4 py-6 text-center" role="status">
