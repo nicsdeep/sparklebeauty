@@ -5,7 +5,7 @@ import { ChevronLeft, UserCog, UserPlus } from "lucide-react";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
 import { TeamTabs } from "@/components/admin/team-tabs";
 import { Badge, Card, PageHeader, buttonClass, cx } from "@/components/ui";
-import { requireStaff } from "@/lib/auth";
+import { can, requireStaff } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { roleLabel, type Role, type TeamUser } from "@/lib/team";
@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Team" };
 export default async function TeamUsersPage({ searchParams }: { searchParams: Promise<{ user?: string }> }) {
   const sp = await searchParams;
   const profile = await requireStaff("/admin/team");
-  if (profile.role !== "admin") redirect("/admin");
+  if (!(await can("settings.users"))) redirect("/admin");
   const supabase = await createClient();
   const [{ data, error }, { data: roleRows }] = await Promise.all([supabase.rpc("admin_list_users"), supabase.from("roles").select("id, name, builtin").order("created_at")]);
   const roles = (roleRows ?? []) as Role[];

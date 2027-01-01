@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — Every box tickable; the sidebar's help card removed
+
+- **Why:** Nicholas, 2027-01-01: the Admin must be able to tick any box for any role ("leave every box tickable"), and the sidebar should hold only the menu ("remove the need help contact support button").
+- **Database** (`20270101120000_every_box_tickable.sql`, applied after merge): `permissions.admin_only` and `permissions.cashier_allowed` are dropped. So that the three formerly Admin-only ticks really do something, what they open follows the tick: shop settings (`store_settings` update policy: `settings.shop`), M-Pesa switches (`payment_set_live()`, `payment_create_test_order()`: `settings.mpesa`), and the team (`admin_list_users()`, `admin_save_staff_user()`, `admin_set_user_active()`, `set_role_permission()`, `role_save()`, `role_delete()`, username guard: `settings.users`). **Kept for the Admin alone:** adding or changing an Admin (including their password and sign-in name); nobody changes their own role or their own role's ticks; there is always one active Admin.
+- **App:** Team pages and the M-Pesa actions check `can()` instead of the Admin role. The developer's WhatsApp stays with the Admin role (AGENTS §10 rule 6). `components/admin/shell.tsx`: the "Need help?" card and its props are gone; Support is in everyone's menu who may report or answer, and carries the page the person was on.
+- **Rule:** `AGENTS.md` §6 and §10 rules 6 and 17 updated (no locked boxes; who changes a role).
+- **Tested:** private database: a Manager ticked "Users, roles and permissions" lists users, adds a role and a person, saves shop settings; is refused on an Admin (add, edit, password, deactivate), on their own role and own ticks; a cashier without the tick is refused. 20 of 20 concurrency cases. `tsc`, lint, source tests, build. Smoke tests updated.
+
 ## 2027-01-01 — Claude — Roles the Admin creates herself
 
 - **Why:** Nicholas, 2027-01-01, from the owner's video of the system she used before: she adds a role (her example: Supplies Manager), names it and ticks what it may do. He approved the two looks (Roles list; Edit Role).

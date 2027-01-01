@@ -70,21 +70,17 @@ export type AdminAlert = { text: string; href: string; tone: "brand" | "amber" |
  * Admin frame: sidebar (collapsible on desktop, a drawer on phones) and the top bar with search,
  * View Store, alerts and the user menu. Badge counts and alerts come from the layout (database).
  */
-export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHref, developerSupport = false, children }: {
+export function AdminShell({ user, perms, newOrders, lowStock, alerts, children }: {
   user: { name: string; role: string };
   perms: Perms;
   newOrders: number;
   lowStock: number;
   alerts: AdminAlert[];
-  supportHref: string | null;
-  /** The Admin's "Contact support" goes to the developer's WhatsApp, saying who, where and when. */
-  developerSupport?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   // Each person's menu holds only the pages their role may open (the pages and the database refuse the rest).
-  // Whoever answers the team's problems has Support in the menu; the others reach it from "Need help?".
-  const full = SECTIONS.map((sec) => ({ ...sec, links: sec.links.filter((l) => (l.href === "/admin/support" ? !!perms["support.answer"] : allowedPath(l.href, perms))) })).filter((sec) => sec.links.length > 0);
+  const full = SECTIONS.map((sec) => ({ ...sec, links: sec.links.filter((l) => allowedPath(l.href, perms)) })).filter((sec) => sec.links.length > 0);
   // Someone whose work starts at the POS (a cashier) gets the POS and its own pages first. Whatever
   // else the Admin ticks for their role in Team appears below by itself, like every other menu here:
   // Suspended Sales with "hold a sale", Customers with "look up customers", and so on.
@@ -147,8 +143,10 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   const navLink = ({ href, label, Icon }: NavLink, mini: boolean, roomy: boolean, inner = false) => {
     const on = active(href);
     const b = badge(href);
+    // Someone reporting a problem takes the page they are on with them, so the Admin sees where it happened.
+    const to = href === "/admin/support" && !perms["support.answer"] ? `${href}?from=${encodeURIComponent(pathname)}` : href;
     return (
-      <Link key={href} href={href} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
+      <Link key={href} href={to} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
         className={cx("group relative flex items-center gap-3 rounded-lg text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
           roomy ? "min-h-10 py-2" : "min-h-9 py-1.5", mini ? "justify-center px-0" : inner ? "pl-6 pr-3" : "px-3",
           on ? "bg-brand-50 font-semibold text-brand-700" : "font-medium text-ink hover:bg-surface")}>
@@ -188,22 +186,6 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
     </nav>
   );
 
-  // Written when the link is pressed, so the page and the time are the ones the problem happened on.
-  // The Admin's help goes to the developer on WhatsApp; everyone else's goes to the Admin, in
-  // Support, with the page they are on now.
-  const helpHref = developerSupport
-    ? `/admin/support?tab=developer&from=${encodeURIComponent(pathname)}`
-    : perms["support.ask"] ? `/admin/support?from=${encodeURIComponent(pathname)}` : supportHref;
-  const helpInside = helpHref?.startsWith("/admin/") ?? false;
-  const support = (mini: boolean) => helpHref && (
-    <a href={helpHref} {...(helpInside ? {} : { target: "_blank", rel: "noopener noreferrer" })} title={mini ? "Contact support" : undefined}
-      className={cx("mt-3 flex shrink-0 items-center gap-3 rounded-xl border border-brand-100 bg-brand-50/70 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
-        mini ? "justify-center p-2.5" : "px-3 py-2.5")}>
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-brand-600"><Headset className="size-[18px]" strokeWidth={1.75} /></span>
-      {!mini && <span className="leading-tight"><strong className="block text-[13px] font-semibold text-ink">Need help?</strong><span className="text-[13px] text-brand-700">Contact support</span></span>}
-    </a>
-  );
-
   return (
     <div className="min-h-screen bg-surface">
       <aside className={cx("no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] lg:flex", mini ? "w-20 px-2.5 py-3" : "w-60 px-3 py-3")}>
@@ -218,7 +200,6 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
           </div>
         )}
         <div className="-mx-1 flex-1 overflow-y-auto px-1">{nav(mini)}</div>
-        {support(mini)}
         {/* Everyone signs out here, at the foot of the menu (the name menu at the top right has it too). */}
         <ActionForm action={signOut} forgetsPos className="mt-2 shrink-0 border-t border-line pt-2">
             <SubmitButton unstyled title={mini ? "Sign Out" : undefined} className={cx("flex min-h-9 w-full items-center gap-3 rounded-lg py-1.5 text-[14px] font-medium text-ink hover:bg-surface", mini ? "justify-center" : "px-3")}>
@@ -233,7 +214,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
           <div className="absolute inset-y-0 left-0 flex w-[17rem] max-w-[85vw] flex-col bg-white shadow-xl drawer-in">
             <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2.5"><Logo href={homeFor(perms) ?? "/admin"} size="sm" />
               <button onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-ink"><X className="size-5" /></button></div>
-            <div ref={drawerScroll} onScroll={(e) => { drawerTop.current = e.currentTarget.scrollTop; }} className="flex-1 overflow-y-auto px-3 py-3">{nav(false, true)}{support(false)}
+            <div ref={drawerScroll} onScroll={(e) => { drawerTop.current = e.currentTarget.scrollTop; }} className="flex-1 overflow-y-auto px-3 py-3">{nav(false, true)}
               <ActionForm action={signOut} forgetsPos className="mt-2 border-t border-line pt-2">
                 <SubmitButton unstyled className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium text-ink hover:bg-surface">
                   <LogOut className="size-[18px] shrink-0 text-ink-muted" strokeWidth={1.75} />Sign Out

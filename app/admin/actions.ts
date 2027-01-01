@@ -836,8 +836,7 @@ export async function removeCustomerPrice(customerId: string, variantId: string)
 
 /** Admins: a real KES 1 or KES 10 M-Pesa payment for a test order (orders.is_test), sent to `phone`. */
 export async function startPaymentTest(amount: number, phone: string): Promise<ActionResult<{ orderId: string; orderNumber: string }>> {
-  const profile = await getProfile();
-  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can run a payment test." };
+  if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
   if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet: add the environment variables listed above in Vercel, then redeploy." };
   if (!msisdn(phone)) return { ok: false, error: "Enter a Safaricom number, e.g. 0712 345 678." };
   const supabase = await createClient();
@@ -852,8 +851,7 @@ export async function startPaymentTest(amount: number, phone: string): Promise<A
 
 /** Admins: real M-Pesa at checkout on or off. On needs the set-up complete and one successful test. */
 export async function setMpesaLive(on: boolean): Promise<ActionResult> {
-  const profile = await getProfile();
-  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can switch payments." };
+  if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
   if (on && !mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("payment_set_live", { p_on: on });
@@ -876,8 +874,7 @@ export async function setKeepAwake(on: boolean): Promise<ActionResult> {
 
 /** Admins: registers the C2B confirmation/validation URLs for the shortcode with Safaricom. */
 export async function registerC2b(): Promise<ActionResult<{ message: string }>> {
-  const profile = await getProfile();
-  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can register M-Pesa URLs." };
+  if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
   if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet." };
   try {
     const res = await registerC2bUrls();

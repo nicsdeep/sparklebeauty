@@ -38,7 +38,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const answers = !!perms["support.answer"];
   const me = profile!.id;
   // The Admin's own help goes to the developer: a third view beside Waiting and Solved.
-  const developer = !!perms["settings.users"];
+  const developer = profile!.role === "admin";
   const tab = sp.tab === "solved" ? "solved" : sp.tab === "developer" && developer ? "developer" : "new";
 
   // Row Level Security decides what comes back: a person's own requests, or all for an answerer.

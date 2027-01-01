@@ -20,5 +20,5 @@ export type TeamUser = {
   role: string; role_id: string | null; role_name: string | null; active: boolean; last_sign_in_at: string | null;
 };
 
-export type Permission = { key: string; area: string; label: string; sort: number; admin_only: boolean; cashier_allowed: boolean; has_limit: boolean };
+export type Permission = { key: string; area: string; label: string; sort: number; has_limit: boolean };
 export type RolePermission = { role_id: string; permission: string; allowed: boolean; limit_percent: number | null };
