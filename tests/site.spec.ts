@@ -265,6 +265,7 @@ test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the ful
   await bar.getByRole("button", { name: /^More/ }).click();
   const drawer = page.getByRole("dialog", { name: "Admin menu" });
   await expect(drawer.getByRole("link", { name: "Settings" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Reports" }).click();
   await expect(drawer.getByRole("link", { name: "Suggestions" })).toBeVisible();
 });
 
@@ -535,7 +536,7 @@ for (const [who, home, sees, hidden, blocked] of [
       await page.goto("/admin/promotions/new");
       expect(new URL(page.url()).pathname).toBe(who === "mn" ? "/admin/promotions/new" : home);
       await page.goto("/admin/products", { waitUntil: "networkidle" });
-      await expect(page.getByRole("link", { name: "Add Product" })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link", { name: "Add Product" })).toBeVisible();
     }
   });
 }
