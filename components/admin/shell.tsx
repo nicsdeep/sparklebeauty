@@ -7,7 +7,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3, Bell, Boxes, Briefcase, ChevronDown, ExternalLink, Headset, LayoutDashboard, LayoutGrid, LogOut, Menu, Package,
   Percent, ReceiptText, Search, Settings, ShoppingCart, Lightbulb, Store, UserCog, Users, Wallet, X,
-  PauseCircle,
+  PauseCircle, ChevronRight, Contact, History, PackagePlus, ShieldCheck,
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
 import { NavNudge } from "@/components/admin/nav-nudge";
@@ -21,34 +21,44 @@ import { signOut } from "@/app/login/actions";
 import { ActionForm } from "@/components/action-form";
 import { useDismiss } from "@/components/use-dismiss";
 
-// Grouped by the job staff are doing, so the menu reads as a few short lists.
-const SECTIONS: { title?: string; links: { href: string; label: string; Icon: typeof Package }[] }[] = [
-  { links: [{ href: "/admin", label: "Dashboard", Icon: LayoutDashboard }] },
-  { title: "Sell", links: [
-    { href: "/admin/orders", label: "Orders", Icon: ShoppingCart },
-    { href: "/admin/pos", label: "POS", Icon: Store },
+type NavLink = { href: string; label: string; Icon: typeof Package };
+// The menu is laid out as in the system the owner used before (Nicholas, 2027-01-01: "the same
+// experience"): the same names in the same order. A group with several pages opens and closes.
+type NavGroup = { title?: string; Icon?: typeof Package; links: NavLink[] };
+const SECTIONS: NavGroup[] = [
+  { links: [{ href: "/admin", label: "Home", Icon: LayoutDashboard }] },
+  { title: "User Management", Icon: UserCog, links: [
+    { href: "/admin/team", label: "Users", Icon: Users },
+    { href: "/admin/team/roles", label: "Roles", Icon: ShieldCheck },
+    { href: "/admin/team/activity", label: "Activity", Icon: History },
   ] },
-  { title: "Catalogue", links: [
-    { href: "/admin/products", label: "Products", Icon: Package },
-    { href: "/admin/inventory", label: "Inventory", Icon: Boxes },
-  ] },
-  { title: "Customers", links: [
+  { title: "Contacts", Icon: Contact, links: [
     { href: "/admin/customers", label: "Customers", Icon: Users },
     { href: "/admin/wholesale", label: "Wholesale", Icon: Briefcase },
+  ] },
+  { title: "Products", Icon: Package, links: [
+    { href: "/admin/products", label: "List Products", Icon: Package },
+    { href: "/admin/products/new", label: "Add Product", Icon: PackagePlus },
+  ] },
+  { title: "Sell", Icon: ShoppingCart, links: [
+    { href: "/admin/pos", label: "POS", Icon: Store },
+    { href: "/admin/orders", label: "Online Orders", Icon: ShoppingCart },
+    { href: "/admin/payments", label: "Payments", Icon: Wallet },
+    { href: "/admin/invoices", label: "Invoices", Icon: ReceiptText },
     { href: "/admin/promotions", label: "Promotions", Icon: Percent },
   ] },
-  { title: "Money", links: [
-    { href: "/admin/payments", label: "Payments", Icon: Wallet },
+  { links: [{ href: "/admin/inventory", label: "Stock Adjustment", Icon: Boxes }] },
+  { title: "Reports", Icon: BarChart3, links: [
     { href: "/admin/reports", label: "Reports", Icon: BarChart3 },
-    { href: "/admin/invoices", label: "Invoices", Icon: ReceiptText },
     { href: "/admin/insights", label: "Suggestions", Icon: Lightbulb },
   ] },
+  { links: [{ href: "/admin/support", label: "Support", Icon: Headset }] },
   { links: [{ href: "/admin/settings", label: "Settings", Icon: Settings }] },
 ];
 
 // Phone bottom bar: the four places staff go most, and More for the full menu (the drawer).
 const BOTTOM = [
-  { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/admin", label: "Home", Icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", Icon: ShoppingCart },
   { href: "/admin/pos", label: "POS", Icon: Store },
   { href: "/admin/products", label: "Products", Icon: Package },
@@ -74,11 +84,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   const pathname = usePathname();
   // Each person's menu holds only the pages their role may open (the pages and the database refuse the rest).
   // Whoever answers the team's problems has Support in the menu; the others reach it from "Need help?".
-  const answers = perms["support.answer"] ? [{ href: "/admin/support", label: "Support", Icon: Headset }] : [];
-  const extra = [...(perms["settings.users"] ? [{ href: "/admin/team", label: "Team", Icon: UserCog }]
-    : perms["settings.audit"] ? [{ href: "/admin/team/activity", label: "Activity", Icon: UserCog }] : []), ...answers];
-  const full = [...SECTIONS.slice(0, -1), { links: [...extra, ...SECTIONS[SECTIONS.length - 1].links] }]
-    .map((sec) => ({ ...sec, links: sec.links.filter((l) => allowedPath(l.href, perms)) })).filter((sec) => sec.links.length > 0);
+  const full = SECTIONS.map((sec) => ({ ...sec, links: sec.links.filter((l) => (l.href === "/admin/support" ? !!perms["support.answer"] : allowedPath(l.href, perms))) })).filter((sec) => sec.links.length > 0);
   // Someone whose work starts at the POS (a cashier) gets the POS and its own pages first. Whatever
   // else the Admin ticks for their role in Team appears below by itself, like every other menu here:
   // Suspended Sales with "hold a sale", Customers with "look up customers", and so on.
@@ -86,7 +92,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   const POS_LINKS = [{ href: "/admin/pos", label: "Point of Sale", short: "POS", Icon: Store }, { href: "/admin/pos/suspended", label: "Suspended Sales", short: "Suspended", Icon: PauseCircle },
     { href: "/admin/pos/sales", label: "My Sales", short: "My Sales", Icon: ReceiptText }, { href: "/admin/pos/close", label: "Close Shift", short: "Close Shift", Icon: Wallet }].filter((l) => allowedPath(l.href, perms));
   const others = full.map((sec) => ({ ...sec, links: sec.links.filter((l) => l.href !== "/admin/pos") })).filter((sec) => sec.links.length > 0);
-  const sections: typeof SECTIONS = posOnly ? [{ links: POS_LINKS }, ...others] : full;
+  const sections: NavGroup[] = posOnly ? [{ links: POS_LINKS }, ...others] : full;
   const bottom: { href: string; label: string; Icon: typeof Store }[] = posOnly ? POS_LINKS.map(({ href, short, Icon }) => ({ href, label: short, Icon })) : BOTTOM.filter((l) => allowedPath(l.href, perms));
   const canSearch = allowedPath("/admin/search", perms);
   const [drawer, setDrawer] = useState(false);
@@ -127,37 +133,58 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, supportHr
   // The product form has its own Save bar at the bottom of a phone screen, so no bottom menu there
   // (the menu button opens the drawer). The POS till's cart bar sits just above the bottom menu.
   const bottomBar = !/^\/admin\/products\/(new|[^/]+\/edit)$/.test(pathname);
-  const active = (href: string) => (href === "/admin" || (posOnly && href === "/admin/pos") ? pathname === href : pathname.startsWith(href));
+  // The page being shown is the menu's most specific match ("Add Product" rather than "List Products").
+  const hrefs = [...sections.flatMap((sec) => sec.links.map((l) => l.href)), ...BOTTOM.map((l) => l.href)];
+  const matches = (href: string) => (href === "/admin" || (posOnly && href === "/admin/pos") ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+  const active = (href: string) => matches(href) && !hrefs.some((h) => h.length > href.length && matches(h));
+  // A group is open when it holds the page being shown, or when the person opened it.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   const initials = user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "S";
   const badge = (href: string) => (href === "/admin/orders" && newOrders > 0 ? { n: newOrders, tone: "brand" } : href === "/admin/inventory" && lowStock > 0 ? { n: lowStock, tone: "amber" } : null);
 
   // `roomy` gives phone rows a 40 px touch target; the desktop rail stays compact so the whole menu
   // fits a laptop screen without scrolling.
+  const navLink = ({ href, label, Icon }: NavLink, mini: boolean, roomy: boolean, inner = false) => {
+    const on = active(href);
+    const b = badge(href);
+    return (
+      <Link key={href} href={href} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
+        className={cx("group relative flex items-center gap-3 rounded-lg text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
+          roomy ? "min-h-10 py-2" : "min-h-9 py-1.5", mini ? "justify-center px-0" : inner ? "pl-6 pr-3" : "px-3",
+          on ? "bg-brand-50 font-semibold text-brand-700" : "font-medium text-ink hover:bg-surface")}>
+        {on && <span aria-hidden className={cx("absolute inset-y-1.5 w-[3px] rounded-full bg-brand-600", mini ? "left-0" : "-left-px")} />}
+        <Icon className={cx("shrink-0", inner && !mini ? "size-4" : "size-[18px]", on ? "text-brand-600" : "text-ink-muted group-hover:text-ink")} strokeWidth={1.75} />
+        {!mini && <span className="flex-1 truncate">{label}</span>}
+        {b && (mini
+          ? <span className={cx("absolute right-2.5 top-1.5 size-2 rounded-full ring-2 ring-white", b.tone === "brand" ? "bg-brand-600" : "bg-amber-fg")} aria-label={`${b.n} need attention`} />
+          : <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none",
+              b.tone === "brand" ? "bg-brand-600 text-white" : "bg-amber-bg text-amber-fg")}>{b.n}</span>)}
+      </Link>
+    );
+  };
+  // `roomy` gives phone rows a 40 px touch target; the desktop rail stays compact so the whole menu
+  // fits a laptop screen without scrolling. The narrow rail shows every page as its icon.
   const nav = (mini: boolean, roomy = false) => (
-    <nav aria-label="Admin">
-      {sections.map(({ title, links }, si) => (
-        <div key={si} className={cx("space-y-0.5", si > 0 && (mini || !title ? "mt-2 border-t border-line pt-2" : "mt-3"))}>
-          {title && !mini && <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted/80">{title}</p>}
-          {links.map(({ href, label, Icon }) => {
-            const on = active(href);
-            const b = badge(href);
-            return (
-              <Link key={href} href={href} title={mini ? label : undefined} aria-current={on ? "page" : undefined}
-                className={cx("group relative flex items-center gap-3 rounded-lg text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
-                  roomy ? "min-h-10 py-2" : "min-h-9 py-1.5", mini ? "justify-center px-0" : "px-3",
-                  on ? "bg-brand-50 font-semibold text-brand-700" : "font-medium text-ink hover:bg-surface")}>
-                {on && <span aria-hidden className={cx("absolute inset-y-1.5 w-[3px] rounded-full bg-brand-600", mini ? "left-0" : "-left-px")} />}
-                <Icon className={cx("size-[18px] shrink-0", on ? "text-brand-600" : "text-ink-muted group-hover:text-ink")} strokeWidth={1.75} />
-                {!mini && <span className="flex-1 truncate">{label}</span>}
-                {b && (mini
-                  ? <span className={cx("absolute right-2.5 top-1.5 size-2 rounded-full ring-2 ring-white", b.tone === "brand" ? "bg-brand-600" : "bg-amber-fg")} aria-label={`${b.n} need attention`} />
-                  : <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none",
-                      b.tone === "brand" ? "bg-brand-600 text-white" : "bg-amber-bg text-amber-fg")}>{b.n}</span>)}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+    <nav aria-label="Admin" className="space-y-0.5">
+      {sections.map(({ title, Icon, links }, si) => {
+        if (!title || !Icon || mini || links.length === 1) return links.map((l) => navLink(l, mini, roomy));
+        const holds = links.some((l) => active(l.href));
+        const open = opened[title] ?? holds;
+        const b = open ? null : links.map((l) => badge(l.href)).find(Boolean);
+        return (
+          <div key={si}>
+            <button type="button" aria-expanded={open} onClick={() => setOpened((o) => ({ ...o, [title]: !open }))}
+              className={cx("group flex w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
+                roomy ? "min-h-10 py-2" : "min-h-9 py-1.5", holds ? "font-semibold text-brand-700" : "font-medium text-ink")}>
+              <Icon className={cx("size-[18px] shrink-0", holds ? "text-brand-600" : "text-ink-muted group-hover:text-ink")} strokeWidth={1.75} />
+              <span className="flex-1 leading-tight">{title}</span>
+              {b && <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums leading-none", b.tone === "brand" ? "bg-brand-600 text-white" : "bg-amber-bg text-amber-fg")}>{b.n}</span>}
+              {open ? <ChevronDown className="size-4 text-ink-muted" /> : <ChevronRight className="size-4 text-ink-muted" />}
+            </button>
+            {open && <div className="space-y-0.5">{links.map((l) => navLink(l, false, roomy, true))}</div>}
+          </div>
+        );
+      })}
     </nav>
   );
 
