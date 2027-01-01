@@ -98,6 +98,18 @@ const SAFARICOM_CALLBACK_IPS = new Set([
 ]);
 export const fromSafaricom = (ip: string | null) => !!ip && SAFARICOM_CALLBACK_IPS.has(ip);
 
+/**
+ * A C2B notice that reached the right path with the wrong token (the address Safaricom holds is
+ * registered once and can go stale): is it worth a line in the log? Only when it comes from
+ * Safaricom's addresses or names our shortcode, so a stranger can't fill the log. What it carries is
+ * not trusted or stored: only where it came from and which fields it had.
+ */
+export function strayC2bNotice(ip: string | null, body: Record<string, unknown> | null) {
+  const c = config(), named = String(body?.BusinessShortCode ?? "");
+  if (!fromSafaricom(ip) && !(named && (named === c.shortcode || named === c.partyB))) return null;
+  return { note: "Reached the address with the wrong token: nothing was recorded or paid.", fromSafaricom: fromSafaricom(ip), fields: Object.keys(body ?? {}).slice(0, 20) };
+}
+
 /** The STK Push we sent, as recorded by payment_stk_record (what a success callback must match). */
 export type SentPrompt = { status: string; merchant_request_id: string | null; amount: number | string; phone: string | null };
 
