@@ -18,10 +18,11 @@ export default async function ReceiptLinkPage({ params }: Params) {
     <div className="mx-auto max-w-md space-y-4">
       <div className="no-print">
         <h1 className="text-2xl font-bold">Your receipt</h1>
-        <p className="text-ink-muted">Thank you for shopping with {store.name}. Download it as a PDF or print it below.</p>
+        <p className="text-ink-muted">Thank you for shopping with {store.name}. Print it or download it as a PDF.</p>
       </div>
-      <div className="rounded-3xl bg-surface p-6 print:bg-transparent print:p-0"><ReceiptDocument receipt={receipt} store={store} /></div>
+      {/* Above the receipt, so Print is on the first screen without scrolling. */}
       <ReceiptActions receipt={{ ...receipt, token: null }} store={store} />
+      <div className="rounded-3xl bg-surface p-6 print:bg-transparent print:p-0"><ReceiptDocument receipt={receipt} store={store} /></div>
     </div>
   );
 }

@@ -1185,7 +1185,8 @@ function ReceiptDialog({ receipt, store, onNewSale, onClose }: { receipt: Receip
           {receipt.offline ? <WifiOff className="size-5" /> : <CheckCircle2 className="size-5" />} {receipt.offline ? "Saved on this device" : "Sale complete"}
         </p>
         <ReceiptDocument receipt={receipt} store={store} />
-        <div className="no-print space-y-2 rounded-3xl bg-white p-4">
+        {/* Stays at the bottom of the screen while the receipt scrolls, so Print is never out of sight. */}
+        <div className="no-print sticky bottom-0 space-y-2 rounded-3xl bg-white p-4 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]">
           <ReceiptActions receipt={receipt} store={store} phone={receipt.customerRef?.phone ?? ""} />
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" className="border border-line" onClick={onClose}>Close</Button>

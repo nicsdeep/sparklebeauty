@@ -25,8 +25,9 @@ export default async function CustomerReceiptPage({ params }: Params) {
       <div className="no-print flex items-center justify-between gap-3">
         <Link href={`/order/${number}`} className="font-semibold text-brand-700 inline-flex items-center gap-1"><ChevronLeft className="size-4" aria-hidden />Order {number}</Link>
       </div>
-      <div className="rounded-3xl bg-surface p-6 print:bg-transparent print:p-0"><ReceiptDocument receipt={receipt} store={store} /></div>
+      {/* Above the receipt, so Print is on the first screen without scrolling. */}
       <ReceiptActions receipt={receipt} store={store} />
+      <div className="rounded-3xl bg-surface p-6 print:bg-transparent print:p-0"><ReceiptDocument receipt={receipt} store={store} /></div>
     </div>
   );
 }
