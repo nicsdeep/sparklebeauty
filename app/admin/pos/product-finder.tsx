@@ -39,7 +39,7 @@ const cardsAcross = (width: number) => Math.max(2, Math.min(12, Math.floor((widt
 
 const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 const stockOf = (i: PosItem) => (i.available <= 0 ? "out" : i.low ? "low" : "in");
-const searchText = (v: PosItem) => `${v.name} ${v.brand ?? ""} ${v.category} ${v.group} ${v.variantName ?? ""} ${v.color ?? ""} ${v.shade ?? ""} ${v.length ?? ""} ${v.size ?? ""} ${v.sku} ${v.barcode ?? ""}`.toLowerCase();
+const searchText = (v: PosItem) => `${v.name} ${v.brand ?? ""} ${v.category} ${v.group} ${v.variantName ?? ""} ${v.color ?? ""} ${v.shade ?? ""} ${v.length ?? ""} ${v.size ?? ""} ${v.sku} ${v.barcode ?? ""} ${v.listName ?? ""}`.toLowerCase();
 
 export function ProductFinder({ partial, items, categories, sheet, activity, online, idle, searchRef, searchHost, qtyOf, onAdd }: {
   /** Only the Frequently Sold options have arrived; the rest of the list is still loading. */

@@ -13,6 +13,8 @@ export type Variant = {
   sku: string;
   /** Printed barcode (for imported products: the old POS code on the shelf labels). */
   barcode: string | null;
+  /** The name as written in the shop's own product list (the old POS). For search only: never shown. */
+  list_name: string | null;
   name: string | null;
   color: string | null;
   shade: string | null;
@@ -61,7 +63,7 @@ const PRODUCT_SELECT = `id, name, slug, description, rating, review_count, is_fe
   benefits, how_to_use, ingredients, details,
   category:categories!inner(id, slug, name, parent:parent_id(slug)),
   brand:brands(name),
-  product_variants(id, sku, barcode, name, color, shade, size, hair_length, hair_texture, hair_type, hair_style, image_url, is_active,
+  product_variants(id, sku, barcode, list_name, name, color, shade, size, hair_length, hair_texture, hair_type, hair_style, image_url, is_active,
     product_prices(amount, compare_at_amount, tier:pricing_tiers(code)))`;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -94,7 +96,7 @@ function toProduct(row: any): Product {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const wholesale = v.product_prices.find((p: any) => p.tier?.code === "wholesale");
         return {
-          id: v.id, sku: v.sku, barcode: v.barcode ?? null, name: v.name, color: v.color, shade: v.shade, size: v.size,
+          id: v.id, sku: v.sku, barcode: v.barcode ?? null, list_name: v.list_name ?? null, name: v.name, color: v.color, shade: v.shade, size: v.size,
           hair_length: v.hair_length, hair_texture: v.hair_texture, hair_type: v.hair_type, hair_style: v.hair_style,
           image: v.image_url ?? null,
           price: Number(retail?.amount ?? 0),

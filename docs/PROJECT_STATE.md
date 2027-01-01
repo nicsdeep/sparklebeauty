@@ -343,6 +343,8 @@ Migrations, in order:
 82. `20270101120000_every_box_tickable.sql`: drops `permissions.admin_only` and `permissions.cashier_allowed` (no box is locked for any role). What the three formerly Admin-only permissions open now follows the tick: `store_settings` update policy checks `settings.shop`; `payment_set_live()` and `payment_create_test_order()` check `settings.mpesa`; `admin_list_users()`, `admin_save_staff_user()`, `admin_set_user_active()`, `set_role_permission()`, `role_save()`, `role_delete()` and the username guard check `settings.users`. Kept for the Admin alone: adding or changing an Admin; nobody changes their own role or their own role's ticks; one active Admin always.
 83. `20270101150000_pos_mpesa_code_must_be_reported.sql`: `pos_complete_sale()` takes a typed M-Pesa code only when Safaricom reported that payment (`payment_transactions`, source `c2b`, unmatched, same amount), locks it and links it to the sale; a code is 10 letters and numbers starting with a letter. Any other code is refused.
 84. `20270101170000_pos_offline_mpesa_with_code.sql`: `pos_complete_sale()` takes an offline sale paid by cash or by M-Pesa with a typed code (before: cash only); the code is checked as any typed code is (reported by Safaricom, same amount, unused).
+85. `20270101190000_search_by_list_name.sql`: `product_variants.list_name` (the name as written in the shop's own product list; searched, never shown); `shop_search()` and `admin_product_search()` also look in it, and the Admin search in the barcode.
+86. `20270101191000_list_names.sql`: data only: the list name of 3,595 options, matched by the old POS code (names only, no costs).
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -494,6 +496,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 | 2027-01-01 | Only real M-Pesa at the POS (Nicholas: a phone number typed as a code was accepted offline). A typed code counts only when Safaricom reported the payment; offline the POS takes cash only. Typed codes need the C2B addresses registered with Safaricom (the one attempt so far failed), so until then M-Pesa at the POS is the request. |
 | 2027-01-01 | Real M-Pesa switched on (`store_settings.mpesa_live` true) by Claude through Admin, Payments, at Nicholas's request, so he can test real requests at the POS. Checkout now sends real requests too. |
 | 2027-01-01 | M-Pesa works offline at the POS (Nicholas: "it has to work just like M-Pesa does on the small mobile phones"): the customer pays the till from their own phone, the cashier types the code, and the code is checked with Safaricom's record when the sale reaches the server. This replaces the same day's "offline is cash only". Known risk, accepted: a false code is found only when the internet returns, after the goods have left. |
+| 2027-01-01 | A product is found by its name exactly as Sparkle's own list writes it (Nicholas, for Maureen). The import tidied names ("400MLS" to "400 ml", "ANGLES" to "Angels"), so 999 of 3,595 list names found nothing. Each option keeps its list name in `product_variants.list_name`; the POS, Admin Products and shop searches read it. Names on screen are unchanged. An option added later has no list name. |
 
 ## Known issues
 

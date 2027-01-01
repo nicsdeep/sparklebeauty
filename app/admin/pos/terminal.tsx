@@ -35,7 +35,7 @@ import { ProductFinder } from "./product-finder";
 import { readCatalog, writeCatalog } from "./catalog-cache";
 
 export type PosItem = {
-  variantId: string; productId: string; sku: string; barcode: string | null; name: string; variantName: string | null; image: string | null;
+  variantId: string; productId: string; sku: string; barcode: string | null; /** The name in the shop's own list: searched, never shown. */ listName?: string | null; name: string; variantName: string | null; image: string | null;
   category: string; group: string; retail: number; available: number; low: boolean;
   /** Brand (used as supplier) and the variant's attributes, for search, filters and the variant picker. */
   brand: string | null; color: string | null; shade: string | null; size: string | null; length: string | null;

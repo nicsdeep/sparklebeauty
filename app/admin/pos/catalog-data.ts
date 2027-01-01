@@ -73,6 +73,7 @@ function toItems(products: Product[], stock: Record<string, Stock>, rateBy: Map<
       productId: p.id,
       sku: v.sku,
       barcode: v.barcode,
+      listName: v.list_name,
       name: p.name,
       variantName: v.name ?? v.size ?? v.shade ?? v.hair_length ?? v.color ?? null,
       brand: p.brand ?? null,
