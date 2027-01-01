@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button } from "@/components/ui";
 import { safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { setKeepAwake } from "../actions";
 
 /** The automatic visit that keeps the site's server awake, on or off (store_settings.keep_awake). */
@@ -14,7 +15,7 @@ export function KeepAwake({ on }: { on: boolean }) {
   const flip = () => start(async () => {
     setError(null);
     const res = await safeAction(() => setKeepAwake(!on));
-    if (!res.ok) setError(res.error); else router.refresh();
+    if (!res.ok) setError(res.error); else { notify(on ? "Turned off." : "Turned on."); router.refresh(); }
   });
   return (
     <div className="space-y-3 border-t border-line px-4 py-4 text-[15px] sm:px-5">

@@ -5,6 +5,7 @@ import { Button, Field, inputClass } from "@/components/ui";
 import { refundOrder } from "../../actions";
 import { kes, PAYMENT_LABEL, type PaymentMethod } from "@/lib/format";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 export type RefundLine = {
   id: string; name: string; sku: string | null;
@@ -43,7 +44,7 @@ export function RefundForm({ orderId, lines, deliveryLeft, paidWith, initialQty,
     const items = lines.filter((l) => (qty[l.id] ?? 0) > 0).map((l) => ({ order_item_id: l.id, quantity: qty[l.id], restock: l.stocked && (restock[l.id] ?? true) }));
     const res = await safeAction(() => refundOrder(orderId, { items, delivery, method, reference, reason }));
     if (!res.ok) setError(res.error ?? "Failed");
-    else { setOpen(false); setQty({}); setRestock({}); setDelivery(false); setReference(""); setReason(""); }
+    else { notify("Refund recorded."); setOpen(false); setQty({}); setRestock({}); setDelivery(false); setReference(""); setReason(""); }
   });
 
   return (

@@ -6,6 +6,7 @@ import { Button, Card, CardHeader, Field, inputClass } from "@/components/ui";
 import { kes } from "@/lib/format";
 import { removeCustomerPrice, setCustomerPrice } from "../../actions";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 export type SpecialPrice = { variantId: string; sku: string; name: string; amount: number; retail: number };
 
@@ -26,7 +27,7 @@ export function SpecialPrices({ customerId, prices, canEdit }: { customerId: str
         <form className="grid gap-3 border-b border-line p-5"
           onSubmit={keepValues((form) => start(async () => {
             const res = await safeAction(() => setCustomerPrice(customerId, form));
-            if (res.ok) setOpen(false); else setError(res.error);
+            if (res.ok) { notify("Price saved."); setOpen(false); } else setError(res.error);
           }))}>
           <Field label="Product code (SKU)"><input name="sku" required className={inputClass} placeholder="e.g. DARLINGSUP-1" autoComplete="off" /></Field>
           <Field label="Price (KES)"><input name="amount" type="number" min={1} step="any" required className={inputClass} /></Field>
@@ -42,7 +43,7 @@ export function SpecialPrices({ customerId, prices, canEdit }: { customerId: str
           <li key={p.variantId} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[15px]">
             <span className="min-w-0"><span className="block truncate">{p.name}</span><span className="text-xs text-ink-muted">{p.sku} · retail {kes(p.retail)}</span></span>
             <span className="flex items-center gap-2"><strong>{kes(p.amount)}</strong>
-              {canEdit && <button onClick={() => { setError(null); start(async () => { const res = await safeAction(() => removeCustomerPrice(customerId, p.variantId)); if (!res.ok) setError(res.error); }); }} aria-label={`Remove special price for ${p.name}`} className="p-1 text-ink-muted hover:text-rose-fg"><Trash2 className="size-4" /></button>}</span>
+              {canEdit && <button onClick={() => { setError(null); start(async () => { const res = await safeAction(() => removeCustomerPrice(customerId, p.variantId)); if (!res.ok) setError(res.error); else notify("Price removed."); }); }} aria-label={`Remove special price for ${p.name}`} className="p-1 text-ink-muted hover:text-rose-fg"><Trash2 className="size-4" /></button>}</span>
           </li>
         ))}
         {!prices.length && !open && <li className="px-5 py-3 text-sm text-ink-muted">None. Standard pricing applies.</li>}

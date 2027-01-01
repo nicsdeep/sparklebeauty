@@ -7,6 +7,7 @@ import { Badge, Button, Card } from "@/components/ui";
 import { ProductImage } from "@/components/shop/product-image";
 import { AI_BUSY, AI_DONE_FOR_TODAY } from "@/lib/ai-messages";
 import { safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { draftCardLine, keepCardLines, publishCardLines } from "@/app/admin/actions";
 import type { WordsRow } from "./data";
 
@@ -68,6 +69,7 @@ export function Drafts({ rows, checked }: { rows: WordsRow[]; checked: boolean }
     const res = await safeAction(() => keepCardLines(ids));
     setBusy(null);
     if (!res.ok) return setNote({ ok: false, text: res.error });
+    notify("Kept as it is.");
     router.refresh();
   }
 

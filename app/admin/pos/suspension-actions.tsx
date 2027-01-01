@@ -8,6 +8,7 @@ import { Button, buttonClass, cx, inputClass } from "@/components/ui";
 import { fromNairobiInput, nairobiShort, toNairobiInput } from "@/lib/nairobi-time";
 import { extendSuspension, releaseSuspension } from "../actions";
 import { safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 // Suspended-sale actions shared by the Suspended Sales list and detail pages. Lists and details
 // are pages; only these short confirmations open as small dialogs.
@@ -62,12 +63,12 @@ export function SuspensionActions({ id, reference, expiresAt, compact }: { id: s
   const untilOk = !!untilIso && new Date(untilIso).getTime() > now && new Date(untilIso).getTime() <= now + MAX_AHEAD_MS;
   const close = () => { setDialog(null); setUntil(""); setError(null); };
 
-  async function run(fn: () => Promise<{ ok: boolean; error?: string }>) {
+  async function run(fn: () => Promise<{ ok: boolean; error?: string }>, done: string) {
     setBusy(true); setError(null);
     const res = await safeAction(fn);
     setBusy(false);
     if (!res.ok) { setError(res.error ?? "Something went wrong."); return; }
-    close(); router.refresh();
+    notify(done); close(); router.refresh();
   }
 
   const size = compact ? "sm" : "md";
@@ -91,7 +92,7 @@ export function SuspensionActions({ id, reference, expiresAt, compact }: { id: s
           {untilIso && <p className={cx("mt-2 text-sm", untilOk ? "text-ink" : "text-rose-fg")}>
             {untilOk ? <>New expiry: <strong>{nairobiShort(untilIso)}</strong></> : "Choose a time in the future, within 7 days."}</p>}
           {error && <p className="mt-2 text-sm text-rose-fg" role="alert">{error}</p>}
-          <Button className="mt-4 w-full" disabled={!untilOk || busy} onClick={() => run(() => extendSuspension(id, untilIso!))}>{busy ? "Saving…" : "Confirm New Expiry"}</Button>
+          <Button className="mt-4 w-full" disabled={!untilOk || busy} onClick={() => run(() => extendSuspension(id, untilIso!), "New expiry saved.")}>{busy ? "Saving…" : "Confirm New Expiry"}</Button>
         </SmallDialog>
       )}
       {dialog === "release" && (
@@ -99,7 +100,7 @@ export function SuspensionActions({ id, reference, expiresAt, compact }: { id: s
           <p className="text-sm text-ink-muted">The sale is cancelled and its items go back on sale on the website and in the shop.</p>
           {error && <p className="mt-2 text-sm text-rose-fg" role="alert">{error}</p>}
           <div className="mt-4 flex gap-2">
-            <Button variant="danger" disabled={busy} onClick={() => run(() => releaseSuspension(id))}>{busy ? "Releasing…" : "Yes, Release"}</Button>
+            <Button variant="danger" disabled={busy} onClick={() => run(() => releaseSuspension(id), "Sale released.")}>{busy ? "Releasing…" : "Yes, Release"}</Button>
             <Button variant="ghost" onClick={close}>Keep It</Button>
           </div>
         </SmallDialog>

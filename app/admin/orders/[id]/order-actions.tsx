@@ -8,6 +8,7 @@ import { nextAction, type OrderStatus } from "@/lib/format";
 // The estimate is entered and shown in Nairobi time, whatever the device's timezone.
 import { fromNairobiInput, toNairobiInput } from "@/lib/nairobi-time";
 import { safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { useCan } from "@/components/admin/perms";
 
 export function OrderActions({ orderId, status, paid, canCancel: cancellable, delivery, eta, carrier, carrierRef }: {
@@ -41,12 +42,12 @@ export function OrderActions({ orderId, status, paid, canCancel: cancellable, de
   const estimateIso = estimate ? fromNairobiInput(estimate) : null;
   const estimateChanged = estimateIso !== (eta ? new Date(eta).toISOString() : null);
 
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) =>
     start(async () => {
       setError(null);
       const res = await safeAction(fn);
       if (!res.ok) setError(res.error ?? "Failed");
-      else { setNote(""); setReceivedBy(""); setConfirmCancel(false); }
+      else { setNote(""); setReceivedBy(""); setConfirmCancel(false); notify(done); }
     });
 
   // Proof of delivery: who carries it is recorded on dispatch, who received it on delivery (the database checks too).
@@ -82,7 +83,7 @@ export function OrderActions({ orderId, status, paid, canCancel: cancellable, de
           <div className="flex gap-2">
             <input type="datetime-local" className={inputClass} value={estimate} onChange={(e) => setEstimate(e.target.value)} />
             {status === "dispatched" && (
-              <Button variant="secondary" disabled={pending || !estimateChanged} onClick={() => run(() => setDeliveryEstimate(orderId, estimateIso))}>Save</Button>
+              <Button variant="secondary" disabled={pending || !estimateChanged} onClick={() => run(() => setDeliveryEstimate(orderId, estimateIso), "Delivery time saved.")}>Save</Button>
             )}
           </div>
         </Field>
@@ -106,7 +107,7 @@ export function OrderActions({ orderId, status, paid, canCancel: cancellable, de
       </div>
       <div className="mt-auto space-y-3">
       {label && (
-        <Button size="lg" className="w-full" disabled={pending} onClick={() => run(advance)}>
+        <Button size="lg" className="w-full" disabled={pending} onClick={() => run(advance, "Order updated.")}>
           {pending ? "Updating…" : <><Play className="size-4 fill-current" aria-hidden /> {label}</>}
         </Button>
       )}
@@ -119,7 +120,7 @@ export function OrderActions({ orderId, status, paid, canCancel: cancellable, de
             <span>This was a test order <span className="block text-ink-muted">The customer isn&apos;t notified, and it&apos;s left out of order lists.</span></span>
           </label>
           <div className="flex gap-2">
-            <Button variant="danger" size="sm" disabled={pending} onClick={() => run(() => cancelOrder(orderId, note || (isTest ? "Test order" : "Cancelled by staff"), isTest))}>Yes, Cancel Order</Button>
+            <Button variant="danger" size="sm" disabled={pending} onClick={() => run(() => cancelOrder(orderId, note || (isTest ? "Test order" : "Cancelled by staff"), isTest), "Order cancelled.")}>Yes, Cancel Order</Button>
             <Button variant="ghost" size="sm" onClick={() => setConfirmCancel(false)}>Keep Order</Button>
           </div>
         </div>

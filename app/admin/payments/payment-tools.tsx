@@ -8,6 +8,7 @@ import { Button, Field, cx, inputClass } from "@/components/ui";
 import { MpesaModal } from "@/components/shop/mpesa-modal";
 import { kes } from "@/lib/format";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { linkPayment, registerC2b, resolvePayment, setMpesaLive, startPaymentTest } from "../actions";
 
 const ErrorNote = ({ text }: { text: string | null }) => (text ? <p className="rounded-xl bg-rose-bg px-4 py-3 text-[15px] text-rose-fg" role="alert">{text}</p> : null);
@@ -81,7 +82,7 @@ export function LiveSwitch({ live, ready }: { live: boolean; ready: boolean }) {
     start(async () => {
       const res = await safeAction(() => setMpesaLive(!live));
       if (!res.ok) { setError(res.error); return; }
-      setConfirming(false); router.refresh();
+      notify(live ? "Payments are now in test mode." : "Payments are now live."); setConfirming(false); router.refresh();
     });
   }
   return (
@@ -135,7 +136,7 @@ export function Reconcile({ id, canLink }: { id: string; canLink: boolean }) {
       const value = String(form.get("value") ?? "");
       const res = await safeAction(() => (mode === "link" ? linkPayment(id, value) : resolvePayment(id, value)));
       if (!res.ok) { setError(res.error); return; }
-      setMode(null); router.refresh();
+      notify(mode === "link" ? "Payment linked to the order." : "Payment marked resolved."); setMode(null); router.refresh();
     });
   });
   if (!mode) {

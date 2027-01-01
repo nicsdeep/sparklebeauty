@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — A success message after every action
+
+- **Why:** Nicholas, 2027-01-01: "Success statuses is a must" on everything, and the line after a tick read badly ("Test role can users, roles and permissions").
+- **What:** one shared notice: `notify()` (`lib/notify.ts`) and `Notices` (`components/notices.tsx`, in `app/layout.tsx`): a green line at the top of the screen for 5 seconds, which also shows on the page the person lands on. Added wherever an action used to succeed silently: role added, renamed, deleted; user added; customer added; promotion added; order advanced, cancelled, delivery time saved; refund recorded; return approved, declined, requested; shift closed; suspended sale extended, released; special price saved, removed; payments live or test; payment linked, resolved; support message sent, marked solved; card description kept; keep-awake on or off; account preferences and notifications (`ActionForm done=`). Screens that already said so beside the form keep that line.
+- **Wording:** a tick now says `Saved. "Users, roles and permissions" is now allowed for Test role.`
+- **Rule:** new `AGENTS.md` §10 rule 22 (every action says it worked; one notice).
+- **Tested:** `tsc`, lint, source tests, build; on live after release, one throwaway role added, ticked, renamed and deleted with each message read from the screen.
+
 ## 2027-01-01 — Claude — Every box tickable; the sidebar's help card removed
 
 - **Why:** Nicholas, 2027-01-01: the Admin must be able to tick any box for any role ("leave every box tickable"), and the sidebar should hold only the menu ("remove the need help contact support button").
