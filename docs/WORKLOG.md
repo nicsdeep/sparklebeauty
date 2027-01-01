@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — POS search shows every match, or says how many there are
+
+- **Why:** Nicholas: typing any word of a product's name must bring the products with that word, narrowing until the full name. The matching already did (checked for all 3,595 list names, word by word), but the list showed only the first 10 matches and did not say so: "400MLS" matches 55 options.
+- **What:** `product-finder.tsx` shows up to 50 (the list scrolls) and, past that, a line "Showing 50 of 55. Type more of the name."; a name typed as the shop's list writes it is ranked first like one typed as the screen shows it.
+- **Tested:** private copy, Pixel 7 and 1440 wide: one word, several words, words in another order and the full list name; the wanted product is in the list at every step. `tsc`, lint, source tests, build.
+
 ## 2027-01-01 — Claude — POS search results show the whole product name
 
 - **Why:** on a phone a result read "Nivea Co…" (Nicholas: show the full name, for transparency). A cut-off name can be the wrong product.
