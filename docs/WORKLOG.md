@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — The POS is kept for offline on the first visit after signing in
+
+- **Why:** regression test of the POS app (Android phone, tablet, desktop) asked for by Nicholas found one fault: after signing in, the POS was not kept on the device until it was loaded a second time. A cashier who signed in, worked, and then lost the internet before any reload had no kept POS.
+- **Cause:** `keepPosForOffline()` (`lib/pos-offline.ts`) waited on `navigator.serviceWorker.ready`, which answers only for a helper covering the page the tab first loaded. After sign-in that page is `/login`, outside `/admin`, so it never answered.
+- **Fix:** it uses the registration that `register()` returns and waits for that helper to start. The smoke test "POS opens and builds a sale with no internet…" now goes straight from sign-in to the POS with no second load, so it guards this.
+- **Tested:** reproduced on live before the fix (0 files kept after 45 s; kept after a reload). Private copy after the fix: kept on the first visit, opens offline with its products. `tsc`, lint, source tests, build.
+
 ## 2027-01-01 — Claude — A success message after every action
 
 - **Why:** Nicholas, 2027-01-01: "Success statuses is a must" on everything, and the line after a tick read badly ("Test role can users, roles and permissions").
