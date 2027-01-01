@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — POS search results show the whole product name
+
+- **Why:** on a phone a result read "Nivea Co…" (Nicholas: show the full name, for transparency). A cut-off name can be the wrong product.
+- **What:** `ProductResultRow` (`components/product-result-row.tsx`) lets the name take as many lines as it needs and no longer cuts the SKU; an option such as "95 g" stays on one line; offline, "last known" sits on its own line under the stock figure so the name has room.
+- **Tested:** private copy on a Pixel 7: three searches (short, long and many-result names) show whole names, online and offline. `tsc`, lint, source tests, build.
+
 ## 2027-01-01 — Claude — Products are found by the name in Sparkle's own list
 
 - **Why:** Maureen asked whether her product list is in the system. All of it is (3,595 of 3,603 rows; the other 8 are shop fittings, a delivery charge and a test row), but the import had tidied the names, so typing a name as her list writes it found nothing for 999 items ("400MLS" is stored as "400 ml", "ANGLES" as "Angels", "S/S" as "Small"). Nicholas: make the search accept the names as written in her file.
