@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Button, Card, Field, cx, inputClass } from "@/components/ui";
 import { createCustomer } from "../../actions";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 /** New customer: walk-in, phone or salon (wholesale). admin_create_customer() validates everything. */
 export function CustomerForm() {
@@ -21,7 +22,7 @@ export function CustomerForm() {
           setError(null);
           start(async () => {
             const res = await safeAction(() => createCustomer(form));
-            if (res.ok) router.push(`/admin/customers/${res.data.id}`);
+            if (res.ok) { notify("Customer added."); router.push(`/admin/customers/${res.data.id}`); }
             else setError(res.error);
           });
         })}

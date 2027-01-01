@@ -5,6 +5,7 @@ import { Button, inputClass } from "@/components/ui";
 import { decideReturn } from "../../actions";
 import { useCan } from "@/components/admin/perms";
 import { safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 /** Staff approve or decline a customer's return request. Declining needs a reason the customer will see. */
 export function ReturnDecision({ returnId }: { returnId: string }) {
@@ -16,7 +17,7 @@ export function ReturnDecision({ returnId }: { returnId: string }) {
     setError(null);
     if (!approve && !note.trim()) return setError("Say why the return is declined; the customer sees it.");
     const res = await safeAction(() => decideReturn(returnId, approve, note));
-    if (!res.ok) setError(res.error ?? "Failed");
+    if (!res.ok) setError(res.error ?? "Failed"); else notify(approve ? "Return approved." : "Return declined.");
   });
   if (!can("orders.returns")) return <p className="rounded-xl bg-surface px-3 py-2 text-sm">Waiting for a manager to approve or decline.</p>;
   return (

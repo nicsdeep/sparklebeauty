@@ -5,6 +5,7 @@ import { Camera, Check, ImagePlus, SendHorizontal, X } from "lucide-react";
 import { shrink } from "@/components/admin/photo-manager";
 import { Button, cx, inputClass } from "@/components/ui";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { SUPPORT_TOPICS, pageName, type SupportTopic } from "@/lib/support";
 import { createClient } from "@/lib/supabase/client";
 import { developerHelpLink, replySupport, sendSupport, solveSupport } from "./actions";
@@ -135,7 +136,9 @@ export function ReplyForm({ requestId, canSolve, solved, label }: { requestId: s
     setBusy(kind); setError("");
     const res = await safeAction(() => (kind === "reply" ? replySupport(requestId, body) : solveSupport(requestId)));
     setBusy("");
-    if (!res.ok) setError(res.error); else if (kind === "reply") setBody("");
+    if (!res.ok) return setError(res.error);
+    notify(kind === "reply" ? "Message sent." : "Marked solved.");
+    if (kind === "reply") setBody("");
   }
 
   return (

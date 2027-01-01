@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { deleteRole } from "../../actions";
 
 /** Deletes a role the Admin added, after a second press. The database refuses while anyone is on it. */
@@ -18,6 +19,7 @@ export function DeleteRole({ id, name, after }: { id: string; name: string; afte
     start(async () => {
       const res = await safeAction(() => deleteRole(id));
       if (!res.ok) { setSure(false); return setError(res.error); }
+      notify(`Role deleted: ${name}.`);
       if (after) router.replace(after); else router.refresh();
     });
   }

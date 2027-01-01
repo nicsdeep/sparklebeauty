@@ -5,6 +5,7 @@ import { Button, Field, inputClass, cx } from "@/components/ui";
 import { closeTill } from "../../actions";
 import { kes } from "@/lib/format";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 /** The cashier enters the cash they started with and the cash they counted; the database works out the difference. */
 export function CloseForm({ cashSales, cashRefunds }: { cashSales: number; cashRefunds: number }) {
@@ -21,7 +22,7 @@ export function CloseForm({ cashSales, cashRefunds }: { cashSales: number; cashR
     setError(null);
     const res = await safeAction(() => closeTill(Number(counted), Number(float) || 0, note));
     if (!res.ok) setError(res.error ?? "Failed");
-    else { setFloat(""); setCounted(""); setNote(""); }
+    else { notify("Shift closed."); setFloat(""); setCounted(""); setNote(""); }
   });
 
   return (

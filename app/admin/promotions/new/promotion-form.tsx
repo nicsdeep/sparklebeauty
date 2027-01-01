@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { createPromotion } from "../../actions";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 /** New promo code. The server action validates it; checkout re-checks codes when an order is placed. */
 export function PromotionForm({ today }: { today: string }) {
@@ -21,7 +22,7 @@ export function PromotionForm({ today }: { today: string }) {
           setError(null);
           start(async () => {
             const res = await safeAction(() => createPromotion(form));
-            if (res.ok) router.push("/admin/promotions");
+            if (res.ok) { notify("Promotion added."); router.push("/admin/promotions"); }
             else setError(res.error);
           });
         })}

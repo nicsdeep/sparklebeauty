@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button, Field, inputClass } from "@/components/ui";
 import { requestReturn } from "../../actions";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 
 /** The customer asks to return items from a delivered order; staff then approve or decline it. */
 export function ReturnRequest({ orderId, lines }: { orderId: string; lines: { id: string; name: string; left: number }[] }) {
@@ -19,7 +20,7 @@ export function ReturnRequest({ orderId, lines }: { orderId: string; lines: { id
   const submit = () => start(async () => {
     setError(null);
     const res = await safeAction(() => requestReturn(orderId, chosen.map((l) => ({ order_item_id: l.id, quantity: qty[l.id] })), reason));
-    if (!res.ok) setError(res.error ?? "Failed");
+    if (!res.ok) setError(res.error ?? "Failed"); else notify("Return requested. We will answer soon.");
   });
 
   return (

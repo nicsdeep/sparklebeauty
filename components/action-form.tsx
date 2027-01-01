@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { forgetPosOffline } from "@/lib/pos-offline";
 
 // A form that posts straight to a server action (sign in, sign out, preferences), following
@@ -15,10 +16,12 @@ const Pending = createContext(false);
 /** True while the surrounding ActionForm is submitting. */
 export const useActionFormPending = () => useContext(Pending);
 
-export function ActionForm({ action, forgetsPos, className, children }: {
+export function ActionForm({ action, forgetsPos, done, className, children }: {
   action: (form: FormData) => Promise<unknown>;
   /** Signing in or out: the POS kept on this computer for offline use is removed first, so it never opens as someone else. */
   forgetsPos?: boolean;
+  /** What to say when it worked, for a form that stays on its page (not sign-in or sign-out). */
+  done?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -33,6 +36,7 @@ export function ActionForm({ action, forgetsPos, className, children }: {
         if (forgetsPos) await forgetPosOffline();
         const res = (await safeAction(() => action(form))) as { ok?: boolean; error?: string } | undefined;
         if (res?.ok === false) setError(res.error ?? "Something went wrong. Please try again.");
+        else if (done) notify(done);
       });
     })}>
       <Pending.Provider value={pending}>{children}</Pending.Provider>

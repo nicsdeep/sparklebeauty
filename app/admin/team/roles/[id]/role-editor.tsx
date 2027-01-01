@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card, inputClass } from "@/components/ui";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import type { Permission, Role, RolePermission } from "@/lib/team";
 import { saveRole, setRolePermission } from "../../../actions";
 import { DeleteRole } from "../delete-role";
@@ -23,7 +24,6 @@ export function RoleEditor({ role, people, permissions, grants }: { role: Role |
   const [pending, start] = useTransition();
   const areas = [...new Set(permissions.map((p) => p.area))];
   const on = (p: Permission) => isAdmin || (state[p.key]?.allowed ?? false);
-  // Why a box cannot be changed for this role, if it cannot.
   // Every box can be ticked for every role; only a role not yet saved, and the Admin, are fixed.
   const locked = !role || isAdmin;
   const limitOf = (p: Permission) => (p.has_limit ? Number(limits[p.key]) : null);
@@ -34,8 +34,8 @@ export function RoleEditor({ role, people, permissions, grants }: { role: Role |
     start(async () => {
       const res = await safeAction(() => saveRole(String(form.get("name") ?? ""), role?.id ?? null));
       if (!res.ok) return setMsg({ ok: false, text: res.error });
-      if (role) { setMsg({ ok: true, text: "Name saved." }); router.refresh(); }
-      else router.replace(`/admin/team/roles/${res.data}`);
+      if (role) { setMsg({ ok: true, text: "Name saved." }); notify("Role name saved."); router.refresh(); }
+      else { notify("Role added. Now tick what it may do."); router.replace(`/admin/team/roles/${res.data}`); }
     });
   }
 
@@ -55,8 +55,8 @@ export function RoleEditor({ role, people, permissions, grants }: { role: Role |
           return setMsg({ ok: false, text: res.error });
         }
       }
-      setMsg({ ok: true, text: list.length === 1 ? `Saved: ${role.name} ${allowed ? "can" : "cannot"} ${list[0].label.charAt(0).toLowerCase()}${list[0].label.slice(1)}.`
-        : `Saved: ${list[0].area} ${allowed ? "allowed" : "not allowed"} for ${role.name}.` });
+      const what = list.length === 1 ? `"${list[0].label}"` : `Everything in ${list[0].area}`;
+      setMsg({ ok: true, text: `Saved. ${what} is now ${allowed ? "allowed" : "not allowed"} for ${role.name}.` });
     });
   }
 

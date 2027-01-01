@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, Card, Field, inputClass } from "@/components/ui";
 import { keepValues, safeAction } from "@/lib/safe-action";
+import { notify } from "@/lib/notify";
 import { roleLabel, type Role, type TeamUser } from "@/lib/team";
 import { saveStaffUser, setUserActive } from "../actions";
 
@@ -19,7 +20,7 @@ export function UserForm({ user, roles, isSelf, lastSignIn }: { user: TeamUser |
       const res = await safeAction(() => saveStaffUser(form));
       if (!res.ok) return setMsg({ ok: false, text: res.error });
       if (user) setMsg({ ok: true, text: "Saved." });
-      else router.replace(`/admin/team?user=${res.data}`, { scroll: false });
+      else { notify("User added."); router.replace(`/admin/team?user=${res.data}`, { scroll: false }); }
     });
   }
 
