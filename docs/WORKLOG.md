@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — A C2B notice that uses an old address leaves a trace
+
+- **Why:** Nicholas paid KES 2 straight to the till (real money) and typed the code at the POS; it was refused because Safaricom never told us of the payment. No C2B notice has ever been recorded. Re-registering the URLs today answered "URLs are already registered" (500.003.1001), so Safaricom holds an address from 2026-12-21; if `MPESA_CALLBACK_TOKEN` changed since, its notices get a silent 404 and we cannot tell that from "never sent".
+- **What:** the two C2B routes still refuse a wrong token with 404, but when the caller is one of Safaricom's addresses or names our shortcode or till, `payment_log` records `c2b_confirmation` / `c2b_validation` with outcome `wrong_address` (`strayC2bNotice()`, `lib/mpesa.ts`): where it came from and which fields it had, nothing it said. Nothing is recorded as a payment.
+- **Next:** after the next direct till payment, look at `payment_callbacks`. A `wrong_address` row means the registered address is stale (delete it in Daraja's self-service URL management and register again). No row at all means Safaricom is not sending notices for this till, which only Safaricom can switch on.
+- **Tested:** `tsc`, lint, source tests, build; on live after release: a wrong token still gets 404.
+
 ## 2027-01-01 — Claude — POS search shows every match, or says how many there are
 
 - **Why:** Nicholas: typing any word of a product's name must bring the products with that word, narrowing until the full name. The matching already did (checked for all 3,595 list names, word by word), but the list showed only the first 10 matches and did not say so: "400MLS" matches 55 options.
