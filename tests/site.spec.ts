@@ -782,11 +782,17 @@ test("POS opens and builds a sale with no internet, and says when it is back", a
   await expect(page.getByText("No internet. Sales are saved and sent when it returns.")).toBeVisible();
   await page.locator('button[aria-label^="Add "]').first().click();
   const footBar = page.getByRole("group", { name: "Quick actions" });
-  // Cash only: an M-Pesa payment is real only when Safaricom confirms it, which needs the connection.
+  // Cash, and M-Pesa with the code from the customer's message; card and bank wait for the connection.
   await expect(footBar.getByRole("button", { name: "Cash", exact: true })).toBeEnabled();
-  await expect(footBar.getByRole("button", { name: "M-Pesa", exact: true })).toBeDisabled();
   await expect(footBar.getByRole("button", { name: "Card", exact: true })).toBeDisabled();
-  await expect(connection).toContainText("Cash only");
+  await footBar.getByRole("button", { name: "M-Pesa", exact: true }).click();
+  const sale = page.getByRole("region", { name: "Current sale" });
+  const code = sale.getByLabel("M-Pesa code from the customer's message");
+  await expect(sale.getByRole("button", { name: /Complete Sale/ })).toBeDisabled();
+  // A phone number is not a code: the sale cannot be completed with one (nothing is completed here).
+  await code.fill("0727000000");
+  await expect(sale.getByRole("button", { name: /Complete Sale/ })).toBeDisabled();
+  await code.fill("");
   // Another admin page says it needs a connection and leads back to the POS, where the sale is still there.
   await page.goto("/admin/orders").catch(() => {});
   await page.getByRole("link", { name: "Open the POS" }).click();

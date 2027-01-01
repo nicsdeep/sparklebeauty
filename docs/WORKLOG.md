@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — M-Pesa works offline at the POS, checked when the internet returns
+
+- **Why:** Nicholas: M-Pesa must also work with no internet, "just like M-Pesa normally does on the small mobile phones". This replaces the same day's "offline is cash only" (#293).
+- **How:** offline, the customer pays the till from their own phone and the cashier types the code (10 letters and numbers starting with a letter; a phone number is refused on the screen). The sale waits on the device. `pos_complete_sale()` (`20270101170000_pos_offline_mpesa_with_code.sql`, applied after merge) now takes an offline sale paid by cash or M-Pesa with a code, and checks the code as any typed code: Safaricom must have reported that payment, same amount, unused. One that fails stays on the cashier's screen as "needs attention" with the reason (Retry, or Mark resolved) and is never recorded as paid.
+- **Receipt:** a receipt taken offline with M-Pesa says "M-Pesa code to be confirmed when the connection returns" (`offlineNote()`, `lib/receipt.ts`, used by the screen and the PDF).
+- **Rule:** `AGENTS.md` §10 rule 21 updated.
+- **Tested:** concurrency 22 of 22, with new case 6b (offline: an unreported code refused; a reported one accepted on 1 of 20 sales). `tsc`, lint, source tests, build.
+- **Known risk, told to Nicholas:** a false code is found only when the internet returns. And it depends on Safaricom reporting till payments to the shop, which has not been seen yet.
+
 ## 2027-01-01 — Claude — Real M-Pesa switched on; the C2B registration answer is read correctly
 
 - **Live:** at Nicholas's request ("switch on from practice mode to real request so that I can do the testing"), real M-Pesa was switched on through Admin, Payments (`payment_set_live`; `store_settings.mpesa_live` is now true). Checkout and the POS send real requests; the simulated payment is refused.

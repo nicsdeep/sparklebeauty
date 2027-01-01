@@ -173,6 +173,14 @@ def main():
     used = sql("select count(*) from public.payment_transactions where mpesa_receipt = 'SGH7K2LMQP' and status = 'paid' and order_id is not null")[0][0]
     report(f"6. One reported M-Pesa code typed on {N} POS sales at once", "1 sale accepts it; the payment is linked to it", f"{orders() - n0} sale(s) accepted it; linked: {used}", orders() - n0 == 1 and used == 1, f"refused: {t['errors']}")
 
+    # M-Pesa taken with no internet: the code is checked when the sale arrives, the same way.
+    stock(50); n0 = orders()
+    fake = sale(cashiers[0], [a], payments=[{"method": "mpesa", "amount": total, "reference": "QWE4RTY5UI"}], offline_at="2026-01-01T10:00:00Z")
+    sql("select public.payment_c2b_record('TLK8M3NB2V', public.mpesa_amount(%s), 'TILL', '254700000000', 'Test Payer', now(), '{}'::jsonb, null)", (total,))
+    t = tally(together([lambda c=c: sale(c, [a], payments=[{"method": "mpesa", "amount": total, "reference": "TLK8M3NB2V"}], offline_at="2026-01-01T10:00:00Z") for c in cashiers]))
+    report(f"6b. M-Pesa taken offline: a code Safaricom never reported, then one reported code arriving on {N} sales", "the first refused; then 1 sale",
+           f"first {'recorded' if fake['ok'] else 'refused'}; {orders() - n0} sale(s)", not fake["ok"] and orders() - n0 == 1, f"refused: {t['errors']}")
+
     stock(5); n0 = orders(); sid = suspend()
     t = tally(together([lambda c=c: sale(c, [a], suspension=sid) for c in cashiers]))
     report(f"7. One suspended sale recovered by {N} cashiers at once", "1 sale; 4 in stock; nothing on hold", f"{orders() - n0} sale(s); {level()}", orders() - n0 == 1 and level() == "4 in stock, 0 on hold", f"refused: {t['errors']}")
