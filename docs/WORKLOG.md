@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — Products are found by the name in Sparkle's own list
+
+- **Why:** Maureen asked whether her product list is in the system. All of it is (3,595 of 3,603 rows; the other 8 are shop fittings, a delivery charge and a test row), but the import had tidied the names, so typing a name as her list writes it found nothing for 999 items ("400MLS" is stored as "400 ml", "ANGLES" as "Angels", "S/S" as "Small"). Nicholas: make the search accept the names as written in her file.
+- **What:** `product_variants.list_name` holds the name from the list (`20270101190000_search_by_list_name.sql`; data in `20270101191000_list_names.sql`, names only, matched by old POS code, the 19 codes used twice matched by name and price). `shop_search()` and `admin_product_search()` look in it (the Admin search now also in the barcode); the POS search reads it too (`PosItem.listName`, `product-finder.tsx`). Names on screen do not change, and it is never shown to customers.
+- **Tested:** rollback-only trial on live: six list names (sizes, spelling, short forms, words in another order) each find their product in both functions, a nonsense search finds none, 3,595 options named. Concurrency 22 of 22. New smoke test. `tsc`, lint, source tests, build.
+- **Applied straight after merge**, before the deploy finished: the new code reads the column.
+
 ## 2027-01-01 — Claude — Print is on the first screen of every receipt
 
 - **Why:** Maureen could not find how to print a POS receipt. Print was there, but under the receipt: on a phone and on a laptop it was below the screen.

@@ -282,6 +282,12 @@ test("a POS sale's receipt shows Print on the first screen of a phone, without s
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeInViewport({ ratio: 1 });
 });
 
+test("a product is found by its name as written in the shop's own list", async ({ page }) => {
+  // The list says "400MLS"; the product is shown as "Nivea Cool Kick Lotion", option "400 ml".
+  await page.goto("/shop?q=NIVEA+COOL+KICK+LOTION+400MLS");
+  await expect(page.getByRole("link", { name: /Nivea Cool Kick Lotion/ }).first()).toBeVisible();
+});
+
 test("admin lists show compact rows on a phone, not a table that scrolls sideways", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
