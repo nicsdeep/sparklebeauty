@@ -482,9 +482,11 @@ test("Team: users, roles and the audit trail, on a phone and a desktop, without 
   await expect(page.getByRole("heading", { name: "Edit Role" })).toBeVisible();
   await expect(page.getByLabel("Role Name *")).toHaveValue("Cashier");
   await expect(page.getByLabel("Role Name *")).not.toBeEditable();
-  await expect(page.getByLabel("Receive and adjust stock")).toBeDisabled();
+  // Every box can be ticked for every role but the Admin's (nothing is ticked here).
+  await expect(page.getByRole("checkbox", { disabled: true })).toHaveCount(0);
+  await expect(page.getByLabel("Receive and adjust stock")).toBeEnabled();
+  await expect(page.getByLabel("Users, roles and permissions")).toBeEnabled();
   await expect(page.getByLabel("Select all in POS")).toBeEnabled();
-  await expect(page.getByLabel("Users, roles and permissions")).toBeDisabled();
   // Add Role: the name comes first; nothing can be ticked (and nothing is saved here) until it is saved.
   await page.goto("/admin/team/roles/new", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Add Role" })).toBeVisible();
@@ -590,13 +592,15 @@ test("admin card descriptions: products to check, a draft button each, and nothi
   await noSidewaysScroll(page);
 });
 
-test("staff support: a cashier's Contact support opens Report a problem with their page; the Admin has Support with its tabs", async ({ page }) => {
+test("staff support: a cashier's Support opens Report a problem with their page; the Admin has Support with its tabs", async ({ page }) => {
   // Nothing is sent: the form is opened and read only.
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
   await signInAs(page, "cashier");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
-  await page.getByRole("link", { name: /Contact support/ }).filter({ visible: true }).first().click();
+  // The menu's Support is the one way in: there is no separate help card in the sidebar.
+  await expect(page.getByText("Need help?")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Admin" }).filter({ visible: true }).first().getByRole("link", { name: "Support", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/support\?from=/);
   await expect(page.getByRole("heading", { name: "Report a problem" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "Payment" })).toBeVisible();
@@ -614,7 +618,7 @@ test("staff support: a cashier's Contact support opens Report a problem with the
   await expect(page.getByRole("link", { name: /^Waiting/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Solved/ })).toBeVisible();
   // The Admin's own help is the same form, sent to the developer on WhatsApp.
-  await page.getByRole("link", { name: /Contact support/ }).filter({ visible: true }).first().click();
+  await page.getByRole("link", { name: "Ask the developer" }).click();
   await expect(page).toHaveURL(/tab=developer/);
   await expect(page.getByRole("heading", { name: "Ask the developer" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send on WhatsApp" })).toBeDisabled();

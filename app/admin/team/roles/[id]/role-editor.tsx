@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Lock } from "lucide-react";
 import { Button, Card, inputClass } from "@/components/ui";
 import { keepValues, safeAction } from "@/lib/safe-action";
 import type { Permission, Role, RolePermission } from "@/lib/team";
@@ -25,8 +24,8 @@ export function RoleEditor({ role, people, permissions, grants }: { role: Role |
   const areas = [...new Set(permissions.map((p) => p.area))];
   const on = (p: Permission) => isAdmin || (state[p.key]?.allowed ?? false);
   // Why a box cannot be changed for this role, if it cannot.
-  const locked = (p: Permission) => (!role ? "Save the name first" : isAdmin ? "The Admin can always do everything." : p.admin_only ? "Admin only"
-    : role.builtin === "cashier" && !p.cashier_allowed ? "Not available to a cashier" : null);
+  // Every box can be ticked for every role; only a role not yet saved, and the Admin, are fixed.
+  const locked = !role || isAdmin;
   const limitOf = (p: Permission) => (p.has_limit ? Number(limits[p.key]) : null);
   const limitOk = (p: Permission) => !p.has_limit || (limitOf(p)! > 0 && limitOf(p)! <= 100);
 
@@ -79,7 +78,7 @@ export function RoleEditor({ role, people, permissions, grants }: { role: Role |
       <h2 className="border-b border-line px-4 py-2.5 font-bold sm:px-5">Permissions</h2>
       {areas.map((area) => {
         const list = permissions.filter((p) => p.area === area);
-        const free = list.filter((p) => !locked(p));
+        const free = locked ? [] : list;
         const all = free.length > 0 && free.every(on);
         return (
           <section key={area} aria-label={area} className="grid gap-x-6 gap-y-2 border-b border-line px-4 py-3.5 last:border-0 sm:px-5 lg:grid-cols-[11rem_7.5rem_minmax(0,1fr)]">
@@ -91,14 +90,13 @@ export function RoleEditor({ role, people, permissions, grants }: { role: Role |
             </label>
             <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {list.map((p) => {
-                const why = locked(p);
                 return (
                   <li key={p.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <label className={`flex min-w-0 items-center gap-2.5 ${why ? "text-ink-muted" : "cursor-pointer"}`}>
-                      <input type="checkbox" className="size-5 shrink-0 accent-brand-600" checked={on(p)} disabled={!!why || pending} onChange={(e) => save([p], e.target.checked)} />
+                    <label className={`flex min-w-0 items-center gap-2.5 ${locked ? "text-ink-muted" : "cursor-pointer"}`}>
+                      <input type="checkbox" className="size-5 shrink-0 accent-brand-600" checked={on(p)} disabled={locked || pending} onChange={(e) => save([p], e.target.checked)} />
                       <span>{p.label}</span>
                     </label>
-                    {p.has_limit && !why && (
+                    {p.has_limit && !locked && (
                       <label className="flex items-center gap-2 whitespace-nowrap text-sm text-ink-muted">Up to
                         <input type="number" min={1} max={100} step="0.5" inputMode="decimal" aria-label="Highest discount, percent" value={limits[p.key] ?? ""} disabled={pending}
                           onChange={(e) => setLimits((l) => ({ ...l, [p.key]: e.target.value }))}
@@ -106,7 +104,6 @@ export function RoleEditor({ role, people, permissions, grants }: { role: Role |
                           className={`${inputClass} w-20 py-1.5`} /> %
                       </label>
                     )}
-                    {why && role && !isAdmin && <span className="inline-flex items-center gap-1 text-sm text-ink-muted"><Lock className="size-3.5" aria-hidden /> {why}</span>}
                   </li>
                 );
               })}

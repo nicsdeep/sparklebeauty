@@ -5,7 +5,7 @@ import { Plus, ShieldCheck } from "lucide-react";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
 import { TeamTabs } from "@/components/admin/team-tabs";
 import { Badge, Card, PageHeader, buttonClass, cx } from "@/components/ui";
-import { requireStaff } from "@/lib/auth";
+import { can, requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_NOTES, type Permission, type Role, type RolePermission, type TeamUser } from "@/lib/team";
 import { DeleteRole } from "./delete-role";
@@ -18,8 +18,8 @@ export const metadata: Metadata = { title: "Roles" };
  * they change only through `role_save()`, `role_delete()` and `set_role_permission()`.
  */
 export default async function RolesPage() {
-  const profile = await requireStaff("/admin/team/roles");
-  if (profile.role !== "admin") redirect("/admin");
+  await requireStaff("/admin/team/roles");
+  if (!(await can("settings.users"))) redirect("/admin");
   const supabase = await createClient();
   const [{ data: roleRows, error }, { data: perms }, { data: grants }, { data: people }] = await Promise.all([
     supabase.from("roles").select("id, name, builtin").order("created_at").order("name"),

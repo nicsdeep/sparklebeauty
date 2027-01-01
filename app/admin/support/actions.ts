@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { can, getProfile, getRoleName } from "@/lib/auth";
+import { getProfile, getRoleName } from "@/lib/auth";
 import { whatsappHref } from "@/lib/store-types";
 import { DEVELOPER_WHATSAPP, SUPPORT_TOPICS, pageName, topicLabel } from "@/lib/support";
 import { roleLabel } from "@/lib/team";
@@ -31,7 +31,7 @@ export async function sendSupport(topic: string, message: string, page: string, 
  * to each picture (private; each link works for seven days). Nothing is stored but the pictures.
  */
 export async function developerHelpLink(topic: string, message: string, page: string, pictures: string[]): Promise<{ ok: true; data: string } | { ok: false; error: string }> {
-  if (!(await can("settings.users"))) return { ok: false, error: "Only the Admin can write to the developer." };
+  if ((await getProfile())?.role !== "admin") return { ok: false, error: "Only the Admin can write to the developer." };
   if (message.trim().length < 2) return { ok: false, error: "Write what happened." };
   const [supabase, profile] = await Promise.all([createClient(), getProfile()]);
   const own = pictures.filter((p) => p.startsWith(`${profile!.id}/`)).slice(0, 4);
