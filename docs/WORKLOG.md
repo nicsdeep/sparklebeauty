@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — Admin menu laid out as in the owner's earlier system
+
+- **Why:** Nicholas, 2027-01-01, after the owner's video of the system she uses now: she must find the same names in the same order, so she does not learn a new layout.
+- **What:** `components/admin/shell.tsx`: the menu is Home, User Management (Users, Roles, Activity), Contacts (Customers, Wholesale), Products (List Products, Add Product), Sell (POS, Online Orders, Payments, Invoices, Promotions), Stock Adjustment, Reports (Reports, Suggestions), Support, Settings. A group opens and closes; the one holding the page being shown is open; a closed group carries its pages' count badge. The page being shown is the most specific match. No page, address or permission changed: each person still sees only what their ticks allow, and a cashier's menu is unchanged. Purchases, Expenses and Stock Transfers are not in the menu until they are built; Notification Templates and Print Labels were dropped by Nicholas.
+- **Tested** in a private copy as Admin, Manager, Associate Manager and Cashier: each menu closed and open, links land and are marked, phone drawer. `tsc`, lint, source tests, build. Smoke tests updated to the new names.
+- **Next:** roles the Admin can create (separate PR).
+
 ## 2026-12-31 — Claude — POS installs as an app with its own icon
 
 - **Why:** Nicholas, 2026-12-31: a desktop icon and a phone icon for the POS; he approved Look A (the logo on a white square).

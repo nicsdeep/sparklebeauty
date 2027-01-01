@@ -215,7 +215,13 @@ test("no sign-in without a password; the admin signs in with a username and reac
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin/);
   const menu = page.getByRole("navigation", { name: "Admin" }).filter({ visible: true }).first();
+  // The menu reads as in the owner's earlier system: the same names in the same order, groups that open.
+  await expect(menu.locator(":scope > a, :scope > div > button")).toHaveText(["Home", "User Management", "Contacts", "Products", "Sell", "Stock Adjustment", "Reports", "Support", "Settings"].map((name) => new RegExp(`^${name}`)));
+  await expect(menu.getByRole("link", { name: "Suggestions" })).toHaveCount(0);
+  await menu.getByRole("button", { name: "Reports" }).click();
   await expect(menu.getByRole("link", { name: "Suggestions" })).toBeVisible();
+  await menu.getByRole("button", { name: "User Management" }).click();
+  await expect(menu.getByRole("link", { name: "Roles" })).toBeVisible();
   // Retail and Categories were removed (they repeated Reports and Products); old links still land.
   await expect(menu.getByRole("link", { name: "Retail" })).toHaveCount(0);
   await page.goto("/admin/retail");
@@ -255,7 +261,7 @@ test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the ful
   await expect(page.locator("main table")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const bar = page.getByRole("navigation", { name: "Quick menu" });
-  for (const name of ["Dashboard", "Orders", "POS", "Products"]) await expect(bar.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  for (const name of ["Home", "Orders", "POS", "Products"]) await expect(bar.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   await bar.getByRole("button", { name: /^More/ }).click();
   const drawer = page.getByRole("dialog", { name: "Admin menu" });
   await expect(drawer.getByRole("link", { name: "Settings" })).toBeVisible();
@@ -486,9 +492,9 @@ test("Team: users, roles and the audit trail, on a phone and a desktop, without 
 
 // Each role sees only its own pages (reads only; nothing is saved or sold).
 for (const [who, home, sees, hidden, blocked] of [
-  ["cashier", "/admin/pos", ["Point of Sale", "My Sales", "Close Shift"], ["Dashboard", "Orders", "Products", "Inventory", "Reports", "Team", "Settings"], ["/admin", "/admin/orders", "/admin/products", "/admin/reports", "/admin/team", "/admin/settings", "/devCH"]],
-  ["am", "/admin/orders", ["Orders", "POS", "Products", "Inventory", "Customers", "Payments", "Invoices"], ["Dashboard", "Reports", "Suggestions", "Team", "Settings", "Activity"], ["/admin", "/admin/reports", "/admin/team", "/admin/team/activity", "/admin/settings"]],
-  ["mn", "/admin", ["Dashboard", "Orders", "POS", "Reports", "Activity", "Settings"], ["Team"], ["/admin/team", "/admin/team/roles"]],
+  ["cashier", "/admin/pos", ["Point of Sale", "My Sales", "Close Shift"], ["Home", "Online Orders", "List Products", "Stock Adjustment", "Reports", "Users", "Settings"], ["/admin", "/admin/orders", "/admin/products", "/admin/reports", "/admin/team", "/admin/settings", "/devCH"]],
+  ["am", "/admin/orders", ["Online Orders", "POS", "List Products", "Stock Adjustment", "Customers", "Payments", "Invoices"], ["Home", "Reports", "Suggestions", "Users", "Settings", "Activity"], ["/admin", "/admin/reports", "/admin/team", "/admin/team/activity", "/admin/settings"]],
+  ["mn", "/admin", ["Home", "Online Orders", "POS", "Reports", "Activity", "Settings"], ["Users", "Roles"], ["/admin/team", "/admin/team/roles"]],
 ] as const) {
   test(`role ${who}: lands on ${home}, sees only its own menu, and is turned away from the rest`, async ({ page }) => {
     // Each blocked page sends the person home, and for a cashier home is the POS, which loads its product list every time.
@@ -500,6 +506,9 @@ for (const [who, home, sees, hidden, blocked] of [
     const menu = page.getByRole("navigation", { name: "Admin" }).filter({ visible: true }).first();
     // A link's name can end with its badge count ("Orders 1").
     const link = (label: string) => menu.getByRole("link", { name: new RegExp(`^${label}( \\d+)?$`) });
+    // Open every group, so a page inside one counts as seen.
+    const closed = menu.locator('button[aria-expanded="false"]');
+    while (await closed.count()) await closed.first().click();
     for (const label of sees) await expect(link(label)).toBeVisible();
     for (const label of hidden) await expect(link(label)).toHaveCount(0);
     for (const path of blocked) {
