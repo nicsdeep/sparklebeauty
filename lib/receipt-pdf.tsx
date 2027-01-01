@@ -1,6 +1,6 @@
 import { Document, Font, Image, Page, StyleSheet, Svg, Rect, Text, View, pdf } from "@react-pdf/renderer";
 import { kes, PAYMENT_LABEL } from "@/lib/format";
-import type { ReceiptData } from "@/lib/receipt";
+import { offlineNote, type ReceiptData } from "@/lib/receipt";
 import type { StoreSettings } from "@/lib/store-types";
 
 // The receipt as a PDF in the same design as components/receipt-document.tsx, on an 80 mm wide
@@ -66,7 +66,7 @@ function ReceiptPdf({ r, store, origin }: { r: ReceiptData; store: StoreSettings
             <View key={k} style={{ flexDirection: "row", marginTop: 1.5 }}><Text style={{ width: 50 }}>{k}</Text><Text style={{ color: C.navy, fontWeight: 500, flex: 1 }}>{v}</Text></View>
           ))}
         </View>
-        {r.offline ? <Text style={[s.center, { marginTop: 4, color: C.muted, fontSize: 7.5 }]}>Taken offline · recorded when the connection returns</Text> : null}
+        {r.offline ? <Text style={[s.center, { marginTop: 4, color: C.muted, fontSize: 7.5 }]}>{offlineNote(r)}</Text> : null}
 
         <View style={s.dashed} />
         {/* Items */}

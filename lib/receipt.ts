@@ -6,6 +6,10 @@ import type { StoreSettings } from "@/lib/store-types";
 // or a reprint, the PDF and WhatsApp message, and the receipt pages for admin and customers.
 // The receipt number is the order number customers already see (SPK-…).
 
+/** The line on a receipt taken with no internet. An M-Pesa code typed then is not yet checked with Safaricom. */
+export const offlineNote = (r: { payments: { method: string }[] }) =>
+  r.payments.some((p) => p.method === "mpesa") ? "Taken offline · M-Pesa code to be confirmed when the connection returns" : "Taken offline · recorded when the connection returns";
+
 export type ReceiptData = {
   number: string;
   issuedAt: string;
