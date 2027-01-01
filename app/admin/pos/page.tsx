@@ -4,6 +4,7 @@ import { getProfile } from "@/lib/auth";
 import { loadPosFirst } from "./catalog-data";
 import { KEPT_COOKIE } from "./catalog-cache";
 import { PosTerminal } from "./terminal";
+import { mpesaSetup } from "@/lib/mpesa";
 
 // The POS can be installed as "Sparkle POS" (a desktop or home-screen icon): public/pos.webmanifest,
 // with the icons in public/pos (the approved logo, whole, on a white square; AGENTS §10 rule 13).
@@ -28,5 +29,8 @@ export default async function PosPage() {
   const [store, me] = await Promise.all([getStoreSettings(), getProfile()]);
   const kept = !!me && (await cookies()).get(KEPT_COOKIE)?.value === me.id;
   const first = me && !kept ? loadPosFirst().catch(() => null) : null;
-  return <PosTerminal store={store} cashier={me?.full_name ?? null} userId={me?.id ?? ""} version={Date.now()} first={first} />;
+  // The number a customer pays from their own phone: the till (Buy Goods) or the paybill. Public, not a key.
+  const mpesa = mpesaSetup();
+  const payTo = !mpesa.ready ? null : mpesa.transactionType === "CustomerBuyGoodsOnline" && mpesa.partyB ? { kind: "till" as const, number: mpesa.partyB } : mpesa.shortcode ? { kind: "paybill" as const, number: mpesa.shortcode } : null;
+  return <PosTerminal store={store} cashier={me?.full_name ?? null} userId={me?.id ?? ""} version={Date.now()} first={first} payTo={payTo} />;
 }

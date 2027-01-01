@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — The till number shows at the POS when paying by M-Pesa
+
+- **Why:** Nicholas: a cashier takes M-Pesa two ways, by sending the customer a request, or by reading out the till number for the customer to pay from their own phone; the till number must be on the screen, large, as Safaricom advertises it.
+- **What:** with real M-Pesa on, the M-Pesa step shows "Lipa na M-Pesa · Buy Goods, Till Number 1713359" above the phone and code boxes, online and offline (`PaymentPanel`, `app/admin/pos/terminal.tsx`). The number is the one the server is set up with (`mpesaSetup()`: `MPESA_PARTY_B` for a till, the shortcode for a paybill, passed by `app/admin/pos/page.tsx` as `payTo`); it is public, not a key. Not shown in practice mode, where a real payment would not be recorded.
+- **Not fixed here:** a code typed after paying the till is still refused, because Safaricom has not yet reported any till payment to us (see the entry below).
+- **Tested:** private copy with the till set for display, Pixel 7 and 1366 × 768, online and offline: shown in all four; nothing sent or completed. `tsc`, lint, source tests, build.
+
 ## 2027-01-01 — Claude — A C2B notice that uses an old address leaves a trace
 
 - **Why:** Nicholas paid KES 2 straight to the till (real money) and typed the code at the POS; it was refused because Safaricom never told us of the payment. No C2B notice has ever been recorded. Re-registering the URLs today answered "URLs are already registered" (500.003.1001), so Safaricom holds an address from 2026-12-21; if `MPESA_CALLBACK_TOKEN` changed since, its notices get a silent 404 and we cannot tell that from "never sent".
