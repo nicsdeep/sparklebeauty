@@ -767,7 +767,8 @@ test("POS opens and builds a sale with no internet, and says when it is back", a
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
   await signInAs(page, "cashier");
-  await page.goto("/admin/pos");
+  // Straight from signing in, with no second load: the POS must be kept on this first visit too.
+  await page.waitForURL(/\/admin\/pos/);
   const connection = page.getByRole("button", { name: "Connection" });
   await expect(connection).toContainText("Live with website", { timeout: 30_000 });
   // It can be installed as "Sparkle POS": the page names its app file, and the file and its icons are served.
