@@ -269,6 +269,19 @@ test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the ful
   await expect(drawer.getByRole("link", { name: "Suggestions" })).toBeVisible();
 });
 
+test("a POS sale's receipt shows Print on the first screen of a phone, without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await signInAs(page, "admin");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/admin/pos/sales", { waitUntil: "networkidle" });
+  await page.locator('a[href^="/admin/pos/sales/SPK-"]').filter({ visible: true }).first().click();
+  await page.getByRole("link", { name: "Print Receipt" }).click();
+  await expect(page.locator(".receipt-print")).toBeVisible();
+  // Only looked at: pressing Print would open the printer's own window.
+  await expect(page.getByRole("button", { name: "Print", exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test("admin lists show compact rows on a phone, not a table that scrolls sideways", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");

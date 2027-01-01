@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — Print is on the first screen of every receipt
+
+- **Why:** Maureen could not find how to print a POS receipt. Print was there, but under the receipt: on a phone and on a laptop it was below the screen.
+- **What:** on the POS "Sale complete" screen the buttons (Print, PDF, Share, WhatsApp, Close, New Sale) stay at the bottom of the screen while the receipt scrolls (`ReceiptDialog`, `app/admin/pos/terminal.tsx`). On the three receipt pages (admin order receipt, customer order receipt, `/r/<token>`) `ReceiptActions` now sits above the receipt. Printing itself is unchanged.
+- **Tested:** private copy, phone (Pixel 7) and 1366 × 768: Print is on the first screen in all four places; the printed page is one page, 80 mm wide and as long as the receipt (242 mm for SPK-1330), same as before. The POS screen was reached with an offline sale that was never sent. New smoke test "a POS sale's receipt shows Print on the first screen of a phone…". `tsc`, lint, source tests, build.
+
 ## 2027-01-01 — Claude — M-Pesa works offline at the POS, checked when the internet returns
 
 - **Why:** Nicholas: M-Pesa must also work with no internet, "just like M-Pesa normally does on the small mobile phones". This replaces the same day's "offline is cash only" (#293).

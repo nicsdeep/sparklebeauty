@@ -16,8 +16,9 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ i
       <div className="no-print flex items-center justify-between gap-3">
         <BackLink fallback={`/admin/orders/${id}`} label={`Order ${receipt.number}`} />
       </div>
-      <div className="rounded-3xl bg-surface p-6 print:bg-transparent print:p-0"><ReceiptDocument receipt={receipt} store={store} /></div>
+      {/* Above the receipt, so Print is on the first screen without scrolling. */}
       <ReceiptActions receipt={receipt} store={store} />
+      <div className="rounded-3xl bg-surface p-6 print:bg-transparent print:p-0"><ReceiptDocument receipt={receipt} store={store} /></div>
     </div>
   );
 }
