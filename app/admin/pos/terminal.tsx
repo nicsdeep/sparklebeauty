@@ -58,7 +58,8 @@ const MAX_TENDERS = 5;
 const CART_KEY = "sparkle-pos-cart-v1";
 const METHODS = [["mpesa", Smartphone], ["cash", Banknote], ["card", CreditCard], ["bank_transfer", Landmark]] as const;
 const SHORT_LABEL: Record<PosPaymentMethod, string> = { mpesa: "M-Pesa", cash: "Cash", card: "Card", bank_transfer: "Bank" };
-const isMpesaCode = (v: string) => /^[A-Z0-9]{8,12}$/i.test(v.trim());
+// Ten letters and numbers, starting with a letter: a phone number is never a code.
+const isMpesaCode = (v: string) => /^[A-Z][A-Z0-9]{9}$/i.test(v.trim());
 const newTender = (method: PosPaymentMethod, phone = ""): Tender => ({ id: Math.random().toString(36).slice(2), method, amount: "", phone, reference: "" });
 
 /** Amount each tender pays: typed amounts as entered; the last blank M-Pesa/card/bank one takes the balance. */
@@ -467,7 +468,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   async function charge() {
     setError(null);
     if (!online) {
-      if (!offlineOk || pay.balance > 0) { setError("No internet: take cash, or M-Pesa with its code."); return; }
+      if (!offlineOk || pay.balance > 0) { setError("No internet: cash only."); return; }
       queueOffline();
       return;
     }
@@ -519,7 +520,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
       if (!isNetworkError(e)) { setError("Something went wrong. Please try again."); return; }
       setServerOk(false);
       if (offlineOk && pay.balance === 0) queueOffline();
-      else setError("No internet: take cash, or M-Pesa with its code.");
+      else setError("No internet: cash only.");
     } finally {
       setPending(false);
     }
@@ -681,14 +682,12 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   const promptTenders = tenders.filter((t, i) => t.method === "mpesa" && !t.promptId && !isMpesaCode(t.reference) && pay.amounts[i] > 0);
   const needsPrompt = promptTenders.length > 0;
   const promptAmount = tenders.reduce((a, t, i) => a + (promptTenders.includes(t) ? pay.amounts[i] : 0), 0);
-  // No internet: cash, and M-Pesa the customer sends to the shop's number from their own phone
-  // (M-Pesa needs no internet). Its code from the message is typed here and checked when the sale
-  // reaches the server. Card and bank wait for the connection.
-  const offlineOk = tenders.every((t, i) => t.method === "cash" || (t.method === "mpesa" && (isMpesaCode(t.reference) || pay.amounts[i] === 0)));
-  const paymentProblem = !online && tenders.some((t) => t.method === "card" || t.method === "bank_transfer") ? "Card and bank need internet."
-    : !online && !offlineOk ? "Enter the M-Pesa code."
+  // No internet: cash only. An M-Pesa payment is real only when Safaricom confirms it, which
+  // needs the connection; so do card and bank.
+  const offlineOk = tenders.every((t, i) => t.method === "cash" || pay.amounts[i] === 0);
+  const paymentProblem = !online && !offlineOk ? "No internet: cash only. M-Pesa needs internet."
     : pay.overCharged ? "M-Pesa, card and bank add up to more than the total."
-    : tenders.some((t) => t.method === "mpesa" && !t.promptId && t.reference.trim() && !isMpesaCode(t.reference)) ? "An M-Pesa code is 10 letters and numbers, e.g. SGH7K2LMQP."
+    : tenders.some((t) => t.method === "mpesa" && !t.promptId && t.reference.trim() && !isMpesaCode(t.reference)) ? "Not an M-Pesa code. A code is 10 letters and numbers, e.g. SGH7K2LMQP."
     : promptTenders.some((t) => t.phone.replace(/\D/g, "").length < 9) ? "Enter the M-Pesa number, or the code if already paid."
     : null;
   const canCharge = priced.length > 0 && !pending && !request && allConfirmed && pay.balance === 0 && !paymentProblem;
@@ -776,7 +775,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
             {online ? <span className="size-2.5 rounded-full bg-mint-fg" /> : <WifiOff className="size-4 text-rose-fg" />}
             <span className="max-sm:sr-only">{online ? "Online" : "Offline"}</span>
             <span className={cx("rounded-full px-2 py-0.5 text-xs", syncing ? "bg-info-bg text-info-fg" : conflicts ? "bg-rose-bg text-rose-fg" : waiting ? "bg-amber-bg text-amber-fg" : online && (refreshing || partial) ? "bg-surface text-ink-muted" : online && live === "live" ? "bg-mint-bg text-mint-fg" : "bg-surface text-ink-muted")}>
-              {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash or M-Pesa code"}
+              {syncing ? `Syncing ${waiting}…` : conflicts ? `${conflicts} need attention` : waiting ? `${waiting} waiting to sync` : online ? (partial ? "Loading all products…" : refreshing ? "Updating stock…" : live === "live" ? "Live with website" : "Connecting…") : "Cash only"}
             </span>
           </button>
         </div>
@@ -980,7 +979,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
         {METHODS.map(([m]) => {
           const on = step === "pay" && tenders.length === 1 && tenders[0].method === m;
           return (
-            <button key={m} type="button" disabled={!priced.length || pending || (!online && m !== "cash" && m !== "mpesa")} onClick={() => payWith(m)} title={!online && m !== "cash" && m !== "mpesa" ? "Needs a connection" : undefined} aria-pressed={on}
+            <button key={m} type="button" disabled={!priced.length || pending || (!online && m !== "cash")} onClick={() => payWith(m)} title={!online && m !== "cash" ? "Needs internet" : undefined} aria-pressed={on}
               className={cx(foot, m === "mpesa" ? "border-mint-fg bg-mint-fg text-white hover:opacity-90" : m === "cash" ? "border-brand-600 bg-brand-600 text-white hover:bg-brand-700" : "border-ink bg-white text-ink hover:bg-surface", on && ringed)}>
               {SHORT_LABEL[m]}
             </button>
@@ -1091,7 +1090,7 @@ function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpes
             )}
             {(split || !chosenBelow) && <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={`Payment ${i + 1} method`}>
               {METHODS.map(([m, Icon]) => {
-                const disabled = !online && m !== "cash" && m !== "mpesa";
+                const disabled = !online && m !== "cash";
                 return (
                   <button key={m} role="radio" aria-checked={t.method === m} disabled={disabled} onClick={() => onUpdate(t.id, { method: m, reference: "" })}
                     title={disabled ? "Needs a connection" : undefined}
@@ -1117,17 +1116,11 @@ function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpes
                 ))}
               </div>
             )}
-            {t.method === "mpesa" && !t.promptId && !online && (
-              <div className="space-y-2">
-                <input value={t.reference} onChange={(e) => onUpdate(t.id, { reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) })}
-                  className={cx(inputClass, "font-mono")} placeholder="M-Pesa code from the customer's message" aria-label="M-Pesa code from the customer's message" />
-              </div>
-            )}
             {t.method === "mpesa" && !t.promptId && online && (
               <div className="grid grid-cols-2 gap-2">
                 <input value={t.phone} onChange={(e) => onUpdate(t.id, { phone: e.target.value })} className={inputClass} placeholder={mpesaLive ? "Customer's M-Pesa number" : "Customer M-Pesa number"}
                   inputMode="tel" aria-label="M-Pesa phone" disabled={isMpesaCode(t.reference)} />
-                <input value={t.reference} onChange={(e) => onUpdate(t.id, { reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) })}
+                <input value={t.reference} onChange={(e) => onUpdate(t.id, { reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) })}
                   className={cx(inputClass, "font-mono")} placeholder="or M-Pesa code" aria-label="M-Pesa code, if the customer already paid" />
               </div>
             )}
