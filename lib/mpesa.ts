@@ -238,7 +238,8 @@ export async function registerC2bUrls() {
   const res = await post("/mpesa/c2b/v2/registerurl", {
     ShortCode: c.shortcode, ResponseType: "Completed", ConfirmationURL: urls.confirmation, ValidationURL: urls.validation,
   });
-  const ok = res.ok && String(res.body.ResponseCode ?? res.body.responseCode ?? "") === "0";
+  // Safaricom answers success as "0" or, from this address, "00000000".
+  const ok = res.ok && /^0+$/.test(String(res.body.ResponseCode ?? res.body.responseCode ?? ""));
   // The audit trail gets the URLs with the token masked.
   const masked = callbackUrls(false);
   return { ok, message: String(res.body.ResponseDescription ?? res.body.errorMessage ?? `HTTP ${res.status}`),

@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-01 — Claude — Real M-Pesa switched on; the C2B registration answer is read correctly
+
+- **Live:** at Nicholas's request ("switch on from practice mode to real request so that I can do the testing"), real M-Pesa was switched on through Admin, Payments (`payment_set_live`; `store_settings.mpesa_live` is now true). Checkout and the POS send real requests; the simulated payment is refused.
+- **Found:** the C2B registration of 2026-12-21 was logged as `failed`, but Safaricom had answered `ResponseCode "00000000"`, "Success". `registerC2bUrls()` (`lib/mpesa.ts`) accepted only `"0"`. It now accepts any all-zero code. The old log row is left as it was written.
+- **Not known yet:** whether Safaricom sends the shop each direct payment to the till (no `c2b` row has ever arrived). One real payment straight to the till will show it; typed codes at the POS depend on it.
+- **Tested:** `tsc`, lint, source tests, build.
+
 ## 2027-01-01 — Claude — Only real M-Pesa at the POS; offline is cash only
 
 - **Why:** Nicholas tested the installed POS offline and typed a phone number as the M-Pesa code: the POS said "Saved on this device". He requires that a payment which is not real is refused.
