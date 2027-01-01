@@ -90,8 +90,12 @@ export type PosCatalog = {
  * update or a finished sale gives a new `version`). While a reload runs, the till keeps working
  * with what it has.
  */
-export function PosTerminal({ store, cashier, userId, version, first }: {
+/** Where a customer pays M-Pesa from their own phone: the shop's till (Buy Goods) or paybill number. */
+export type PayTo = { kind: "till" | "paybill"; number: string };
+
+export function PosTerminal({ store, cashier, userId, version, first, payTo = null }: {
   store: StoreSettings; cashier: string | null; userId: string; version: number;
+  payTo?: PayTo | null;
   /** The first screen, sent with the page to a device that has no kept list (null otherwise). */
   first: Promise<PosCatalog | null> | null;
 }) {
@@ -143,7 +147,7 @@ export function PosTerminal({ store, cashier, userId, version, first }: {
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
-  if (catalog) return <Till {...catalog} store={store} cashier={cashier} userId={userId} refreshing={fromDevice} partial={!!catalog.partial} unreachable={failed} signedOut={signedOut} onReachable={retry} />;
+  if (catalog) return <Till {...catalog} store={store} cashier={cashier} userId={userId} payTo={payTo} refreshing={fromDevice} partial={!!catalog.partial} unreachable={failed} signedOut={signedOut} onReachable={retry} />;
   return (
     <div className="grid min-h-[60vh] place-items-center lg:h-[calc(100dvh-6.5rem-1px)] lg:min-h-0" role="status" aria-live="polite">
       {first && <Suspense fallback={null}><FirstScreen data={first} onData={showFirst} /></Suspense>}
@@ -167,7 +171,8 @@ function FirstScreen({ data, onData }: { data: Promise<PosCatalog | null>; onDat
   return null;
 }
 
-function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, userId, activity, refreshing, partial, unreachable, signedOut, onReachable }: PosCatalog & {
+function Till({ items, categories, customers, walkInSheet, threshold, store, cashier, userId, payTo, activity, refreshing, partial, unreachable, signedOut, onReachable }: PosCatalog & {
+  payTo: PayTo | null;
   /** Who is signed in: a sale being built belongs to that person only. */
   userId: string;
   store: StoreSettings; cashier: string | null; refreshing: boolean; partial: boolean;
@@ -932,7 +937,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
               </>
             ) : (
               <>
-                <PaymentPanel chosenBelow={wide} tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0} mpesaLive={mpesaLive}
+                <PaymentPanel chosenBelow={wide} tenders={tenders} pay={pay} online={online} total={total} hasItems={priced.length > 0} mpesaLive={mpesaLive} payTo={payTo}
                   onUpdate={updateTender} onAdd={addTender} onRemove={removeTender} onBack={() => { setStep("cart"); setMpesaSent(false); setRequest(null); }} />
                 {request && (
                   <MpesaRequest key={request.id} id={request.id} phone={request.phone} amount={request.amount}
@@ -1062,12 +1067,14 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
 /** The notes a customer hands over (Nicholas, 2026-12-27). Tapping one adds it to the cash received. */
 const CASH_NOTES = [50, 100, 200, 500, 1000];
 
-function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpesaLive, onUpdate, onAdd, onRemove, onBack }: {
+function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpesaLive, payTo, onUpdate, onAdd, onRemove, onBack }: {
   /** A computer: the way of paying is chosen in the row along the foot of the screen, so it is not offered again here. */
   chosenBelow: boolean;
   tenders: Tender[]; pay: ReturnType<typeof settle>; online: boolean; total: number; hasItems: boolean;
   /** Real M-Pesa is on: only the code from the customer's message is asked for. */
   mpesaLive: boolean;
+  /** Shown large with real M-Pesa on, for the cashier to read out to a customer paying from their own phone. */
+  payTo: PayTo | null;
   onUpdate: (id: string, patch: Partial<Tender>) => void; onAdd: (m: PosPaymentMethod) => void; onRemove: (id: string) => void;
   /** Back to the cart (discount, customer, suspend). */
   onBack: () => void;
@@ -1116,6 +1123,13 @@ function PaymentPanel({ chosenBelow, tenders, pay, online, total, hasItems, mpes
                   <button key={n} type="button" onClick={() => onUpdate(t.id, { amount: String((Number(t.amount) || 0) + n) })} aria-label={`Add ${n} shillings`}
                     className="h-10 rounded-xl border border-line bg-white text-sm font-semibold transition hover:border-brand-200 active:bg-brand-50">{n.toLocaleString("en-KE")}</button>
                 ))}
+              </div>
+            )}
+            {t.method === "mpesa" && !t.promptId && mpesaLive && payTo && (
+              <div className="rounded-2xl bg-mint-bg px-4 py-3 text-center text-mint-fg" role="group" aria-label={payTo.kind === "till" ? "Till number for the customer" : "Paybill number for the customer"}>
+                <p className="text-sm font-bold uppercase tracking-wide">Lipa na M-Pesa · {payTo.kind === "till" ? "Buy Goods" : "Pay Bill"}</p>
+                <p className="text-sm">{payTo.kind === "till" ? "Till Number" : "Business Number"}</p>
+                <p className="font-mono text-4xl font-bold tracking-[0.12em] text-ink">{payTo.number}</p>
               </div>
             )}
             {t.method === "mpesa" && !t.promptId && !online && (
