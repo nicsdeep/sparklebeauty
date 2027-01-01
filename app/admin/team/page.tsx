@@ -8,7 +8,7 @@ import { Badge, Card, PageHeader, buttonClass, cx } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { roleLabel, type TeamUser } from "@/lib/team";
+import { roleLabel, type Role, type TeamUser } from "@/lib/team";
 import { UserForm } from "./user-form";
 
 export const metadata: Metadata = { title: "Team" };
@@ -23,7 +23,8 @@ export default async function TeamUsersPage({ searchParams }: { searchParams: Pr
   const profile = await requireStaff("/admin/team");
   if (profile.role !== "admin") redirect("/admin");
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_list_users");
+  const [{ data, error }, { data: roleRows }] = await Promise.all([supabase.rpc("admin_list_users"), supabase.from("roles").select("id, name, builtin").order("created_at")]);
+  const roles = (roleRows ?? []) as Role[];
   const users = (data ?? []) as TeamUser[];
   const chosen = sp.user === "new" ? null : users.find((u) => u.id === sp.user) ?? null;
   const open = sp.user === "new" || !!chosen;
@@ -44,7 +45,7 @@ export default async function TeamUsersPage({ searchParams }: { searchParams: Pr
               <PhoneRow key={u.id} href={`/admin/team?user=${u.id}`} title={<>{u.full_name}{u.id === profile.id && <span className="font-normal text-ink-muted"> (you)</span>}</>}
                 lead={<span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-sm font-bold text-brand-700" aria-hidden>{initials(u)}</span>}
                 meta={<>Last sign-in: {last(u)}</>}>
-                <Badge tone={u.role === "admin" ? "brand" : "info"}>{roleLabel(u.role)}</Badge>{status(u)}
+                <Badge tone={u.role === "admin" ? "brand" : "info"}>{roleLabel(u.role_name)}</Badge>{status(u)}
               </PhoneRow>
             ))}
           </PhoneRows>
@@ -60,7 +61,7 @@ export default async function TeamUsersPage({ searchParams }: { searchParams: Pr
                       {u.id === profile.id && <span className="text-ink-muted"> (you)</span>}
                       <span className="block text-sm text-ink-muted">{u.username ?? u.email}</span>
                     </td>
-                    <td className="px-3 py-2.5"><Badge tone={u.role === "admin" ? "brand" : "info"}>{roleLabel(u.role)}</Badge></td>
+                    <td className="px-3 py-2.5"><Badge tone={u.role === "admin" ? "brand" : "info"}>{roleLabel(u.role_name)}</Badge></td>
                     <td className="px-3 py-2.5">{status(u)}</td>
                     <td className="whitespace-nowrap px-5 py-2.5 text-ink-muted">{last(u)}</td>
                   </tr>
@@ -73,7 +74,7 @@ export default async function TeamUsersPage({ searchParams }: { searchParams: Pr
           {open ? (
             <>
               <Link href="/admin/team" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 xl:hidden"><ChevronLeft className="size-4" aria-hidden /> Team</Link>
-              <UserForm key={chosen?.id ?? "new"} user={chosen} isSelf={chosen?.id === profile.id} lastSignIn={chosen ? last(chosen) : null} />
+              <UserForm key={chosen?.id ?? "new"} user={chosen} roles={roles} isSelf={chosen?.id === profile.id} lastSignIn={chosen ? last(chosen) : null} />
             </>
           ) : (
             <Card className="p-5 text-ink-muted">Choose a person to see and change their details, or add a new user.</Card>

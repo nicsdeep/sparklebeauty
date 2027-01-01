@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { can, getProfile } from "@/lib/auth";
+import { can, getProfile, getRoleName } from "@/lib/auth";
 import { whatsappHref } from "@/lib/store-types";
 import { DEVELOPER_WHATSAPP, SUPPORT_TOPICS, pageName, topicLabel } from "@/lib/support";
 import { roleLabel } from "@/lib/team";
@@ -41,7 +41,7 @@ export async function developerHelpLink(topic: string, message: string, page: st
     if (error) return { ok: false, error: "The pictures could not be attached. Please try again." };
     links = (data ?? []).map((d) => d.signedUrl).filter(Boolean) as string[];
   }
-  const text = [`Hello Nicholas, I need help with the Sparkle system.`, `From: ${profile!.full_name || "Sparkle team"} (${roleLabel(profile!.role)})`, `About: ${topicLabel(topic)}`,
+  const text = [`Hello Nicholas, I need help with the Sparkle system.`, `From: ${profile!.full_name || "Sparkle team"} (${roleLabel(await getRoleName())})`, `About: ${topicLabel(topic)}`,
     `Page: ${pageName(page.startsWith("/admin") ? page : null)}`, "", message.trim().slice(0, 1000),
     ...(links.length ? ["", links.length === 1 ? "Picture:" : "Pictures:", ...links] : [])].join("\n");
   return { ok: true, data: whatsappHref(DEVELOPER_WHATSAPP, text) };

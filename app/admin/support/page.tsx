@@ -4,7 +4,7 @@ import { Headset } from "lucide-react";
 import { ViewTabs } from "@/components/admin/rows";
 import { WhatsAppLogo } from "@/components/shop/social-icons";
 import { Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui";
-import { getPermissions, getProfile, requireStaff } from "@/lib/auth";
+import { getPermissions, getProfile, getRoleName, requireStaff } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { homeFor } from "@/lib/permissions";
 import { whatsappHref } from "@/lib/store-types";
@@ -15,7 +15,7 @@ import { AskForm, ReplyForm } from "./forms";
 
 export const metadata: Metadata = { title: "Support" };
 
-type Person = { full_name: string | null; role: string } | null;
+type Person = { full_name: string | null; roles: { name: string } | null } | null;
 type Thread = {
   id: string; sender: string; topic: string; page: string | null; status: "new" | "solved"; created_at: string; last_from_sender: boolean;
   from: Person;
@@ -43,7 +43,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
 
   // Row Level Security decides what comes back: a person's own requests, or all for an answerer.
   let query = supabase.from("support_requests")
-    .select("id, sender, topic, page, status, created_at, last_from_sender, from:profiles!support_requests_sender_fkey(full_name, role), messages:support_messages(id, author, body, pictures, created_at, by:profiles!support_messages_author_fkey(full_name, role))")
+    .select("id, sender, topic, page, status, created_at, last_from_sender, from:profiles!support_requests_sender_fkey(full_name, roles(name)), messages:support_messages(id, author, body, pictures, created_at, by:profiles!support_messages_author_fkey(full_name, role))")
     .order("last_message_at", { ascending: false }).order("created_at", { referencedTable: "support_messages", ascending: true }).limit(50);
   if (answers) query = query.eq("status", tab === "solved" ? "solved" : "new");
   const [{ data }, { count: waiting }, { count: solved }] = await Promise.all([
@@ -56,19 +56,19 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const paths = threads.flatMap((t) => t.messages.flatMap((m) => m.pictures ?? []));
   const { data: signed } = paths.length ? await supabase.storage.from("support").createSignedUrls(paths, 3600) : { data: [] };
   const pictureUrl = new Map((signed ?? []).filter((s) => s.path && s.signedUrl).map((s) => [s.path as string, s.signedUrl as string]));
-  const who = `${profile!.full_name || "Sparkle team"} (${roleLabel(profile!.role)})`;
+  const who = `${profile!.full_name || "Sparkle team"} (${roleLabel(await getRoleName())})`;
 
   const thread = (t: Thread) => {
     const name = t.from?.full_name || "Team member";
     const mine = t.sender === me;
     // For the developer: the whole problem in one WhatsApp message.
-    const forDeveloper = whatsappHref(DEVELOPER_WHATSAPP, `Hello Nicholas, a problem reported in the Sparkle system:\nFrom: ${name} (${roleLabel(t.from?.role ?? "")})\nAbout: ${topicLabel(t.topic)}\nPage: ${pageName(t.page)}\nWhen: ${formatDateTime(t.created_at)}\n\n${t.messages.map((m) => `${m.author === t.sender ? name : "Admin"}: ${m.body}${(m.pictures ?? []).map((path) => (pictureUrl.get(path) ? `\n${pictureUrl.get(path)}` : "")).join("")}`).join("\n")}`);
+    const forDeveloper = whatsappHref(DEVELOPER_WHATSAPP, `Hello Nicholas, a problem reported in the Sparkle system:\nFrom: ${name} (${roleLabel(t.from?.roles?.name)})\nAbout: ${topicLabel(t.topic)}\nPage: ${pageName(t.page)}\nWhen: ${formatDateTime(t.created_at)}\n\n${t.messages.map((m) => `${m.author === t.sender ? name : "Admin"}: ${m.body}${(m.pictures ?? []).map((path) => (pictureUrl.get(path) ? `\n${pictureUrl.get(path)}` : "")).join("")}`).join("\n")}`);
     return (
       <li key={t.id} className="flex gap-3 border-t border-line px-5 py-4 first:border-t-0">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-[13px] font-bold text-white max-sm:hidden" aria-hidden>{initials(name)}</span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <strong>{mine ? "You" : name}</strong>{!mine && <span className="text-ink-muted">· {roleLabel(t.from?.role ?? "")}</span>}
+            <strong>{mine ? "You" : name}</strong>{!mine && <span className="text-ink-muted">· {roleLabel(t.from?.roles?.name)}</span>}
             {t.status === "solved" ? <Badge tone="mint">Solved</Badge> : (answers ? t.last_from_sender : !t.last_from_sender) ? <Badge tone="brand">{answers ? "New" : "Answered"}</Badge> : <Badge>{answers ? "Answered" : "Sent"}</Badge>}
           </p>
           <p className="text-sm text-ink-muted">{topicLabel(t.topic)} · {pageName(t.page)} · {formatDateTime(t.created_at)}</p>

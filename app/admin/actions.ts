@@ -1,6 +1,5 @@
 "use server";
 
-import { TEAM_ROLES } from "@/lib/team";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { CATALOG_TAG } from "@/lib/catalog-tag";
 import { createClient } from "@/lib/supabase/server";
@@ -388,7 +387,7 @@ export async function saveStaffUser(formData: FormData): Promise<ActionResult<st
     p_email: text(formData, "email"),
     p_full_name: text(formData, "full_name"),
     p_phone: text(formData, "phone") || null,
-    p_role: TEAM_ROLES.some((r) => r.key === text(formData, "role")) ? text(formData, "role") : "cashier",
+    p_role_id: text(formData, "role"),
     p_password: String(formData.get("password") ?? "") || null,
     p_username: text(formData, "username") || null,
   });
@@ -406,11 +405,29 @@ export async function setUserActive(userId: string, active: boolean): Promise<Ac
 }
 
 /** Ticks or unticks one permission for a role. The database refuses anyone but an admin. */
-export async function setRolePermission(role: string, permission: string, allowed: boolean, limit: number | null): Promise<ActionResult> {
+export async function setRolePermission(roleId: string, permission: string, allowed: boolean, limit: number | null): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_role_permission", { p_role: role, p_permission: permission, p_allowed: allowed, p_limit: limit });
+  const { error } = await supabase.rpc("set_role_permission", { p_role_id: roleId, p_permission: permission, p_allowed: allowed, p_limit: limit });
   if (error) return fail(error);
-  revalidatePath("/admin/team/roles");
+  revalidatePath("/admin/team/roles", "layout");
+  return { ok: true, data: undefined };
+}
+
+/** Adds a role, or renames one the Admin made. Returns the role's id. */
+export async function saveRole(name: string, id: string | null): Promise<ActionResult<string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("role_save", { p_name: name, p_id: id });
+  if (error) return fail(error);
+  revalidatePath("/admin/team", "layout");
+  return { ok: true, data: data as string };
+}
+
+/** Deletes a role the Admin made. The database refuses while anyone is on it. */
+export async function deleteRole(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("role_delete", { p_id: id });
+  if (error) return fail(error);
+  revalidatePath("/admin/team", "layout");
   return { ok: true, data: undefined };
 }
 

@@ -58,7 +58,11 @@ export function describeActivity(r: ActivityRow): { text: string; note: string |
     const after = (d.after ?? {}) as { allowed?: boolean; limit?: number | null }, before = (d.before ?? {}) as { allowed?: boolean; limit?: number | null };
     return { text: `${after.allowed ? "Allowed" : "Stopped"} ${words(String(d.role ?? "a role"))}: ${str(d.label) ?? str(d.permission) ?? ""}`,
       note: `Before: ${before.allowed ? "allowed" : "not allowed"}${before.limit != null ? ` up to ${before.limit}%` : ""} · After: ${after.allowed ? "allowed" : "not allowed"}${after.limit != null ? ` up to ${after.limit}%` : ""}`,
-      href: `/admin/team/roles?role=${String(d.role ?? "")}`, tone: "amber" };
+      href: "/admin/team/roles", tone: "amber" };
+  }
+  if (r.action === "role.created" || r.action === "role.renamed" || r.action === "role.deleted") {
+    return { text: `${verb === "created" ? "Added" : verb === "renamed" ? "Renamed" : "Deleted"} the role ${str(d.role) ?? ""}`, note: str(d.before) ? `Before: ${str(d.before)}` : null,
+      href: "/admin/team/roles", tone: verb === "deleted" ? "rose" : "amber" };
   }
   if (r.action === "settings.updated") return { text: "Changed the shop settings", note: Array.isArray(d.changed) ? d.changed.map((c) => words(String(c))).join(", ") : null, href: "/admin/settings", tone: "amber" };
   return { text: words(r.action), note: null, href: null, tone: "neutral" };
