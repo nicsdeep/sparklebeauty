@@ -209,10 +209,40 @@ async function readShop(args: Record<string, unknown>, supabase: SupabaseClient)
  * it afresh (`getStock`) and drops what has sold out (`inStockOnly`), and the cart and checkout
  * price and check stock on the server. A change made in Admin clears it at once.
  */
-const rememberedShop = unstable_cache(
-  (key: string) => readShop(JSON.parse(key), createPublicClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })),
+const freshShop = unstable_cache(
+  (key: string) => patiently(() => readShop(JSON.parse(key), createPublicClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } }))),
   ["shop-search"], { revalidate: 60, tags: [CATALOG_TAG] },
 );
+
+/**
+ * A busy moment at the database (many pages asking at once, straight after a site update) must
+ * not put "Something went wrong" in front of a customer (Nicholas, 2027-01-02): the search is
+ * tried again twice, a little later each time.
+ */
+async function patiently<T>(read: () => Promise<T>): Promise<T> {
+  for (const pause of [400, 1200]) {
+    try { return await read(); } catch { await new Promise((done) => setTimeout(done, pause)); }
+  }
+  return read();
+}
+
+// The last answer this server gave for each search. Shown only if the database still cannot
+// answer after the tries above: the same products a visitor saw a moment ago, with today's stock
+// applied as always, instead of an error page.
+const lastGood = new Map<string, ShopAnswer>();
+
+async function rememberedShop(key: string): Promise<ShopAnswer> {
+  try {
+    const answer = await freshShop(key);
+    if (lastGood.size > 200) lastGood.clear();
+    lastGood.set(key, answer);
+    return answer;
+  } catch (error) {
+    const kept = lastGood.get(key);
+    if (kept) return kept;
+    throw error;
+  }
+}
 
 export type Review = { id: string; reviewer_name: string; rating: number; body: string; created_at: string };
 

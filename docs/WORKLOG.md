@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — The shop's pages no longer fail at a busy moment
+
+- **Why:** Nicholas: "Something went wrong" must never appear. `error_log` showed the real cause behind most of them: "Shop search failed: canceling statement due to statement timeout" on `/`, `/shop` and a product page, each time many pages asked the database at once (straight after a release, when nothing is remembered yet). Alone, `shop_search()` takes about half a second; a visitor's statement was allowed 3 seconds.
+- **What:** (1) migration `20270102120000_visitor_statement_timeout.sql`: the `anon` role gets 8 seconds, as `authenticated` has. (2) `lib/catalog.ts`: a remembered shop search is tried three times (`patiently()`), and if the database still cannot answer, the last answer this server gave for the same search is shown (`lastGood`), with stock applied afresh as always, instead of an error.
+- **Not done:** making `shop_search()` itself faster (it recomputes every filter count on each call). Worth doing before traffic grows; noted in Known issues.
+- **Tested:** rollback-only trial of the role change on live; `tsc`, lint, source tests, build; private copy pages load.
+- **Migration to apply after merge:** `20270102120000_visitor_statement_timeout.sql`.
+
 ## 2027-01-02 — Claude — Signing out never shows "Something went wrong"
 
 - **Why:** Nicholas signed out and got the full-page "Something went wrong" screen, minutes after a release. The server logged no error: the page he was on was loaded before the release, and sign-out (a server action that redirected) tried to move to the new site inside the old page's program.

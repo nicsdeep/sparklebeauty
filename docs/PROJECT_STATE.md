@@ -346,6 +346,7 @@ Migrations, in order:
 85. `20270101190000_search_by_list_name.sql`: `product_variants.list_name` (the name as written in the shop's own product list; searched, never shown); `shop_search()` and `admin_product_search()` also look in it, and the Admin search in the barcode.
 86. `20270101191000_list_names.sql`: data only: the list name of 3,595 options, matched by the old POS code (names only, no costs).
 87. `20270102090000_payment_integration.sql`: table `payment_integration` (one row, RLS, no policies) and `payment_integration_save()`, `payment_integration_status()`, `payment_integration_read()` (service role only): the shop's M-Pesa details set in Admin, Settings, Payment integration, the three keys encrypted by the server.
+88. `20270102120000_visitor_statement_timeout.sql`: the `anon` role's statement timeout goes from 3 s to 8 s (the same as `authenticated`), after the shop search timed out for visitors at busy moments.
 
 Tables in `public`, all with RLS on:
 - **People:**
@@ -501,6 +502,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
+- `shop_search()` takes about half a second by itself (it recomputes every filter count on each call) and slowed past the old 3-second limit when many pages asked at once. Since 2027-01-02 visitors get 8 seconds, the shop retries, and shows its last answer if the database cannot reply; the function itself should still be made faster before traffic grows.
 - **The two price lists are not in a migration.** `pricing_tiers` (`retail`, `wholesale`) was filled before the first migration was written, so a database built only from `supabase/migrations/` has none; `scripts/concurrency/build-db.sh` adds them. A future migration should insert them if missing (found 2026-12-28).
 - **Some database functions are stored with Windows line endings** on the live database (e.g. `pos_suspend_sale`). A migration that edits a function by text must strip them first, as `20261228190000` does.
 - **Concurrency limits known today** are rows J2 and J3 in `docs/COMPLETENESS.md`.
