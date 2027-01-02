@@ -44,3 +44,31 @@ export function ActionForm({ action, forgetsPos, done, className, children }: {
     </form>
   );
 }
+
+/** Where the sign-out form posts (app/api/auth/sign-out/route.ts). */
+const SIGN_OUT = "/api/auth/sign-out";
+
+/**
+ * Sign out. A plain form post, not a server action: the browser loads the shop's first page in
+ * full, so it never fails on a page opened before the site was updated. Works with SubmitButton.
+ */
+export function SignOutForm({ forgetsPos, className, children }: {
+  /** Staff: the POS kept on this computer for offline use is removed first, so it never opens as someone else. */
+  forgetsPos?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [pending, setPending] = useState(false);
+  return (
+    <form method="post" action={SIGN_OUT} className={className} onSubmit={(e) => {
+      if (pending) { e.preventDefault(); return; }
+      setPending(true);
+      if (!forgetsPos) return; // the browser posts the form itself
+      e.preventDefault();
+      const form = e.currentTarget;
+      void forgetPosOffline().catch(() => undefined).then(() => form.submit());
+    }}>
+      <Pending.Provider value={pending}>{children}</Pending.Provider>
+    </form>
+  );
+}

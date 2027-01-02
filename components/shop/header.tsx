@@ -10,9 +10,8 @@ import { SparkleAiButton } from "@/components/shop/sparkle-ai";
 import { cx } from "@/components/ui";
 import { useCart } from "@/lib/cart";
 import { AnnouncementBar, type BarMessage } from "@/components/shop/announcement-bar";
-import { ActionForm } from "@/components/action-form";
+import { SignOutForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
-import { signOut } from "@/app/login/actions";
 import { createClient } from "@/lib/supabase/client";
 
 export const NAV = [
@@ -234,11 +233,11 @@ export function ShopHeader({ userName, isStaff, announcements }: { userName: str
               <Link href="/account" onClick={closeMenu} className="flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-sm font-semibold hover:bg-brand-50/60">
                 <User className="size-5 shrink-0 text-brand-600" aria-hidden /> <span className="truncate">{userName.split(" ")[0]}</span>
               </Link>
-              <ActionForm action={signOut}>
+              <SignOutForm>
                 <SubmitButton unstyled className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-left text-sm font-semibold text-ink-muted hover:bg-brand-50/60">
                   <LogOut className="size-5 shrink-0" aria-hidden /> Sign Out
                 </SubmitButton>
-              </ActionForm>
+              </SignOutForm>
             </div>
           ) : (
             <Link href="/login" onClick={closeMenu} className="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-sm font-semibold text-white hover:bg-brand-700">
