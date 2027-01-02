@@ -334,6 +334,25 @@ test("admin orders: compact rows and a filter sheet on a phone, a preview drawer
   await expect(preview).toBeHidden();
 });
 
+test("a suspended sale's Preview shows its slip over the list: not paid, not a receipt, Print only", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await signInAs(page, "admin");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  // An ended one from History: only looked at, so nothing held is touched.
+  await page.goto("/admin/pos/suspended?tab=history");
+  await page.locator("main table tbody tr").first().getByRole("button", { name: "Preview", exact: true }).click();
+  const slip = page.getByRole("dialog", { name: "Suspended sale", exact: true });
+  await expect(slip.getByRole("heading", { name: "SUSPENDED SALE" })).toBeVisible();
+  await expect(slip.getByText("Not paid · This is not a receipt")).toBeVisible();
+  await expect(slip.getByRole("button", { name: "Print", exact: true })).toBeVisible();
+  await expect(slip.getByRole("button", { name: "Download" })).toHaveCount(0);
+  await expect(slip.getByText("Share on WhatsApp")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(slip).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/pos\/suspended\?tab=history$/);
+});
+
 test("admin lists open a preview drawer beside the list on a desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/login");
