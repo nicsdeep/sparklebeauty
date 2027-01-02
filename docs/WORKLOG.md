@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — The sold-out suggestions check follows the new search list
+
+- **Why:** after #311 the live-site run failed one test (49 passed): "search suggestions leave out a sold-out product" pretended a product was sold out by editing the browser's stock answers, which the browser no longer asks for. The shop itself was right.
+- **What:** the test now checks the real thing: the products the box may suggest (`/api/search-index`) are exactly as many as the Shop page counts (in stock only), and the browser reads no products table to suggest. AGENTS §10 rule 14 names where suggestions are built.
+- **Tested:** that test alone against the live shop: passed.
+
 ## 2027-01-02 — Claude — Back on the title's line, the receipt view as one piece, search suggestions in one request
 
 - **Why:** Nicholas: save the Back button's line on the Shop page; the receipt's buttons looked like a separate box laid over it, "PDF" should say Download, and the WhatsApp number box cut its words; the owner finds search slow, and each browser was reading the whole catalogue (about ten requests) before it could suggest anything.
