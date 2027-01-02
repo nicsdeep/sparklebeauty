@@ -228,14 +228,14 @@ export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus
             // Escape closes the suggestions; it must not also clear the box (search inputs do that natively).
             else if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
           }}
-          className={cx("w-full pl-11 pr-10 outline-none", inputClassName)} autoComplete="off" />
+          className={cx("w-full text-ellipsis pl-11 pr-10 outline-none", inputClassName)} autoComplete="off" />
         {live && q && !loading && (
           <button type="button" onClick={() => { typing.current = true; setQ(""); setOpen(false); }} aria-label="Clear search"
             className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:bg-surface"><X className="size-4" /></button>
         )}
         {loading && <Loader2 className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-ink-muted" aria-hidden />}
         </div>
-        {button && <button type="submit" className="shrink-0 rounded-full bg-brand-600 px-6 text-base font-bold text-white shadow-sm transition hover:bg-brand-700">Search</button>}
+        {button && <button type="submit" className="hidden shrink-0 sm:block rounded-full bg-brand-600 px-6 text-base font-bold text-white shadow-sm transition hover:bg-brand-700">Search</button>}
         {scope === "shop" && <SparkleAiButton />}
       </form>
       {show && (

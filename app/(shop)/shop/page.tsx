@@ -5,9 +5,10 @@ import { CATEGORY_ICONS } from "@/components/shop/category-icons";
 import { SearchSuggest } from "@/components/search-suggest";
 import { ProductGrid } from "@/components/shop/product-card";
 import { cardsPerShopPage } from "@/lib/cards";
+import { categoryIcon, categoryName, categoryTile } from "@/components/shop/category-tile";
 import { ActiveFilters, FilterButton, FilterPanel, MoreCategories, SortMenu, type ShopCategory } from "@/components/shop/shop-controls";
 import { Pagination } from "@/components/admin/list-controls";
-import { EmptyState, cx } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { getCategories, getStock, getWishlistIds, searchShop, inStockOnly } from "@/lib/catalog";
 import type { ShopQuery } from "@/lib/shop-filters";
 import { pageParams } from "@/lib/pagination";
@@ -57,25 +58,26 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="-mt-2 md:mt-0">
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl">{title}</h1>
-      <p className="mt-0.5 text-ink-muted">{total} product{total === 1 ? "" : "s"}</p>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl">{title}</h1>
+        <p className="text-ink-muted">{total} product{total === 1 ? "" : "s"}</p>
+      </div>
 
-      <SearchSuggest scope="shop" live id="search" placeholder="Search products, brands, categories..." defaultValue={sp.q ?? ""}
-        className="mt-3 max-w-2xl" inputClassName="h-12 rounded-full border border-line bg-white text-[16px] shadow-[0_1px_6px_-2px_rgba(31,26,29,0.08)] focus:border-brand-500 [&::-webkit-search-cancel-button]:hidden" />
+      {/* The one shop search (Nicholas, 2027-01-02): the same box, Search button and Sparkle AI, at the same width, as on the home page and above every other shop page. */}
+      <SearchSuggest scope="shop" button live id="search" placeholder="Search for wigs, braids, skincare…" defaultValue={sp.q ?? ""}
+        className="mx-auto mt-3 w-full max-w-3xl" inputClassName="h-12 rounded-full border border-line bg-white text-base focus:border-brand-500 [&::-webkit-search-cancel-button]:hidden" />
 
-      {/* Quick categories: one compact row; the rest are under More */}
+      {/* Quick categories: small tiles on a phone, one row of equal buttons across the page from tablets up; the rest are under More. */}
       <nav aria-label="Categories" className="mt-3">
-        <ul className="flex justify-between gap-1 sm:justify-start sm:gap-3">
+        <ul className="grid grid-cols-5 gap-1 sm:gap-3">
           {quick.map((c) => {
             const { Icon } = TILE[c.slug] ?? { Icon: LayoutGrid };
             const active = sp.category === c.slug || c.children.some((ch) => ch.slug === sp.category);
             return (
               <li key={c.slug}>
-                <Link href={active ? "/shop" : `/shop?category=${c.slug}`} aria-current={active ? "page" : undefined} className="group flex w-[54px] shrink-0 flex-col min-[375px]:w-[62px] min-[390px]:w-[68px] items-center gap-1 text-center sm:w-[84px]">
-                  <span className={cx("grid size-12 place-items-center rounded-2xl transition sm:size-14", active ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-600 group-hover:bg-brand-100")}>
-                    <Icon className="size-[22px]" />
-                  </span>
-                  <span className={cx("text-xs leading-tight sm:text-sm", active ? "font-semibold text-brand-700" : "font-medium")}>{c.name}</span>
+                <Link href={active ? "/shop" : `/shop?category=${c.slug}`} aria-current={active ? "page" : undefined} className={categoryTile(active)}>
+                  <span className={categoryIcon(active)}><Icon className="size-[22px] sm:size-5" /></span>
+                  <span className={categoryName(active)}>{c.name}</span>
                 </Link>
               </li>
             );
@@ -84,15 +86,15 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         </ul>
       </nav>
 
-      <div className="mt-3 grid gap-6 border-t border-line pt-3 lg:grid-cols-[240px_1fr] lg:gap-8">
+      <div className="mt-4 grid gap-6 lg:grid-cols-[240px_1fr] lg:gap-6">
         <aside id="brands" className="hidden scroll-mt-40 lg:block" aria-label="Filters">
-          <div className="sticky top-36"><FilterPanel categories={tree} facets={facets} /></div>
+          <div className="sticky top-36 rounded-2xl border border-line p-4"><FilterPanel categories={tree} facets={facets} /></div>
         </aside>
         <div id="products" className="min-w-0 scroll-mt-36">
           <div className="flex items-center gap-3">
             <FilterButton categories={tree} facets={facets} total={total} />
             <span className="hidden h-6 w-px bg-line sm:block lg:hidden" aria-hidden />
-            <p className="hidden text-sm text-ink-muted lg:block">{total} product{total === 1 ? "" : "s"}</p>
+            <p className="hidden text-base font-bold lg:block">{total} Product{total === 1 ? "" : "s"}</p>
             <div className="ml-auto min-w-0"><SortMenu /></div>
           </div>
           <div className="mt-2.5 empty:hidden"><ActiveFilters categoryNames={categoryNames} /></div>
