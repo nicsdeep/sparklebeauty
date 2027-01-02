@@ -996,6 +996,10 @@ test("one Back button at the top of every page: it returns to the page before, a
     await expect(back).toHaveCount(1);
     expect((await back.boundingBox())!.y).toBeLessThan(260);
   }
+  // The POS still fits one screen with Back on it.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(back).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
   await page.goto("/admin/orders?page=2");
   await page.goto("/admin/settings/payments");
   await back.click();
