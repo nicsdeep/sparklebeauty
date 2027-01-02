@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — A suspended sale opened and suspended again stays one sale, with its name
+
+- **Why:** Nicholas, with the owner testing at the shop's POS: a sale suspended as "Maureen", opened to add items and suspended again, lost its name and showed twice. The POS released the old suspension and made a new one (SUS-001014 released, SUS-001015 made), and the Suspend box came up empty.
+- **What:** migration `20270102150000_pos_resuspend_sale.sql`: `pos_resuspend_sale()` changes the one suspension in place, in one transaction (locks it, locks its stock rows in id order, swaps the hold, replaces items, customer, discount and name; same reference; nothing changes if the new cart cannot be held). `suspendSale()` calls it when the cart came from a suspended sale. `terminal.tsx`: `resume()` puts the name back in the box, the "Resumed" line shows it, and the box is labelled "Name or note (optional)".
+- **New rule:** AGENTS §10 rule 18 (a suspended sale keeps its name and stays one sale).
+- **Tested:** concurrency test case 9b (20 at once: still one suspension, its name kept, right hold, no deadlock), 23 of 23; rollback-only trial of the migration on live; `tsc`, lint, source tests, build. Not tried by hand on the live POS: I do not make or touch real suspended sales.
+- **Migration to apply after merge:** `20270102150000_pos_resuspend_sale.sql`.
+
 ## 2027-01-02 — Claude — The Shop page's new look, stars and Add to Cart on every card
 
 - **Why:** Nicholas found the category page disorganised and approved a new look from pictures; he asked for customer star ratings on every card, and that the page use the one shop search with Sparkle AI, never cut at an edge.

@@ -347,6 +347,7 @@ Migrations, in order:
 86. `20270101191000_list_names.sql`: data only: the list name of 3,595 options, matched by the old POS code (names only, no costs).
 87. `20270102090000_payment_integration.sql`: table `payment_integration` (one row, RLS, no policies) and `payment_integration_save()`, `payment_integration_status()`, `payment_integration_read()` (service role only): the shop's M-Pesa details set in Admin, Settings, Payment integration, the three keys encrypted by the server.
 88. `20270102120000_visitor_statement_timeout.sql`: the `anon` role's statement timeout goes from 3 s to 8 s (the same as `authenticated`), after the shop search timed out for visitors at busy moments.
+89. `20270102150000_pos_resuspend_sale.sql`: `pos_resuspend_sale()` changes a suspended sale in place (same reference, its name kept) when a resumed cart is suspended again, instead of releasing it and making a second one.
 
 Tables in `public`, all with RLS on:
 - **People:**
