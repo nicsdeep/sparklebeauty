@@ -1,5 +1,14 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — One Back button at the top of every page
+
+- **Why:** Nicholas: every page of the shop, Admin and POS must have one Back button, at the top, that returns to the page the person was on. Some pages had their own Back link, most had none.
+- **What:** `components/back.tsx`: `Trail` (root layout) records the pages visited in this tab; `BackButton` is put once in the shop layout, `AdminShell` and `/devCH`. It goes back through browser history when there is a page before (search, filters, page number and scroll return), otherwise one level up (`pageAbove()`). A first page with nothing above it has none; Back never leads to sign-in (the trail starts again there).
+- **Removed:** `components/admin/back-link.tsx`, `components/shop/shop-back-link.tsx` and their use on 18 pages (one way to do each thing). The browser's own Back is now told apart from a link to the same page (`popstate`), which the old trails guessed.
+- **New rule:** AGENTS §10 rule 23.
+- **Tested:** private copy, Pixel 7 and 1366 × 768, 34 checks each: shop chain home → search → product → Back → Back; six shop pages; opened directly; 20 admin, POS and /devCH pages each with exactly one Back at the top; Orders page 2 → an order → Back returns to page 2; no sideways scroll. `tsc`, lint, source tests, build. New smoke test.
+- **Not tested:** on a real phone.
+
 ## 2027-01-02 — Claude — Settings, Payment integration: the Admin sets and tests M-Pesa without an engineer
 
 - **Why:** Nicholas: the till number and the Daraja details must be changeable from the admin side by someone who is not an engineer, with links to where the details are found, Sandbox or Live, and a test there and then. He chose "keys in Admin" when asked, replacing his earlier "keys only in Vercel".

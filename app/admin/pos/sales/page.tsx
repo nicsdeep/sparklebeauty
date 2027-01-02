@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BackLink } from "@/components/admin/back-link";
 import { FilterInput, FilterSelect, Pagination } from "@/components/admin/list-controls";
 import { LiveSearch } from "@/components/live-search";
 import { ChevronDown, ChevronRight, Receipt, SlidersHorizontal } from "lucide-react";
@@ -66,7 +65,7 @@ export default async function RecentSalesPage({ searchParams }: { searchParams: 
 
   return (
     <PreviewSpace param="sale"><div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={Receipt} title={own ? "My Sales" : "Recent Sales"} subtitle={own ? "Sales you have made. Open one to see it or print its receipt." : "Sales made at the POS. Open one to see it or print its receipt."} back={<BackLink fallback="/admin/pos" label="POS" />}
+      <PageHeader icon={Receipt} title={own ? "My Sales" : "Recent Sales"} subtitle={own ? "Sales you have made. Open one to see it or print its receipt." : "Sales made at the POS. Open one to see it or print its receipt."}
         action={<ButtonLink href="/admin/pos/close" variant="secondary">Close Shift</ButtonLink>} />
 
       <LiveSearch placeholder="Search order, customer, payment reference…" className="w-full lg:max-w-md" />

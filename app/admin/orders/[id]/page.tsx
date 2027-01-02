@@ -1,4 +1,3 @@
-import { BackLink } from "@/components/admin/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, CreditCard, ExternalLink, Mail, MessageCircle, Package, Phone, Printer, ShoppingBag, Store, Truck, User, Zap } from "lucide-react";
@@ -54,8 +53,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
   return (
     <div>
-      <BackLink fallback="/admin/orders" label="Orders" />
-      <div className="mb-6 mt-2 flex flex-wrap items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold"><ShoppingBag className="size-7 text-brand-600" aria-hidden /> Order {order.order_number}</h1>
         {order.is_test && <Badge tone="amber">Test order</Badge>}
         <StatusBadge status={status} />

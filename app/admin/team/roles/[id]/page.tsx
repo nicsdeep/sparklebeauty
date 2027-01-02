@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
-import { BackLink } from "@/components/admin/back-link";
 import { PageHeader } from "@/components/ui";
 import { can, requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +30,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={ShieldCheck} title={isNew ? "Add Role" : "Edit Role"} back={<BackLink fallback="/admin/team/roles" label="Roles" />}
+      <PageHeader icon={ShieldCheck} title={isNew ? "Add Role" : "Edit Role"}
         subtitle={isNew ? "Name the role and save it. Then tick what it may do." : "A tick is saved as soon as you make it, and recorded."} />
       <RoleEditor key={id} role={(role as Role | null) ?? null} people={count ?? 0} permissions={(perms ?? []) as Permission[]} grants={(grants ?? []) as RolePermission[]} />
     </div>

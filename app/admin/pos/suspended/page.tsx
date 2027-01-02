@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BackLink } from "@/components/admin/back-link";
 import { Pagination } from "@/components/admin/list-controls";
 import { LiveSearch } from "@/components/live-search";
 import { PauseCircle } from "lucide-react";
@@ -49,8 +48,7 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
 
   return (
     <PreviewSpace param="suspension"><div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={PauseCircle} title="Suspended Sales" subtitle="Sales put aside with their stock held. Unpaid ones are released automatically when their time runs out."
-        back={<BackLink fallback="/admin/pos" label="POS" />} />
+      <PageHeader icon={PauseCircle} title="Suspended Sales" subtitle="Sales put aside with their stock held. Unpaid ones are released automatically when their time runs out." />
       <LiveSearch placeholder="Search reference, customer or phone…" className="w-full lg:max-w-md" />
       <ViewTabs label="Suspended sales" current={tab} tabs={[
         { key: "active", label: "Active", count: activeCount ?? 0, href: tabLink("active") },

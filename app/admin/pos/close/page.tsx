@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Banknote, CreditCard, Receipt, Smartphone, Wallet } from "lucide-react";
-import { BackLink } from "@/components/admin/back-link";
 import { Stat, StatGrid } from "@/components/admin/charts";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows } from "@/components/admin/rows";
 import { Badge, Card, CardHeader, CollapsibleCard, PageHeader } from "@/components/ui";
@@ -35,7 +34,7 @@ export default async function CloseTillPage() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageHeader icon={Wallet} title="Close Shift" back={<BackLink fallback="/admin/pos/sales" label="Recent Sales" />}
+      <PageHeader icon={Wallet} title="Close Shift"
         subtitle={summary ? <>Your sales since {formatDateTime(summary.from_at)}{profile.full_name ? `, ${profile.full_name}` : ""}.</> : "Your sales could not be read. Try again."} />
 
       <StatGrid>

@@ -9,7 +9,7 @@ import { getProfile } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/store";
 import { getAnnouncements, resolveAnnouncement } from "@/lib/announcements";
 import { WhatsAppChat } from "@/components/shop/whatsapp-chat";
-import { ShopTrail } from "@/components/shop/shop-back-link";
+import { BackButton } from "@/components/back";
 import { AskSparkle } from "@/components/shop/ask-sparkle";
 import { SparkleAiProvider } from "@/components/shop/sparkle-ai";
 import { aiAssistantReady } from "@/lib/ai";
@@ -30,9 +30,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </Suspense>
         <LiveRefresh />
         <GridColumns />
-        <ShopTrail />
         {/* A white page (Nicholas, 2026-12-30): the product photos carry the pink. */}
-        <main className="shop-container pb-8 pt-4 md:pb-10 md:pt-6">{children}</main>
+        <main className="shop-container pb-8 pt-4 md:pb-10 md:pt-6"><BackButton className="mb-3" />{children}</main>
         <ShopFooter store={store} />
         <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />
         {askOn && <AskSparkle />}

@@ -966,3 +966,38 @@ test("Sparkle AI: a button beside the search box opens a small chat at the right
   await page.keyboard.press("Escape");
   await expect(chat).toBeHidden();
 });
+
+test("one Back button at the top of every page: it returns to the page before, and a first page has none", async ({ page }) => {
+  const back = page.locator("a[data-back]");
+  // A visitor's first page has nothing to go back to.
+  await page.goto("/");
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+  await expect(back).toHaveCount(0);
+  // Home → a search → a product: Back returns to the search as it was, then home.
+  await page.goto("/shop?q=nivea");
+  await expect(back).toHaveCount(1);
+  await page.locator('a[href^="/product/"]:not([tabindex])').first().click();
+  await page.waitForURL(/\/product\//);
+  await expect(back).toHaveCount(1);
+  await back.click();
+  await page.waitForURL(/\/shop\?q=nivea/);
+  await back.click();
+  await page.waitForURL((url) => url.pathname === "/");
+  // Opened directly (a link in a message): Back goes one level up.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/faqs");
+  await expect(back).toHaveAttribute("href", "/");
+  // Admin: on every section, at the top, and it returns to the list as it was.
+  await page.goto("/login");
+  await signInAs(page, "admin");
+  await page.waitForURL(/\/admin/);
+  for (const path of ["/admin/orders", "/admin/settings", "/admin/pos/sales", "/admin/pos"]) {
+    await page.goto(path);
+    await expect(back).toHaveCount(1);
+    expect((await back.boundingBox())!.y).toBeLessThan(260);
+  }
+  await page.goto("/admin/orders?page=2");
+  await page.goto("/admin/settings/payments");
+  await back.click();
+  await page.waitForURL(/\/admin\/orders\?page=2/);
+});

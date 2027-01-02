@@ -1,6 +1,6 @@
+import { BackButton } from "@/components/back";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Activity, CheckCircle2, ChevronLeft, ClipboardCheck, Hammer, Hourglass, Target } from "lucide-react";
+import { Activity, CheckCircle2, ClipboardCheck, Hammer, Hourglass, Target } from "lucide-react";
 import { Badge, Card, CollapsibleCard, PageHeader, cx } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { loadCompleteness, prioritise, scoreOf, type Gap, type GapStatus } from "@/lib/completeness";
@@ -86,7 +86,7 @@ export default async function CompletenessPage() {
       <AutoRefresh seconds={20} />
       <PageHeader icon={ClipboardCheck} title="System health and completeness"
         subtitle={<>Order to cash, in the order to work. Updates by itself{commit ? <>; version {commit}</> : null}.</>}
-        back={<Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink"><ChevronLeft className="size-4" aria-hidden /> Back to Admin</Link>} />
+        back={<BackButton home="/admin" />} />
 
       <div className="grid gap-3 lg:grid-cols-[2fr_3fr] lg:gap-4">
         <Card className="space-y-4 p-4 sm:p-5">

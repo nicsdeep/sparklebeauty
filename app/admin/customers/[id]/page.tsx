@@ -1,4 +1,3 @@
-import { BackLink } from "@/components/admin/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cake, Lightbulb, Mail, MessageCircle, Phone, Tag, PackageCheck } from "lucide-react";
@@ -49,7 +48,6 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="space-y-6">
-      <BackLink fallback="/admin/customers" label="Customers" />
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0 [overflow-wrap:anywhere]">

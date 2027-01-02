@@ -1,5 +1,4 @@
 import { Sparkles } from "lucide-react";
-import { BackLink } from "@/components/admin/back-link";
 import { Pagination } from "@/components/admin/list-controls";
 import { ViewTabs } from "@/components/admin/rows";
 import { EmptyState, PageHeader } from "@/components/ui";
@@ -23,7 +22,7 @@ export default async function CardDescriptionsPage({ searchParams }: { searchPar
   const href = (v: string) => `/admin/products/descriptions${v === "done" ? "?view=done" : ""}`;
   return (
     <div className="space-y-4">
-      <PageHeader icon={Sparkles} title="Card descriptions" back={<BackLink fallback="/admin/products" label="Products" />}
+      <PageHeader icon={Sparkles} title="Card descriptions"
         subtitle={`${done} of ${todo + done} products checked. AI drafts the line; nothing shows in the shop until you tick it and publish.`} />
       <ViewTabs label="Card descriptions" current={view} tabs={[
         { key: "todo", label: `To check (${todo})`, href: href("todo") },
