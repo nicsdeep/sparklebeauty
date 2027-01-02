@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { ReceiptPreviewButton } from "@/components/receipt-preview";
 import type { Metadata } from "next";
-import { Bell, CalendarDays, Check, CreditCard, Download, Headphones, Heart, LayoutGrid, LogOut, MapPin, Printer, Settings, ShoppingBag, Star, Truck, X } from "lucide-react";
+import { Bell, CalendarDays, Check, CreditCard, Download, Headphones, Heart, LayoutGrid, LogOut, MapPin, Settings, ShoppingBag, Star, Truck, X } from "lucide-react";
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
 import { CopyButton } from "@/components/copy-button";
 import { ProductImage } from "@/components/shop/product-image";
@@ -100,9 +101,7 @@ export default async function OrderPage({ params }: Params) {
               </Link>
             )}
             {paid && (
-              <Link href={`/order/${order.order_number}/receipt`} className="inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] bg-white px-5 text-[15px] font-semibold transition hover:bg-brand-50" style={{ borderColor: PINK, color: PINK }}>
-                <Printer className="size-[18px]" /> Print Receipt
-              </Link>
+              <ReceiptPreviewButton orderId={order.id} className="h-11 gap-2 rounded-full border-[1.5px] border-brand-600 bg-white px-5 text-[15px] font-semibold text-brand-600 transition hover:bg-brand-50" />
             )}
             <Link href={`/order/${order.order_number}/track`} className="inline-flex h-11 items-center gap-2 rounded-full px-6 text-[15px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(230,0,126,0.7)] transition hover:opacity-90" style={{ background: PINK }}>
               <Truck className="size-[18px]" /> Track Order

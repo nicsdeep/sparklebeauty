@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, CreditCard, Layers, Package, Phone, Receipt } from "lucide-react";
 import { Badge, OrderState } from "@/components/ui";
 import { PreviewDrawer, PreviewFacts, usePreviewData } from "@/components/admin/preview";
+import { ReceiptPreviewButton } from "@/components/receipt-preview";
 import { ProductImage } from "@/components/shop/product-image";
 import { createClient } from "@/lib/supabase/client";
 import { PAYMENT_LABEL, channelMeta, formatDateTime, kes, type PaymentMethod } from "@/lib/format";
@@ -37,7 +38,10 @@ export function OrderPreview({ sale = false }: { sale?: boolean }) {
       fullHref={sale && shown ? `/admin/pos/sales/${shown.order_number}` : `/admin/orders/${current}`}
       badges={shown && <><OrderState status={shown.status} payment={shown.payment_status} />
         {shown.is_test && <Badge tone="amber">Test order</Badge>}<span>{formatDateTime(shown.created_at)}</span></>}
-      footer={shown && <p className="flex items-center justify-between text-lg font-bold">Total <span className="text-brand-700">{kes(shown.total_amount)}</span></p>}>
+      footer={shown && <>
+        <p className="flex items-center justify-between text-lg font-bold">Total <span className="text-brand-700">{kes(shown.total_amount)}</span></p>
+        {shown.payment_status !== "pending" && <ReceiptPreviewButton orderId={shown.id} className="mt-3 h-11 w-full justify-center rounded-full border border-brand-600 font-semibold text-brand-700 hover:bg-brand-50" />}
+      </>}>
       {shown && (
         <>
           {shown.customer_id ? (

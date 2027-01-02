@@ -213,7 +213,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"]
   }
 }
 
-/* A Shop page of sixty rows: 120, 180 or 420 cards, each a whole number of rows of three too, so
+/* A Shop page of sixty rows (sixty-nine on a computer): 120, 180 or 483 cards, each a whole number of rows of three too, so
    nothing is hidden. Cards far down the page are not laid out until they are near the screen. */
 @utility product-grid-long {
   & > :nth-child(n + 10) {

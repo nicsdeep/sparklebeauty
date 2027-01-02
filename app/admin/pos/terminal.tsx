@@ -19,8 +19,7 @@ import { useLiveTopic } from "@/lib/live";
 import { orderTax, type TaxType } from "@/lib/tax";
 import { vatHeading } from "@/lib/invoices";
 import type { ReceiptData } from "@/lib/receipt";
-import { ReceiptActions } from "@/components/receipt-actions";
-import { ReceiptDocument } from "@/components/receipt-document";
+import { ReceiptDialog as ReceiptWindow } from "@/components/receipt-dialog";
 import { breakFor, ruleLabel, type PriceBreak, type PriceRule, type QuoteLine } from "@/lib/pricing";
 import { incentives } from "@/lib/incentives";
 import type { StoreSettings } from "@/lib/store-types";
@@ -1191,21 +1190,12 @@ function ManualProduct({ items, onAdd }: { items: PosItem[]; onAdd: (item: PosIt
 
 function ReceiptDialog({ receipt, store, onNewSale, onClose }: { receipt: Receipt; store: StoreSettings; onNewSale: () => void; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4" role="dialog" aria-modal="true" aria-label="Receipt">
-      <div className="my-auto w-full max-w-sm space-y-4">
-        <p className="no-print flex items-center justify-center gap-2 font-semibold text-white">
-          {receipt.offline ? <WifiOff className="size-5" /> : <CheckCircle2 className="size-5" />} {receipt.offline ? "Saved on this device" : "Sale complete"}
-        </p>
-        <ReceiptDocument receipt={receipt} store={store} />
-        {/* Stays at the bottom of the screen while the receipt scrolls, so Print is never out of sight. */}
-        <div className="no-print sticky bottom-0 space-y-2 rounded-3xl bg-white p-4 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]">
-          <ReceiptActions receipt={receipt} store={store} phone={receipt.customerRef?.phone ?? ""} />
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="ghost" className="border border-line" onClick={onClose}>Close</Button>
-            <Button onClick={onNewSale}>New Sale</Button>
-          </div>
-        </div>
+    <ReceiptWindow receipt={receipt} store={store} phone={receipt.customerRef?.phone ?? ""} onClose={onClose}
+      heading={<>{receipt.offline ? <WifiOff className="size-5" /> : <CheckCircle2 className="size-5" />} {receipt.offline ? "Saved on this device" : "Sale complete"}</>}>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="ghost" className="border border-line" onClick={onClose}>Close</Button>
+        <Button onClick={onNewSale}>New Sale</Button>
       </div>
-    </div>
+    </ReceiptWindow>
   );
 }

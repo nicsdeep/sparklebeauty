@@ -73,7 +73,7 @@ test("home New Arrivals: at most 14 cards on a computer, and View all opens the 
   expect((await page.locator("article:visible h3").allTextContents()).slice(0, titles.length)).toEqual(titles);
 });
 
-test("shop pages hold sixty whole rows: 2 per row on a phone, 3 on a tablet (upright or on its side), 7 on a computer, and Back from a product returns to the same page", async ({ page, browser }) => {
+test("shop pages hold sixty whole rows (sixty-nine on a computer): 2 per row on a phone, 3 on a tablet (upright or on its side), 7 on a computer, and Back from a product returns to the same page", async ({ page, browser }) => {
   const perRow = (p: typeof page) => p.locator("article:visible").evaluateAll((els) => { const top = els[0].getBoundingClientRect().top; return els.filter((el) => el.getBoundingClientRect().top === top).length; });
   // [device, cards per row, cards per page]. An iPad calls itself a Mac, so its page is corrected once it reports its row size.
   for (const [device, row, count] of [["iPhone 13", 2, 120], ["iPhone 13 landscape", 2, 120], ["iPad (gen 7)", 3, 180], ["iPad (gen 7) landscape", 3, 180], ["iPad Pro 11 landscape", 3, 180]] as const) {
@@ -87,7 +87,7 @@ test("shop pages hold sixty whole rows: 2 per row on a phone, 3 on a tablet (upr
   }
   await page.goto("/shop?page=2");
   const cards = page.locator("article:visible");
-  await expect(cards).toHaveCount(420, { timeout: 20_000 });
+  await expect(cards).toHaveCount(483, { timeout: 20_000 });
   expect(await perRow(page)).toBe(7);
   const first = await cards.first().locator("h3").textContent();
   await cards.first().locator("h3 a").click();
@@ -269,14 +269,14 @@ test("admin dashboard on a phone: 2 × 2 figures, bottom bar, More opens the ful
   await expect(drawer.getByRole("link", { name: "Suggestions" })).toBeVisible();
 });
 
-test("a POS sale's receipt shows Print on the first screen of a phone, without scrolling", async ({ page }) => {
+test("Preview Receipt shows a POS sale's receipt before printing, with Print on the first screen of a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
   await signInAs(page, "admin");
   await page.waitForURL((url) => !url.pathname.startsWith("/login"));
   await page.goto("/admin/pos/sales", { waitUntil: "networkidle" });
   await page.locator('a[href^="/admin/pos/sales/SPK-"]').filter({ visible: true }).first().click();
-  await page.getByRole("link", { name: "Print Receipt" }).click();
+  await page.getByRole("button", { name: "Preview Receipt" }).click();
   await expect(page.locator(".receipt-print")).toBeVisible();
   // Only looked at: pressing Print would open the printer's own window.
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeInViewport({ ratio: 1 });
@@ -878,9 +878,9 @@ test("shop filters run in the database: a price filter holds on every card, and 
     const price = Number(text.match(/KES\s*([\d,]+)/)![1].replace(/,/g, ""));
     expect(price).toBeLessThanOrEqual(300);
   }
-  // A list that fits one page (420 on a computer) shows every product and no page numbers.
-  if (total <= 420) await expect(cards).toHaveCount(total);
-  else await expect(page.getByText(new RegExp(`^Showing 1\\D420 of ${total} products$`)).filter({ visible: true })).toBeVisible();
+  // A list that fits one page (483 on a computer) shows every product and no page numbers.
+  if (total <= 483) await expect(cards).toHaveCount(total);
+  else await expect(page.getByText(new RegExp(`^Showing 1\\D483 of ${total} products$`)).filter({ visible: true })).toBeVisible();
 });
 
 test("every announcement bar message links to a page that exists", async ({ page }) => {
