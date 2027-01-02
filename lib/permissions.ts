@@ -30,6 +30,7 @@ const ROUTES: [string, string[]][] = [
   ["/admin/retail", ["reports.view"]],
   ["/admin/insights", ["reports.view"]],
   ["/admin/invoices", ["invoices.view"]],
+  ["/admin/settings/payments", ["settings.mpesa"]],
   ["/admin/settings", ["settings.content", "settings.shop"]],
   ["/admin/support", ["support.ask", "support.answer"]],
   ["/admin/search", ["orders.view", "products.view", "customers.view"]],

@@ -1,5 +1,5 @@
-import { Settings, Sparkles, Tag, Zap } from "lucide-react";
-import { CollapsibleCard, PageHeader } from "@/components/ui";
+import { CreditCard, Settings, Sparkles, Tag, Zap } from "lucide-react";
+import { ButtonLink, CollapsibleCard, PageHeader } from "@/components/ui";
 import { can, requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getStoreSettings } from "@/lib/store";
@@ -28,6 +28,7 @@ export default async function SettingsPage() {
   const canShop = await can("settings.shop");
   const canContent = await can("settings.content");
   const canStudio = await can("products.ai_photo");
+  const canMpesa = await can("settings.mpesa");
   const supabase = await createClient();
   const [store, hero, announcements, { data: tiers }, { data: ai }] = await Promise.all([
     getStoreSettings(),
@@ -40,7 +41,8 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-4 lg:space-y-5">
       <div>
-        <PageHeader icon={Settings} title="Settings" subtitle={canShop ? "Manage your shop details, delivery, taxes and more." : "Shop details and price lists. Ask an admin to make changes."} />
+        <PageHeader icon={Settings} title="Settings" subtitle={canShop ? "Manage your shop details, delivery, taxes and more." : "Shop details and price lists. Ask an admin to make changes."}
+          action={canMpesa ? <ButtonLink href="/admin/settings/payments" variant="secondary"><CreditCard className="size-4" aria-hidden /> Payment integration</ButtonLink> : undefined} />
         <Shortcuts items={SHORTCUTS} />
       </div>
 

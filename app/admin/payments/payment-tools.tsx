@@ -54,7 +54,7 @@ export function PaymentTest({ ready, merchant, defaultPhone }: { ready: boolean;
       </div>
       <Button type="submit" disabled={!canSend}>{pending ? "Sending…" : `Send ${kes(amount)} test payment`}</Button>
       </form>
-      {!ready && <p className="text-sm text-ink-muted">Add the missing environment variables in Vercel and redeploy to run a test.</p>}
+      {!ready && <p className="text-sm text-ink-muted">Finish the M-Pesa details above to run a test.</p>}
       <ErrorNote text={error} />
       {result && (
         <p className="rounded-xl bg-mint-bg px-4 py-3 text-mint-fg" role="status">
@@ -116,7 +116,7 @@ export function RegisterC2b({ ready }: { ready: boolean }) {
           const res = await safeAction(() => registerC2b());
           setMessage(res.ok ? { ok: true, text: `Registered: ${res.data.message}` } : { ok: false, text: res.error });
         })}>
-        {pending ? "Registering…" : "Register C2B URLs with Safaricom"}
+        {pending ? "Registering…" : "Register with Safaricom"}
       </Button>
       {message && <p className={cx("rounded-xl px-4 py-3", message.ok ? "bg-mint-bg text-mint-fg" : "bg-rose-bg text-rose-fg")} role="status">{message.text}</p>}
     </div>

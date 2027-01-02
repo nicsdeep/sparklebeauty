@@ -156,7 +156,7 @@ Set these in `.env.local` locally and in Vercel → Settings → Environment Var
 | `DEMO_PASSWORD` | GitHub Actions secret (and your shell for local runs) | Tests only: the password of the test accounts (`tests/sign-in.ts`). The app no longer reads it; the Vercel copy can be deleted |
 | `CRON_SECRET` | server only (Vercel Production) | **Yes**: protects `/api/health`, the daily keep-alive check. Vercel Cron sends it as `Authorization: Bearer …`. Never prefix with `NEXT_PUBLIC_` |
 | `SUPABASE_SERVICE_ROLE_KEY` | server only (Vercel Production) | **Yes**: used only by `lib/supabase/service.ts` for M-Pesa (Safaricom's callbacks have no user session). It calls only the `payment_*` functions granted to `service_role` |
-| `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY` | server only (Vercel Production) | **Yes**: the production Daraja app's keys |
+| `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_PASSKEY` | server only (Vercel Production) | **Yes**: the production Daraja app's keys. Used only until the Admin saves their own in Settings, Payment integration (then the saved, encrypted ones win; same for the shortcode, till, type and `MPESA_ENV`) |
 | `MPESA_SHORTCODE`, `MPESA_TRANSACTION_TYPE`, `MPESA_PARTY_B` | server only | No: shortcode `1242786`; `CustomerPayBillOnline` (default) or `CustomerBuyGoodsOnline`; `MPESA_PARTY_B` only for a till |
 | `MPESA_CALLBACK_TOKEN` | server only | **Yes**: 24+ random characters, part of the Safaricom callback URLs |
 | `MPESA_ENV`, `MPESA_CALLBACK_BASE_URL` | server only | No, optional: `sandbox`; and the site's address for callbacks (default `https://sparklebeauty.vercel.app`) |
@@ -345,6 +345,7 @@ Migrations, in order:
 84. `20270101170000_pos_offline_mpesa_with_code.sql`: `pos_complete_sale()` takes an offline sale paid by cash or by M-Pesa with a typed code (before: cash only); the code is checked as any typed code is (reported by Safaricom, same amount, unused).
 85. `20270101190000_search_by_list_name.sql`: `product_variants.list_name` (the name as written in the shop's own product list; searched, never shown); `shop_search()` and `admin_product_search()` also look in it, and the Admin search in the barcode.
 86. `20270101191000_list_names.sql`: data only: the list name of 3,595 options, matched by the old POS code (names only, no costs).
+87. `20270102090000_payment_integration.sql`: table `payment_integration` (one row, RLS, no policies) and `payment_integration_save()`, `payment_integration_status()`, `payment_integration_read()` (service role only): the shop's M-Pesa details set in Admin, Settings, Payment integration, the three keys encrypted by the server.
 
 Tables in `public`, all with RLS on:
 - **People:**

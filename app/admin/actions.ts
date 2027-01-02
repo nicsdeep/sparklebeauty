@@ -11,7 +11,8 @@ import { ANNOUNCEMENT_ICONS } from "@/lib/announcement-types";
 import { can, getProfile } from "@/lib/auth";
 import { isStockPhoto } from "@/lib/images";
 import { findPagePhoto as lookUpPagePhoto } from "@/lib/page-photo";
-import { mpesaSetup, msisdn, registerC2bUrls, stkPush, verifyStk } from "@/lib/mpesa";
+import { keysAccepted, mpesaSetup, msisdn, registerC2bUrls, stkPush, verifyStk } from "@/lib/mpesa";
+import { PAYMENT_INTEGRATION_TAG, hintOf, seal } from "@/lib/payment-integration";
 import { STK_NOT_SENT, stkFailureMessage } from "@/lib/mpesa-status";
 import { createServiceClient } from "@/lib/supabase/service";
 import { aiDescribeProduct, aiReportInsight, aiStudioPhoto, type ProductWords } from "@/lib/ai";
@@ -195,7 +196,7 @@ export async function sendPosMpesa(clientRef: string, phone: string, amount: num
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in again." };
-  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa is not set up on this site yet. Take another way to pay." };
+  if (!(await mpesaSetup()).ready) return { ok: false, error: "M-Pesa is not set up on this site yet. Take another way to pay." };
   const party = msisdn(phone);
   if (!party) return { ok: false, error: "Enter a Safaricom number, e.g. 0712 345 678." };
   const db = createServiceClient();
@@ -227,7 +228,7 @@ export async function checkPosMpesa(promptId: string): Promise<ActionResult<PosM
   let { data: row } = await read();
   if (!row) return { ok: false, error: "That M-Pesa request was not found. Send it again." };
   const age = (t: string | null) => (t ? Date.now() - new Date(t).getTime() : Infinity);
-  if (row.status === "pending" && row.checkout_request_id && age(row.created_at) > 20_000 && age(row.checked_at) > 15_000 && mpesaSetup().ready) {
+  if (row.status === "pending" && row.checkout_request_id && age(row.created_at) > 20_000 && age(row.checked_at) > 15_000 && (await mpesaSetup()).ready) {
     await verifyStk(createServiceClient(), row.checkout_request_id).catch(() => null);
     ({ data: row } = await read());
     if (!row) return { ok: false, error: "That M-Pesa request was not found. Send it again." };
@@ -834,10 +835,69 @@ export async function removeCustomerPrice(customerId: string, variantId: string)
 
 // M-Pesa (Admin → Payments, docs/mpesa.md) ---------------------------------------------------
 
+export type IntegrationForm = {
+  environment: "sandbox" | "production"; kind: "till" | "paybill"; shortcode: string; payTo: string;
+  /** Blank: keep the one already in use. */
+  key: string; secret: string; passkey: string;
+};
+
+/**
+ * Settings, Payment integration: saves the shop's M-Pesa details. The Consumer Key and Secret are
+ * tried with Safaricom first, so a mistyped key never replaces one that works. The three keys are
+ * encrypted here and never sent back to the browser.
+ */
+export async function savePaymentIntegration(form: IntegrationForm): Promise<ActionResult> {
+  if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
+  const digits = (v: string) => v.replace(/\s/g, "");
+  const shortcode = digits(form.shortcode), payTo = digits(form.payTo);
+  const key = form.key.trim(), secret = form.secret.trim(), passkey = form.passkey.trim();
+  if (form.environment !== "sandbox" && form.environment !== "production") return { ok: false, error: "Choose Live or Sandbox." };
+  if (!/^\d{4,10}$/.test(shortcode)) return { ok: false, error: form.kind === "till" ? "Enter the store number: digits only." : "Enter the paybill number: digits only." };
+  if (form.kind === "till" && !/^\d{4,10}$/.test(payTo)) return { ok: false, error: "Enter the till number: digits only." };
+  const accepted = await keysAccepted({ environment: form.environment, key: key || undefined, secret: secret || undefined });
+  if (!accepted.ok) {
+    return { ok: false, error: `Safaricom did not accept the Consumer Key and Secret for ${form.environment === "sandbox" ? "Sandbox" : "Live"}. Nothing was changed. Check them and try again.` };
+  }
+  const changes: Record<string, string> = {
+    environment: form.environment, shortcode, pay_to: form.kind === "till" ? payTo : "",
+    transaction_type: form.kind === "till" ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline",
+  };
+  try {
+    if (key) { changes.consumer_key_enc = seal(key); changes.consumer_key_hint = hintOf(key); }
+    if (secret) { changes.consumer_secret_enc = seal(secret); changes.consumer_secret_hint = hintOf(secret); }
+    if (passkey) { changes.passkey_enc = seal(passkey); changes.passkey_hint = hintOf(passkey); }
+  } catch (e) {
+    return fail(e);
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("payment_integration_save", { p_changes: changes });
+  if (error) return fail(error);
+  revalidateTag(PAYMENT_INTEGRATION_TAG); revalidatePath("/admin", "layout");
+  return { ok: true, data: undefined };
+}
+
+/** Settings, Payment integration: does Safaricom accept the keys in use, right now? */
+export async function checkMpesaConnection(): Promise<ActionResult> {
+  if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
+  const accepted = await keysAccepted();
+  return accepted.ok ? { ok: true, data: undefined } : { ok: false, error: `Safaricom did not accept the keys: ${accepted.error}` };
+}
+
+/** Settings, Payment integration: has Safaricom reported a payment with this M-Pesa code to us? Only reads. */
+export async function checkMpesaCode(code: string): Promise<ActionResult<{ found: boolean; amount?: number; status?: string; at?: string }>> {
+  if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
+  const receipt = code.trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9]{9}$/.test(receipt)) return { ok: false, error: "An M-Pesa code is 10 letters and numbers, e.g. VA1BX8X1S6." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("payment_transactions").select("amount, status, created_at").eq("mpesa_receipt", receipt).maybeSingle();
+  if (error) return fail(error);
+  return { ok: true, data: data ? { found: true, amount: Number(data.amount), status: data.status, at: data.created_at } : { found: false } };
+}
+
 /** Admins: a real KES 1 or KES 10 M-Pesa payment for a test order (orders.is_test), sent to `phone`. */
 export async function startPaymentTest(amount: number, phone: string): Promise<ActionResult<{ orderId: string; orderNumber: string }>> {
   if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
-  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet: add the environment variables listed above in Vercel, then redeploy." };
+  if (!(await mpesaSetup()).ready) return { ok: false, error: "M-Pesa isn't set up yet. Finish Settings, Payment integration first." };
   if (!msisdn(phone)) return { ok: false, error: "Enter a Safaricom number, e.g. 0712 345 678." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("payment_create_test_order", { p_amount: amount, p_phone: phone })
@@ -852,7 +912,7 @@ export async function startPaymentTest(amount: number, phone: string): Promise<A
 /** Admins: real M-Pesa at checkout on or off. On needs the set-up complete and one successful test. */
 export async function setMpesaLive(on: boolean): Promise<ActionResult> {
   if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
-  if (on && !mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet." };
+  if (on && !(await mpesaSetup()).ready) return { ok: false, error: "M-Pesa isn't set up yet." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("payment_set_live", { p_on: on });
   if (error) return fail(error);
@@ -875,7 +935,7 @@ export async function setKeepAwake(on: boolean): Promise<ActionResult> {
 /** Admins: registers the C2B confirmation/validation URLs for the shortcode with Safaricom. */
 export async function registerC2b(): Promise<ActionResult<{ message: string }>> {
   if (!(await can("settings.mpesa"))) return { ok: false, error: "You are not allowed to change M-Pesa settings." };
-  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa isn't set up yet." };
+  if (!(await mpesaSetup()).ready) return { ok: false, error: "M-Pesa isn't set up yet." };
   try {
     const res = await registerC2bUrls();
     await createServiceClient().rpc("payment_log", { p_kind: "c2b_register", p_outcome: res.ok ? "registered" : "failed", p_payload: res.log, p_source_ip: null });

@@ -30,7 +30,7 @@ export default async function PosPage() {
   const kept = !!me && (await cookies()).get(KEPT_COOKIE)?.value === me.id;
   const first = me && !kept ? loadPosFirst().catch(() => null) : null;
   // The number a customer pays from their own phone: the till (Buy Goods) or the paybill. Public, not a key.
-  const mpesa = mpesaSetup();
+  const mpesa = await mpesaSetup();
   const payTo = !mpesa.ready ? null : mpesa.transactionType === "CustomerBuyGoodsOnline" && mpesa.partyB ? { kind: "till" as const, number: mpesa.partyB } : mpesa.shortcode ? { kind: "paybill" as const, number: mpesa.shortcode } : null;
   return <PosTerminal store={store} cashier={me?.full_name ?? null} userId={me?.id ?? ""} version={Date.now()} first={first} payTo={payTo} />;
 }

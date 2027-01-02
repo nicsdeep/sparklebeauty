@@ -1,17 +1,17 @@
 import Link from "next/link";
-import { CheckCircle2, CircleAlert, Wallet, XCircle } from "lucide-react";
+import { CircleAlert, Wallet } from "lucide-react";
 import { LiveSearch } from "@/components/live-search";
 import { Pagination } from "@/components/admin/list-controls";
-import { Badge, Card, CollapsibleCard, EmptyState, PageHeader, cx } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader, cx } from "@/components/ui";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
 import { can, requireStaff } from "@/lib/auth";
 import { formatDateTime, kes } from "@/lib/format";
-import { callbackUrls, mpesaSetup, verifyStk } from "@/lib/mpesa";
+import { mpesaSetup, verifyStk } from "@/lib/mpesa";
 import { pageParams } from "@/lib/pagination";
 import { getStoreSettings } from "@/lib/store";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { LiveSwitch, PaymentTest, Reconcile, RegisterC2b } from "./payment-tools";
+import { Reconcile } from "./payment-tools";
 
 export const metadata = { title: "Payments" };
 
@@ -41,10 +41,10 @@ type Tx = {
 /** M-Pesa payments: every STK Push attempt and C2B payment Safaricom reported, and those staff must match. */
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; page?: string; size?: string }> }) {
   const sp = await searchParams;
-  const profile = await requireStaff();
+  await requireStaff();
   const canMpesa = await can("settings.mpesa");
   const supabase = await createClient();
-  const setup = mpesaSetup();
+  const setup = await mpesaSetup();
   // Prompts still waiting after a minute (callback lost, or Safaricom was still finishing): ask
   // Safaricom how they ended, so a paid order never stays unpaid.
   if (setup.ready) {
@@ -70,7 +70,6 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     getStoreSettings(),
   ]);
   const rows = (data ?? []) as unknown as Tx[];
-  const urls = callbackUrls(false);
   const href = (tab: string) => `/admin/payments${tab ? `?tab=${tab}` : ""}`;
 
   const statusBadge = (t: Tx) => <Badge tone={STATUS[t.status]?.tone ?? "neutral"}>{STATUS[t.status]?.label ?? t.status}</Badge>;
@@ -138,44 +137,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         </EmptyState>
       )}
 
-      {/* Set-up and test tools are technical and rarely needed, so they stay closed until opened. */}
-      <CollapsibleCard title="M-Pesa set-up" subtitle={store.mpesa_live ? "Live: checkout takes real M-Pesa payments." : "Demo: checkout payments are simulated. Real-money tests still work."}
-        badge={<Badge tone={setup.ready ? "mint" : "rose"}>{setup.ready ? "Keys set" : "Keys missing"}</Badge>} defaultOpen={!setup.ready}>
-        <div className="space-y-4 p-4 text-[15px] sm:p-5">
-          <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-            {setup.checks.map((c) => (
-              <li key={c.name} className="flex items-center gap-2">
-                {c.ok ? <CheckCircle2 className="size-4 shrink-0 text-mint-fg" /> : <XCircle className="size-4 shrink-0 text-rose-fg" />}
-                <span className="break-all font-mono text-[13px]">{c.name}</span><span className="sr-only">{c.ok ? "set" : "missing"}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ink-muted">
-            <dt>Safaricom</dt><dd className="text-ink">{setup.environment}</dd>
-            <dt>Shortcode</dt><dd className="text-ink">{setup.shortcode ?? "-"}{setup.partyB && setup.partyB !== setup.shortcode ? ` (pays till ${setup.partyB})` : ""}</dd>
-            <dt>Type</dt><dd className="text-ink">{setup.transactionType === "CustomerBuyGoodsOnline" ? "Buy Goods (till)" : "Paybill"}</dd>
-          </dl>
-          {canMpesa && <LiveSwitch live={store.mpesa_live} ready={setup.ready} />}
-        </div>
-      </CollapsibleCard>
-
       {canMpesa && (
-        <CollapsibleCard title="Real-money test" subtitle="Pays KES 1 or KES 10 to the shop from a phone, through the same path as checkout. The test order stays out of order lists and reports.">
-          <div className="p-4 sm:p-5"><PaymentTest ready={setup.ready} merchant={store.name} defaultPhone={profile.phone ?? ""} /></div>
-        </CollapsibleCard>
-      )}
-
-      {canMpesa && (
-        <CollapsibleCard title="Safaricom callback URLs" subtitle="Where Safaricom reports payments. The secret token (MPESA_CALLBACK_TOKEN) replaces <MPESA_CALLBACK_TOKEN>.">
-          <div className="space-y-3 p-4 text-[15px] sm:p-5">
-            <dl className="space-y-2">
-              {[["M-Pesa Express (STK) result", urls.stk], ["C2B confirmation", urls.confirmation], ["C2B validation", urls.validation]].map(([label, url]) => (
-                <div key={label}><dt className="text-sm font-semibold">{label}</dt><dd className="break-all font-mono text-[13px] text-ink-muted">{url}</dd></div>
-              ))}
-            </dl>
-            <RegisterC2b ready={setup.ready} />
-          </div>
-        </CollapsibleCard>
+        <p className="text-[15px] text-ink-muted">
+          The till number, Safaricom&apos;s keys and the test payment are in{" "}
+          <Link href="/admin/settings/payments" className="font-semibold text-brand-700 underline">Settings, Payment integration</Link>.
+        </p>
       )}
     </div>
   );
