@@ -38,10 +38,3 @@ export async function signIn(formData: FormData) {
   const { data: perms } = await supabase.rpc("my_permissions");
   redirect(homeFor((perms ?? {}) as Perms) ?? "/account");
 }
-
-export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  (await cookies()).delete(SESSION_ONLY);
-  redirect("/");
-}

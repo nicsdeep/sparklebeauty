@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — Signing out never shows "Something went wrong"
+
+- **Why:** Nicholas signed out and got the full-page "Something went wrong" screen, minutes after a release. The server logged no error: the page he was on was loaded before the release, and sign-out (a server action that redirected) tried to move to the new site inside the old page's program.
+- **What:** sign-out is now a plain form post to `app/api/auth/sign-out/route.ts` (`SignOutForm`, `components/action-form.tsx`), which signs out, removes the session cookies even if the sign-in service can't be reached, and loads the shop's first page in full. The `signOut` server action is deleted. Staff still have the kept POS removed first. Separately, a page that crashes in the browser (no server error code) reloads itself once a minute at most before showing the error screen, so a page caught by a release carries on with the new site.
+- **Rule:** AGENTS §10 rule 2 (sign-out is the exception to ActionForm) and rule 21 wording.
+- **Tested:** `tsc`, lint, source tests, build; on live after release (see PR).
+
 ## 2027-01-02 — Claude — Back on the POS moves into the top bar
 
 - **Why:** the release check for the Back button failed: its row made the POS on a computer taller than the screen, and the POS must fit one screen.

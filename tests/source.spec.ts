@@ -274,7 +274,10 @@ test("the POS's offline helper only reads, under /admin (AGENTS §10 rule 21)", 
   expect(readFileSync(join("lib", "pos-offline.ts"), "utf8")).toContain('register(WORKER, { scope: "/admin" })');
   // Signing in and out both remove the kept POS.
   expect(readFileSync(join("app", "login", "page.tsx"), "utf8")).toContain("<ActionForm action={signIn} forgetsPos");
-  expect(readFileSync(join("components", "admin", "shell.tsx"), "utf8")).not.toMatch(/<ActionForm action=\{signOut\}(?! forgetsPos)/);
+  expect(readFileSync(join("components", "admin", "shell.tsx"), "utf8")).not.toMatch(/<SignOutForm(?! forgetsPos)/);
+  // Signing out is a plain form post, never a server action: it must work from a page opened before a site update.
+  expect(readFileSync(join("app", "login", "actions.ts"), "utf8")).not.toMatch(/function signOut/);
+  expect(readFileSync(join("components", "action-form.tsx"), "utf8")).toContain('action={SIGN_OUT}');
 });
 
 test("the POS installs as an app with the approved icon (AGENTS §10 rules 13 and 21)", () => {

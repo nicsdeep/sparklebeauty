@@ -8,9 +8,8 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, kes } from "@/lib/format";
 import { markNotificationsRead, updatePreferences } from "../actions";
-import { signOut } from "@/app/login/actions";
 import { ChangePassword } from "./change-password";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm, SignOutForm } from "@/components/action-form";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -38,7 +37,7 @@ export default async function AccountPage() {
           <p className="text-ink-muted">My account</p>
           <h1 className="text-3xl font-bold tracking-tight">Hello, {profile.full_name?.split(" ")[0] ?? "there"}</h1>
         </div>
-        <ActionForm action={signOut}><SubmitButton variant="ghost" className="border border-line">Sign Out</SubmitButton></ActionForm>
+        <SignOutForm><SubmitButton variant="ghost" className="border border-line">Sign Out</SubmitButton></SignOutForm>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
