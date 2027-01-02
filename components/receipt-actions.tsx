@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Loader2, Printer, Share2 } from "lucide-react";
+import { Download, Loader2, Printer, Send, Share2 } from "lucide-react";
 import { Button, cx, inputClass } from "@/components/ui";
 import { receiptMessage, type ReceiptData } from "@/lib/receipt";
 import { whatsappHref, type StoreSettings } from "@/lib/store-types";
@@ -10,8 +10,8 @@ import { whatsappHref, type StoreSettings } from "@/lib/store-types";
  * What can be done with a receipt, everywhere it is shown:
  *  - Print: prints the receipt on screen as a till-roll slip, 80 mm wide and exactly as long as the
  *    receipt (ReceiptPrintSize). Printing the PDF let Chrome stretch it to fill a Letter or A4 page.
- *  - Download PDF: saves it.
- *  - Share PDF: hands the PDF file itself to the phone/computer share menu (e.g. into a WhatsApp chat).
+ *  - Download: saves it as a PDF.
+ *  - Share: hands the PDF file itself to the phone/computer share menu (e.g. into a WhatsApp chat).
  *  - Send on WhatsApp: opens the customer's number with a private link to view and download the PDF
  *    (a WhatsApp link can carry text only, not a file).
  */
@@ -52,21 +52,22 @@ export function ReceiptActions({ receipt, store, phone = "", className }: { rece
     }
   }
 
-  const icon = (k: typeof busy, I: typeof Printer) => (busy === k ? <Loader2 className="size-4 animate-spin" /> : <I className="size-4" />);
+  const icon = (k: typeof busy, I: typeof Printer) => (busy === k ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <I className="size-4 shrink-0" />);
   const validTo = to.replace(/\D/g, "").length >= 9;
   return (
     <div className={cx("no-print space-y-2", className)}>
       <div className={cx("grid gap-2", canShare ? "grid-cols-3" : "grid-cols-2")}>
-        <Button variant="secondary" disabled={!!busy} onClick={() => window.print()}><Printer className="size-4" /> Print</Button>
-        <Button variant="ghost" className="border border-line" disabled={!!busy} onClick={() => run("download")}>{icon("download", Download)} PDF</Button>
-        {canShare && <Button variant="ghost" className="border border-line" disabled={!!busy} onClick={() => run("share")}>{icon("share", Share2)} Share PDF</Button>}
+        <Button variant="secondary" className="gap-1.5 px-2" disabled={!!busy} onClick={() => window.print()}><Printer className="size-4 shrink-0" /> Print</Button>
+        <Button variant="ghost" className="gap-1.5 border border-line px-2" disabled={!!busy} onClick={() => run("download")}>{icon("download", Download)} Download</Button>
+        {canShare && <Button variant="ghost" className="gap-1.5 border border-line px-2" disabled={!!busy} onClick={() => run("share")}>{icon("share", Share2)} Share</Button>}
       </div>
       {link && (
-        <div className="flex gap-2">
-          <input value={to} onChange={(e) => setTo(e.target.value)} className={cx(inputClass, "h-10")} placeholder="Customer WhatsApp number" inputMode="tel" aria-label="Customer WhatsApp number" />
+        // The number box has a row to itself, so its words are never cut short (Nicholas, 2027-01-02).
+        <div className="space-y-2">
+          <input value={to} onChange={(e) => setTo(e.target.value)} className={cx(inputClass, "h-11")} placeholder="Customer WhatsApp number" inputMode="tel" aria-label="Customer WhatsApp number" />
           <a href={validTo ? whatsappHref(to, receiptMessage(receipt, store, link)) : undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!validTo}
-            className={cx("inline-flex h-10 items-center whitespace-nowrap rounded-full bg-whatsapp px-4 text-sm font-semibold text-white", !validTo && "pointer-events-none opacity-40")}>
-            Send on WhatsApp</a>
+            className={cx("flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-whatsapp px-4 font-semibold text-white", !validTo && "pointer-events-none opacity-40")}>
+            <Send className="size-4" aria-hidden /> Share on WhatsApp</a>
         </div>
       )}
       {error && <p className="text-sm text-rose-fg" role="alert">{error}</p>}

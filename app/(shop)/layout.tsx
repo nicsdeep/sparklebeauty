@@ -31,7 +31,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <LiveRefresh />
         <GridColumns />
         {/* A white page (Nicholas, 2026-12-30): the product photos carry the pink. */}
-        <main className="shop-container pb-8 pt-3 md:pb-10 md:pt-4"><BackButton className="mb-2" />{children}</main>
+        <main className="shop-container pb-8 pt-3 md:pb-10 md:pt-4"><BackButton className="relative z-10 mb-2" />{children}</main>
         <ShopFooter store={store} />
         <WhatsAppChat number={store.whatsapp_number} storeName={store.name} />
         {askOn && <AskSparkle />}

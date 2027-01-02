@@ -1192,10 +1192,7 @@ function ReceiptDialog({ receipt, store, onNewSale, onClose }: { receipt: Receip
   return (
     <ReceiptWindow receipt={receipt} store={store} phone={receipt.customerRef?.phone ?? ""} onClose={onClose}
       heading={<>{receipt.offline ? <WifiOff className="size-5" /> : <CheckCircle2 className="size-5" />} {receipt.offline ? "Saved on this device" : "Sale complete"}</>}>
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="ghost" className="border border-line" onClick={onClose}>Close</Button>
-        <Button onClick={onNewSale}>New Sale</Button>
-      </div>
+      <Button className="w-full" onClick={onNewSale}>New Sale</Button>
     </ReceiptWindow>
   );
 }
