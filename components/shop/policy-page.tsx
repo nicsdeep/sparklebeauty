@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ShopBackLink } from "@/components/shop/shop-back-link";
 
 /** Date the policy and information pages were last reviewed. Change it whenever their wording changes. */
 export const POLICIES_UPDATED = "3 November 2026";
@@ -27,8 +26,7 @@ export function PolicyPage({ href, title, intro, menu = true, children }: {
 }) {
   return (
     <div className="mx-auto max-w-5xl">
-      <ShopBackLink />
-      <div className={menu ? "mt-4 grid gap-10 lg:grid-cols-[1fr_220px]" : "mt-4"}>
+      <div className={menu ? "grid gap-10 lg:grid-cols-[1fr_220px]" : undefined}>
         <article className="min-w-0 max-w-3xl">
           <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mt-2 text-sm text-ink-muted">Last updated {POLICIES_UPDATED}</p>

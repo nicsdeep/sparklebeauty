@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { fonts } from "@/lib/fonts";
+import { Suspense } from "react";
 import { Notices } from "@/components/notices";
+import { Trail } from "@/components/back";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#d0237a" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={fonts}>
-      <body className="min-h-screen font-sans antialiased">{children}<Notices /></body>
+      <body className="min-h-screen font-sans antialiased">{children}<Notices /><Suspense><Trail /></Suspense></body>
     </html>
   );
 }

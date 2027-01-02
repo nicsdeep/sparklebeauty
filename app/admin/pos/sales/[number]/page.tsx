@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { FileText, Printer, ReceiptText } from "lucide-react";
-import { BackLink } from "@/components/admin/back-link";
 import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow, PaymentBadge, buttonClass } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { channelMeta, formatDateTimeFull, kes, PAYMENT_LABEL, type PaymentMethod } from "@/lib/format";
@@ -38,8 +37,7 @@ export default async function SalePage({ params }: Params) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <BackLink fallback="/admin/pos/sales" label="Recent Sales" />
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">Sale {o.order_number}</h1>
             <PaymentBadge status={o.payment_status} />
             <Badge tone={channelMeta(o.channel).tone}>{channelMeta(o.channel).label}</Badge>

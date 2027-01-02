@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { CheckCircle2, CreditCard, FlaskConical, KeyRound, Link2, Power, XCircle } from "lucide-react";
-import { BackLink } from "@/components/admin/back-link";
 import { Badge, Card, CardBody, CardHeader, CardRow, CollapsibleCard, PageHeader } from "@/components/ui";
 import { can, requireStaff } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -35,7 +34,6 @@ export default async function PaymentIntegrationPage() {
     <div className="space-y-4 lg:space-y-5">
       <PageHeader icon={CreditCard} title="Payment integration"
         subtitle="M-Pesa: the number customers pay, Safaricom's keys, and a test."
-        back={<BackLink fallback="/admin/settings" label="Settings" />}
         action={<Badge tone={setup.ready ? "mint" : "rose"}>{setup.ready ? "M-Pesa is set up" : "Not finished"}</Badge>} />
 
       <CardRow cols="wide">

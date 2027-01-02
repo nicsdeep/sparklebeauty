@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { LiveRefresh } from "@/components/live-refresh";
 import { NavNudge } from "@/components/admin/nav-nudge";
-import { NavTrail } from "@/components/admin/back-link";
+import { BackButton } from "@/components/back";
 import { Logo } from "@/components/logo";
 import { SearchSuggest } from "@/components/search-suggest";
 import { PermsProvider } from "@/components/admin/perms";
@@ -281,12 +281,11 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, children 
         </header>
         <LiveRefresh staff />
         <NavNudge />
-        <Suspense><NavTrail /></Suspense>
         {/* The Suspense around the page lets a page that is still waiting for its script during
             hydration pause on its own. Without it React resumed hydrating at the wrong place and
             rebuilt the whole admin page in the browser (React error #418), often on live. */}
         <PermsProvider perms={perms} posOnly={posOnly}><main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
-          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}><Suspense>{children}</Suspense></main></PermsProvider>
+          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}><BackButton home={posOnly ? "/admin/pos" : "/admin"} className="mb-3" /><Suspense>{children}</Suspense></main></PermsProvider>
       </div>
 
       {bottomBar && (

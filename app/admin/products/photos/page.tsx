@@ -1,5 +1,4 @@
 import { Download } from "lucide-react";
-import { BackLink } from "@/components/admin/back-link";
 import { Card } from "@/components/ui";
 import { BulkPhotos } from "./bulk-photos";
 import { loadPhotoTargets } from "./data";
@@ -18,8 +17,7 @@ export default async function ProductPhotosPage() {
   return (
     <div className="space-y-6">
       <div>
-        <BackLink fallback="/admin/products" label="Products" />
-        <h1 className="mt-3 text-2xl font-bold">Bulk add photos</h1>
+        <h1 className="text-2xl font-bold">Bulk add photos</h1>
         <p className="mt-1 text-ink-muted">{withPhotos} of {products.size} products have a photo. Products without one show their category&apos;s picture in the shop. For one product, add or change its photos in Add Product or Edit Product.</p>
       </div>
 

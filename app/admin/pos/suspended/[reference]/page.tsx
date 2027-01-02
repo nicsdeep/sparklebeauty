@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { BackLink } from "@/components/admin/back-link";
 import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -46,8 +45,7 @@ export default async function SuspensionPage({ params }: Params) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <BackLink fallback="/admin/pos/suspended" label="Suspended Sales" />
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">{s.reference}</h1>
             <Badge tone={meta.tone}>{meta.label}</Badge>
             {s.status === "active" && <Countdown expiresAt={s.expires_at} />}
