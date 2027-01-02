@@ -20,12 +20,14 @@ export async function cardsPerPage(): Promise<number> {
   return row === 3 ? CARDS_PER_PAGE : row === 2 ? 10 : 14;
 }
 
-/** Rows on one page of the Shop (Nicholas, 2026-12-31). Home sections keep `cardsPerPage()`. */
+/** Rows on one page of the Shop (Nicholas, 2026-12-31); sixty-nine on a computer (2027-01-02: "let us go down, down, down"; 483 cards is also whole rows of three, for a tablet that first calls itself a computer, and within `shop_search()`'s 500). Home sections keep `cardsPerPage()`. */
 export const SHOP_ROWS = 60;
+export const SHOP_ROWS_COMPUTER = 69;
 
-/** Cards on one Shop page: sixty whole rows of this screen's row size (120 on a phone, 180 on a tablet, 420 on a computer). */
+/** Cards on one Shop page, always whole rows of this screen's row size: 120 on a phone, 180 on a tablet, 483 on a computer. */
 export async function cardsPerShopPage(): Promise<number> {
-  return (await cardsPerRow()) * SHOP_ROWS;
+  const row = await cardsPerRow();
+  return row * (row === 7 ? SHOP_ROWS_COMPUTER : SHOP_ROWS);
 }
 
 /** Cards in a row that scrolls sideways (a home category row): two screens' worth. */

@@ -90,7 +90,7 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
  * Product cards: two to a row on phones and three on tablets, upright or on their side (Nicholas,
  * 2026-12-25); seven to a row on computers (2026-12-31). The `product-grid` utility
  * (app/globals.css) decides. A home section is whole rows (`cardsPerPage()`, `lib/cards.ts`: 10,
- * 9 or 14 cards; 9 is the tablet's). A Shop page is sixty rows (`cardsPerShopPage()`, `long`). A
+ * 9 or 14 cards; 9 is the tablet's). A Shop page is sixty rows, sixty-nine on a computer (`cardsPerShopPage()`, `long`). A
  * home category row scrolls sideways (`ProductRow`).
  */
 export const CARDS_PER_PAGE = 9;

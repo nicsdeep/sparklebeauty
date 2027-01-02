@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, CreditCard, ExternalLink, Mail, MessageCircle, Package, Phone, Printer, ShoppingBag, Store, Truck, User, Zap } from "lucide-react";
+import { Clock, CreditCard, ExternalLink, Mail, MessageCircle, Package, Phone, ShoppingBag, Store, Truck, User, Zap } from "lucide-react";
 import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow, PaymentBadge, StatusBadge, buttonClass, cx } from "@/components/ui";
 import { OrderTimeline, type OrderEvent } from "@/components/order-timeline";
+import { ReceiptPreviewButton } from "@/components/receipt-preview";
 import { OrderActions } from "./order-actions";
 import { RefundForm, type RefundLine } from "./refund-form";
 import { ReturnDecision } from "./return-decision";
@@ -158,7 +159,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             </CardBody>
             {(order.payment_status !== "pending" || invoices.length > 0) && (
               <CardFooter>
-                {order.payment_status !== "pending" && <Link href={`/admin/orders/${order.id}/receipt`} className="inline-flex items-center gap-1.5 font-semibold text-brand-700"><Printer className="size-4" /> Print receipt</Link>}
+                {order.payment_status !== "pending" && <ReceiptPreviewButton orderId={order.id} className="font-semibold text-brand-700" />}
                 {invoices.map((inv) => (
                   <span key={inv.id} className="inline-flex flex-wrap items-center gap-2">
                     <Link href={`/admin/invoices/${inv.id}`} className="font-semibold text-brand-700">{inv.kind === "credit_note" ? "Credit note" : "Tax invoice"} {inv.invoice_number}</Link>

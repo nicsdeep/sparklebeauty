@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — Preview Receipt everywhere, a more compact Shop page, 69 rows on a computer
+
+- **Why:** the owner wants to see a receipt before it prints, under a button she recognises; Nicholas asked for less white space at the top of the Shop page and many more rows on a computer.
+- **What:** (1) `components/receipt-dialog.tsx` is the one receipt window (the POS's after-sale window now uses it); `ReceiptPreviewButton` ("Preview Receipt", eye icon; `lib/receipt-preview.ts` reads the receipt with the person's own sign-in) replaces the "Print Receipt" links on a sale, an order and a customer's order, and is in the Recent Sales / Orders preview drawer. The receipt itself (`ReceiptDocument`, its print size, PDF) is untouched. (2) Shop page: on a computer the title sits on the search's line (the search keeps its one width, centred), and the gaps above and below are smaller; products start about 65px higher at 1366 × 768. (3) `cardsPerShopPage()`: 69 rows on a computer (483 cards: whole rows of three too, and within `shop_search()`'s 500); tablets and phones keep 60.
+- **New rule:** AGENTS §10 rule 24 (one receipt window, Preview Receipt); rule 8's row count updated.
+- **Tested:** private copy as Admin, 1366 × 768 and Pixel 7: Preview Receipt on a sale opens the receipt with Print, print view shows only the receipt, Escape closes it; from the Recent Sales drawer Escape closes the receipt and leaves the drawer; All Products shows 483 cards; the search is not cut at five widths. `tsc`, lint, source tests, build.
+
 ## 2027-01-02 — Claude — The shop went down for about 35 minutes; a slow database is no longer asked three times
 
 - **What happened:** from about 07:45 UTC the database server (Supabase Free plan, its smallest) slowed during #307's live-site run, with the owner testing and two more releases following; by 08:10 its API stopped answering and the shop and POS were down until a project restart (Nicholas approved) brought it back at 08:45 UTC. Postgres itself was idle (18 of 60 connections, nothing long-running): the server, not a query, was starved. Cause not proven.

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { FileText, Printer, ReceiptText } from "lucide-react";
+import { FileText, ReceiptText } from "lucide-react";
+import { ReceiptPreviewButton } from "@/components/receipt-preview";
 import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow, PaymentBadge, buttonClass } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { channelMeta, formatDateTimeFull, kes, PAYMENT_LABEL, type PaymentMethod } from "@/lib/format";
@@ -45,7 +46,7 @@ export default async function SalePage({ params }: Params) {
           <p className="text-ink-muted">{formatDateTimeFull(o.created_at)}{cashier ? ` · Cashier ${cashier}` : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/admin/orders/${o.id}/receipt`} className={buttonClass({ variant: "secondary" })}><Printer className="size-4" /> Print Receipt</Link>
+          <ReceiptPreviewButton orderId={o.id} className={buttonClass({ variant: "secondary" })} />
           {invoice && <Link href={`/admin/invoices/${invoice.id}`} className={buttonClass({ variant: "secondary" })}><FileText className="size-4" /> View Invoice</Link>}
           <Link href={`/admin/orders/${o.id}`} className={buttonClass({ variant: "ghost" })}><ReceiptText className="size-4" /> Order record</Link>
         </div>

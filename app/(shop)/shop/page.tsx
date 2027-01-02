@@ -58,17 +58,19 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="-mt-2 md:mt-0">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl">{title}</h1>
-        <p className="text-ink-muted">{total} product{total === 1 ? "" : "s"}</p>
+      {/* Compact (Nicholas, 2027-01-02): on a computer the title sits on the same line as the search, which stays centred on the page at its one width. */}
+      <div className="lg:grid lg:grid-cols-[1fr_minmax(0,48rem)_1fr] lg:items-center lg:gap-4">
+        <div className="flex flex-wrap items-baseline gap-x-3 lg:block">
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl lg:text-2xl">{title}</h1>
+          <p className="text-ink-muted lg:text-sm">{total} product{total === 1 ? "" : "s"}</p>
+        </div>
+        {/* The one shop search: the same box, Search button and Sparkle AI, at the same width, as on the home page and above every other shop page. */}
+        <SearchSuggest scope="shop" button live id="search" placeholder="Search for wigs, braids, skincare…" defaultValue={sp.q ?? ""}
+          className="mx-auto mt-2 w-full max-w-3xl lg:mt-0" inputClassName="h-12 rounded-full border border-line bg-white text-base focus:border-brand-500 [&::-webkit-search-cancel-button]:hidden" />
       </div>
 
-      {/* The one shop search (Nicholas, 2027-01-02): the same box, Search button and Sparkle AI, at the same width, as on the home page and above every other shop page. */}
-      <SearchSuggest scope="shop" button live id="search" placeholder="Search for wigs, braids, skincare…" defaultValue={sp.q ?? ""}
-        className="mx-auto mt-3 w-full max-w-3xl" inputClassName="h-12 rounded-full border border-line bg-white text-base focus:border-brand-500 [&::-webkit-search-cancel-button]:hidden" />
-
       {/* Quick categories: small tiles on a phone, one row of equal buttons across the page from tablets up; the rest are under More. */}
-      <nav aria-label="Categories" className="mt-3">
+      <nav aria-label="Categories" className="mt-2.5">
         <ul className="grid grid-cols-5 gap-1 sm:gap-3">
           {quick.map((c) => {
             const { Icon } = TILE[c.slug] ?? { Icon: LayoutGrid };
@@ -86,7 +88,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         </ul>
       </nav>
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[240px_1fr] lg:gap-6">
+      <div className="mt-3 grid gap-6 lg:grid-cols-[240px_1fr] lg:gap-6">
         <aside id="brands" className="hidden scroll-mt-40 lg:block" aria-label="Filters">
           <div className="sticky top-36 rounded-2xl border border-line p-4"><FilterPanel categories={tree} facets={facets} /></div>
         </aside>
