@@ -20,13 +20,16 @@ export async function loadProductList(sp: ProductListParams, offset = 0, limit =
     p_stock: sp.stock || null, p_show: sp.show || null, p_sort: sp.sort || null, p_offset: offset, p_limit: limit,
   });
   if (error) throw new Error(`Product list failed: ${error.message}`);
+  // Every option is one item (a shade, length or size sold by itself, with its own code), as the
+  // shop's earlier system counted them (Maureen, 2027-01-02: "total items").
+  const { count: items } = await supabase.from("product_variants").select("id", { count: "exact", head: true });
   const result = data as { total: number; ids: string[]; stock: Record<string, RowStock>; totals: Totals; brands: string[] };
   const products = result.ids.length ? await listProducts({ ids: result.ids, includeHidden: true }) : [];
   const byId = new Map(products.map((p) => [p.id, p]));
   const shown = result.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p);
   // Each row's stock and state as Inventory reads it (hidden products included), from the database.
   const rows = shown.map((p) => ({ p, s: { available: result.stock[p.id]?.available ?? 0 }, state: result.stock[p.id]?.state ?? "out" }));
-  return { rows, total: result.total, totals: result.totals, brands: [...result.brands].sort((a, b) => a.localeCompare(b)) };
+  return { rows, total: result.total, totals: result.totals, items: items ?? 0, brands: [...result.brands].sort((a, b) => a.localeCompare(b)) };
 }
 
 /** "KES 18,500" or "KES 18,500 – 26,850". */

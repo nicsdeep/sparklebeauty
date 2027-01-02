@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — The Products page counts items as well as products
+
+- **Why:** Maureen compared the page's "1,765 products" with her earlier system's 3,707 items and took it that half her file was missing. Her system counts every shade, length and size as an item; here those are options grouped under one product (3,738 options, 3,708 different codes).
+- **What:** `app/admin/products/list-data.ts` counts `product_variants`; the Products page heading reads "3,738 items in 1,765 products · an item is one shade, length or size" and the Total Products card carries the item count.
+- **Tested:** `tsc`, lint, source tests, build; the figure checked against the database.
+
 ## 2027-01-02 — Claude — The Shop page's new look, stars and Add to Cart on every card
 
 - **Why:** Nicholas found the category page disorganised and approved a new look from pictures; he asked for customer star ratings on every card, and that the page use the one shop search with Sparkle AI, never cut at an edge.
