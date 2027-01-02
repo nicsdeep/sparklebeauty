@@ -75,9 +75,10 @@ export function QuickAdd({ product, stock }: { product: Product; stock: Record<s
       <button type="button" disabled={out}
         onClick={() => { if (only) { add(cartItem(product, only), 1); flash(); } else setPicking(true); }}
         aria-label={added ? `${product.name} added to cart` : out ? `${product.name} unavailable` : only ? `Add ${product.name} to cart` : `Choose options for ${product.name}`}
-        className={cx("relative grid size-8 shrink-0 place-items-center rounded-lg before:absolute before:-inset-1.5 before:content-[''] sm:size-10 sm:before:-inset-0.5 sm:rounded-xl desk:size-9 transition disabled:opacity-40",
-          added ? "bg-mint-bg text-mint-fg" : "bg-brand-50 text-brand-600 hover:bg-brand-600 hover:text-white")}>
-        {added ? <Check className="size-4 sm:size-[18px]" /> : <ShoppingCart className="size-4 sm:size-[18px]" />}
+        className={cx("flex h-9 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition disabled:opacity-40 sm:h-10 sm:text-sm desk:h-9 desk:text-[13px]",
+          added ? "bg-mint-bg text-mint-fg" : "bg-brand-600 text-white hover:bg-brand-700")}>
+        {added ? <Check className="size-4 shrink-0" aria-hidden /> : <ShoppingCart className="size-4 shrink-0" aria-hidden />}
+        <span className="truncate">{added ? "Added" : only ? "Add to Cart" : "Choose option"}</span>
       </button>
       {!only && <VariantPicker product={product} stock={stock} open={picking} onClose={() => setPicking(false)} onAdded={flash} />}
     </>

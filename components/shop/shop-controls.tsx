@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Check, ChevronDown, Ellipsis, Loader2, SlidersHorizontal } from "lucide-react";
+import { categoryIcon, categoryName, categoryTile } from "@/components/shop/category-tile";
 import { Combobox, FilterChips } from "@/components/combobox";
 import { Sheet } from "@/components/sheet";
 import { Button, cx } from "@/components/ui";
@@ -94,8 +95,16 @@ export function FilterButton({ categories, facets, total }: { categories: ShopCa
   );
 }
 
+/** One part of the filters; it opens and closes, and starts open. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="border-b border-line py-4 first:pt-0 last:border-0"><h3 className="mb-2.5 text-sm font-semibold">{title}</h3>{children}</section>;
+  return (
+    <details open className="group/section border-b border-line py-3 last:border-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold [&::-webkit-details-marker]:hidden">
+        {title}<ChevronDown className="size-4 text-ink-muted transition group-open/section:rotate-180" aria-hidden />
+      </summary>
+      <div className="pt-2.5">{children}</div>
+    </details>
+  );
 }
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -155,8 +164,13 @@ export function FilterPanel({ categories, facets }: { categories: ShopCategory[]
     </li>
   );
   const parent = categories.find((c) => c.slug === category || c.children.some((ch) => ch.slug === category));
+  const n = activeCount(params);
   return (
     <div>
+      <div className="flex items-center justify-between border-b border-line pb-3">
+        <h2 className="flex items-center gap-2 text-base font-bold"><SlidersHorizontal className="size-[18px] text-brand-600" aria-hidden /> Filter Products</h2>
+        {n > 0 && <button type="button" onClick={() => set(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])))} className="text-sm font-semibold text-brand-700 hover:underline">Clear all</button>}
+      </div>
       <Section title="Category">
         <ul className="-mx-2.5 space-y-0.5">
           {row("", "All products")}
@@ -193,9 +207,9 @@ export function MoreCategories({ categories }: { categories: ShopCategory[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="group flex w-[54px] shrink-0 flex-col min-[375px]:w-[62px] min-[390px]:w-[68px] items-center gap-1 text-center sm:w-[84px]">
-        <span className="grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-100 sm:size-14"><Ellipsis className="size-[22px]" aria-hidden /></span>
-        <span className="text-xs font-medium leading-tight sm:text-sm">More</span>
+      <button type="button" onClick={() => setOpen(true)} className={categoryTile()}>
+        <span className={categoryIcon()}><Ellipsis className="size-[22px] sm:size-5" aria-hidden /></span>
+        <span className={categoryName()}>More</span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="All categories">
         <ul className="space-y-4">

@@ -3,6 +3,7 @@ import { PackageCheck } from "lucide-react";
 import { ProductImage } from "@/components/shop/product-image";
 import { QuickAdd, WishlistHeart } from "@/components/shop/card-actions";
 import { ScrollRow } from "@/components/shop/scroll-row";
+import { Stars } from "@/components/shop/stars";
 import { discountPercent, kes } from "@/lib/format";
 import { productStock, type Product, type Stock } from "@/lib/catalog";
 
@@ -33,7 +34,7 @@ export function cardLine(product: Product) {
 
 /**
  * Product card (Nicholas, 2026-12-02/09; no box around it since 2026-12-30: the photo is the card, on a white page): only the product's own photo, the heart, name, brand and
- * size, one line about the product (`cardLine`), price, "In stock" and a small cart button. A sold-out
+ * size, one line about the product (`cardLine`), customers' star rating, price, "In stock" and an Add to Cart button across the card (Nicholas, 2027-01-02). A sold-out
  * product is never on a card (lib/catalog.ts inStockOnly). A price below its previous price shows that price struck through beside it
  * and the discount as a badge on the photo (Nicholas, 2026-12-25). One card per product; with options at different prices it shows the
  * lowest, and the cart button asks for the option first. The card opens the product.
@@ -70,16 +71,15 @@ export function ProductCard({ product, stock, wishlisted = false, priority = fal
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] hover:text-brand-700">{product.name}</Link>
         </h3>
         <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm desk:text-xs">{brandAndSize(product)}</p>
+        <Stars rating={product.rating} count={product.review_count} className="mt-1" />
         <p data-card-line className="mt-1 line-clamp-3 text-xs leading-snug text-ink sm:text-[13px] desk:text-xs">{cardLine(product)}</p>
-        <div className="mt-auto flex items-end justify-between gap-1 pt-2 sm:gap-2 sm:pt-2.5">
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-              <span className="whitespace-nowrap text-[13px] font-bold text-brand-600 sm:text-lg desk:text-[15px]">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
-              {off && <s className="whitespace-nowrap text-xs text-ink-muted sm:text-sm desk:text-xs"><span className="sr-only">Was </span>{kes(cheapest.compare_at)}</s>}
-            </p>
-            {s.inStock && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-mint-fg"><PackageCheck className="size-3.5 shrink-0" aria-hidden />In stock</p>}
-          </div>
-          <div className="relative z-10"><QuickAdd product={product} stock={own} /></div>
+        <div className="mt-auto pt-2 sm:pt-2.5">
+          <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
+            <span className="whitespace-nowrap text-[15px] font-bold text-brand-600 sm:text-lg desk:text-[15px]">{priceVaries && <span className="sr-only">From </span>}{kes(cheapest.price)}</span>
+            {off && <s className="whitespace-nowrap text-xs text-ink-muted sm:text-sm desk:text-xs"><span className="sr-only">Was </span>{kes(cheapest.compare_at)}</s>}
+          </p>
+          {s.inStock && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-mint-fg"><PackageCheck className="size-3.5 shrink-0" aria-hidden />In stock</p>}
+          <div className="relative z-10 mt-2"><QuickAdd product={product} stock={own} /></div>
         </div>
       </div>
     </article>
