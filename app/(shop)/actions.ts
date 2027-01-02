@@ -90,7 +90,7 @@ export async function startMpesaPayment(orderId: string, phone: string): Promise
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please sign in again to pay." };
-  if (!mpesaSetup().ready) return { ok: false, error: "M-Pesa payments aren't available right now. Please choose another way to pay or contact the shop." };
+  if (!(await mpesaSetup()).ready) return { ok: false, error: "M-Pesa payments aren't available right now. Please choose another way to pay or contact the shop." };
   const party = msisdn(phone);
   if (!party) return { ok: false, error: "Enter a Safaricom number, e.g. 0712 345 678." };
   const db = createServiceClient();
@@ -128,7 +128,7 @@ export async function checkMpesaPayment(orderId: string): Promise<ActionResult<M
   if (!order) return { ok: false, error: "Order not found." };
   const age = (t: string | null) => (t ? Date.now() - new Date(t).getTime() : Infinity);
   if (order.payment_status !== "paid" && tx?.status === "pending" && tx.checkout_request_id
-      && age(tx.created_at) > 20_000 && age(tx.checked_at) > 15_000 && mpesaSetup().ready) {
+      && age(tx.created_at) > 20_000 && age(tx.checked_at) > 15_000 && (await mpesaSetup()).ready) {
     await verifyStk(createServiceClient(), tx.checkout_request_id).catch(() => null);
     [{ data: order }, { data: tx }] = await read();
     if (!order) return { ok: false, error: "Order not found." };

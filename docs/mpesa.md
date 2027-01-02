@@ -91,6 +91,19 @@ If the cashier stops waiting and the customer pays anyway, pressing the button a
   - Card is shown as "Coming soon", because there is no card provider yet.
   - Going live needs the set-up complete and **one successful real-money test**.
 
+## Settings, Payment integration (the Admin sets it, no engineer)
+
+`/admin/settings/payments`, for whoever has `settings.mpesa`. Added 2027-01-02.
+
+- **M-Pesa details:** Safaricom Live or Sandbox, Buy Goods (till) or Pay Bill, the store number, the till number customers pay, and the Consumer Key, Consumer Secret and Passkey. Saving asks Safaricom whether the Consumer Key and Secret are accepted in that environment first; if not, nothing is changed. A key box left empty keeps the key in use.
+- **Where they are kept:** table `payment_integration` (one row, Row Level Security, no policies). `payment_integration_save()` writes the named fields and logs the names (never a value) to `activity_log`; `payment_integration_status()` gives the page the plain fields and "ends in" hints; `payment_integration_read()` is for the server alone. The three keys are encrypted by the server (AES-256-GCM, a key derived from `SUPABASE_SERVICE_ROLE_KEY`) before they are stored. If that server key is ever replaced, the three keys must be typed in again.
+- **Fallback:** a detail never saved in Admin comes from the environment variables below, so the set-up made by the engineer keeps working until someone saves.
+- **In use now / Check connection:** what the server is using, and a sign-in to Safaricom that sends no payment.
+- **Test:** a real KES 1 or KES 10 request to a phone; and the till number with "Check this code", which only reads whether Safaricom has reported a payment with that code.
+- **Register with Safaricom:** registers the confirmation and validation addresses for the store number. Needed again after the number changes.
+- **Real payments:** checkout and the POS on real M-Pesa or practice (`store_settings.mpesa_live`).
+- The callback token and base address stay in the server's environment: they are ours, not Safaricom's, and do not change with the till.
+
 ## Vercel environment variables (Production, server-side)
 
 None of these may have a `NEXT_PUBLIC_` prefix.

@@ -1,5 +1,16 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — Settings, Payment integration: the Admin sets and tests M-Pesa without an engineer
+
+- **Why:** Nicholas: the till number and the Daraja details must be changeable from the admin side by someone who is not an engineer, with links to where the details are found, Sandbox or Live, and a test there and then. He chose "keys in Admin" when asked, replacing his earlier "keys only in Vercel".
+- **What:** new page `/admin/settings/payments` (`settings.mpesa`; button on Settings, link from Payments). M-Pesa details form (Live or Sandbox, Buy Goods or Pay Bill, store number, till number, Consumer Key, Consumer Secret, Passkey), "In use now" with Check connection, Test (KES 1 or 10 request; the till number with "Check this code"), Register with Safaricom, Real payments, and where to find the details. The set-up cards left the Payments page (one place for each thing).
+- **How it is kept safe:** migration `20270102090000_payment_integration.sql`: table `payment_integration`, no policies; save and status functions check `settings.mpesa`; the read function is for the service role only. Keys are encrypted by the server (`lib/payment-integration.ts`), never sent back to a browser, and the Consumer Key and Secret are tried with Safaricom before they replace working ones. Changes are logged by name in Team, Activity. A detail never saved still comes from the server's environment, so nothing changes on live until someone saves.
+- **Code:** `lib/mpesa.ts` now reads saved details first (`mpesaSetup()` and `strayC2bNotice()` are async); the POS till number follows the saved till.
+- **New rule:** AGENTS §10 rule 9 rewritten for where the M-Pesa details live.
+- **Tested:** rollback-only trial of the migration on the live database (save, status, log; nothing left behind). Private copy, Pixel 7 and 1366 × 768: page and POS till number. `tsc`, lint, source tests (new: keys are sealed, altered ones are not used, the page never reads keys back), build.
+- **Not tested:** pressing Save on live (it would write the live settings; waiting for Nicholas's word), and a Sandbox payment.
+- **Migration to apply after merge:** `20270102090000_payment_integration.sql`.
+
 ## 2027-01-01 — Claude — The till number shows at the POS when paying by M-Pesa
 
 - **Why:** Nicholas: a cashier takes M-Pesa two ways, by sending the customer a request, or by reading out the till number for the customer to pay from their own phone; the till number must be on the screen, large, as Safaricom advertises it.

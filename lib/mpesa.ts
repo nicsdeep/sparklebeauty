@@ -1,8 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { savedIntegration, type SavedIntegration } from "@/lib/payment-integration";
 
-// Safaricom Daraja (M-Pesa) client. Server only: the keys come from Vercel's server-side
-// environment variables (none has a NEXT_PUBLIC_ prefix, so none ever reaches the browser).
+// Safaricom Daraja (M-Pesa) client. Server only. The shop's details (environment, shortcode, till
+// and the three keys) are the ones saved in Admin → Settings → Payment integration
+// (lib/payment-integration.ts); one never saved there comes from the server's environment
+// variables (none has a NEXT_PUBLIC_ prefix). Either way no key ever reaches the browser.
 // docs/mpesa.md explains the set-up, the callback URLs and the KES 1 / KES 10 test.
 //
 // Nothing here marks an order paid. It sends requests to Safaricom and hands Safaricom's answers to
@@ -10,47 +13,65 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const env = (name: string) => process.env[name]?.trim() || undefined;
 
-function config() {
-  const shortcode = env("MPESA_SHORTCODE");
+type Config = {
+  base: string; key?: string; secret?: string; passkey?: string; shortcode?: string; partyB?: string;
+  transactionType: "CustomerBuyGoodsOnline" | "CustomerPayBillOnline";
+};
+
+/** Ours, not Safaricom's: where it reports to, and the secret in that address. Always from the server's environment. */
+function callbackConfig() {
   return {
-    base: env("MPESA_ENV") === "sandbox" ? "https://sandbox.safaricom.co.ke" : "https://api.safaricom.co.ke",
-    key: env("MPESA_CONSUMER_KEY"),
-    secret: env("MPESA_CONSUMER_SECRET"),
-    passkey: env("MPESA_PASSKEY"),
-    shortcode,
-    // A till (Buy Goods) is paid to its till number; a paybill to the shortcode itself.
-    partyB: env("MPESA_PARTY_B") ?? shortcode,
-    transactionType: env("MPESA_TRANSACTION_TYPE") === "CustomerBuyGoodsOnline" ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline",
     callbackToken: env("MPESA_CALLBACK_TOKEN"),
     callbackBase: (env("MPESA_CALLBACK_BASE_URL") ?? "https://sparklebeauty.vercel.app").replace(/\/+$/, ""),
   };
 }
 
-/** What is set (never the values), for Admin → Payments. */
-export function mpesaSetup() {
-  const c = config();
+const baseOf = (environment: "sandbox" | "production") => (environment === "sandbox" ? "https://sandbox.safaricom.co.ke" : "https://api.safaricom.co.ke");
+
+/** The details in use: each is the one saved in Admin, or else the server's environment variable. */
+function merge(saved: SavedIntegration): Config {
+  const shortcode = saved.shortcode ?? env("MPESA_SHORTCODE");
+  const transactionType = saved.transactionType ?? (env("MPESA_TRANSACTION_TYPE") === "CustomerBuyGoodsOnline" ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline");
+  return {
+    base: baseOf(saved.environment ?? (env("MPESA_ENV") === "sandbox" ? "sandbox" : "production")),
+    key: saved.key ?? env("MPESA_CONSUMER_KEY"),
+    secret: saved.secret ?? env("MPESA_CONSUMER_SECRET"),
+    passkey: saved.passkey ?? env("MPESA_PASSKEY"),
+    shortcode,
+    // A till (Buy Goods) is paid to its till number; a paybill to the shortcode itself.
+    partyB: saved.transactionType === "CustomerPayBillOnline" ? shortcode : saved.payTo ?? env("MPESA_PARTY_B") ?? shortcode,
+    transactionType,
+  };
+}
+
+const config = async () => merge(await savedIntegration());
+
+/** What is set (never the values), for Admin → Settings → Payment integration. `saved`: set in Admin rather than by the engineer. */
+export async function mpesaSetup() {
+  const saved = await savedIntegration();
+  const c = merge(saved), cb = callbackConfig();
   const checks = [
-    { name: "MPESA_CONSUMER_KEY", ok: !!c.key },
-    { name: "MPESA_CONSUMER_SECRET", ok: !!c.secret },
-    { name: "MPESA_PASSKEY", ok: !!c.passkey },
-    { name: "MPESA_SHORTCODE", ok: !!c.shortcode },
-    { name: "MPESA_CALLBACK_TOKEN", ok: (c.callbackToken?.length ?? 0) >= 24 },
-    { name: "SUPABASE_SERVICE_ROLE_KEY", ok: !!env("SUPABASE_SERVICE_ROLE_KEY") },
+    { name: "MPESA_CONSUMER_KEY", label: "Consumer Key", ok: !!c.key, saved: !!saved.key },
+    { name: "MPESA_CONSUMER_SECRET", label: "Consumer Secret", ok: !!c.secret, saved: !!saved.secret },
+    { name: "MPESA_PASSKEY", label: "Passkey", ok: !!c.passkey, saved: !!saved.passkey },
+    { name: "MPESA_SHORTCODE", label: "Shortcode", ok: !!c.shortcode, saved: !!saved.shortcode },
+    { name: "MPESA_CALLBACK_TOKEN", label: "Callback address (engineer)", ok: (cb.callbackToken?.length ?? 0) >= 24, saved: false },
+    { name: "SUPABASE_SERVICE_ROLE_KEY", label: "Server key (engineer)", ok: !!env("SUPABASE_SERVICE_ROLE_KEY"), saved: false },
   ];
   return {
     ready: checks.every((x) => x.ok),
     checks,
-    environment: c.base.includes("sandbox") ? "sandbox" : "production",
+    environment: (c.base.includes("sandbox") ? "sandbox" : "production") as "sandbox" | "production",
     shortcode: c.shortcode ?? null,
     partyB: c.partyB ?? null,
     transactionType: c.transactionType,
-    callbackBase: c.callbackBase,
+    callbackBase: cb.callbackBase,
   };
 }
 
 /** The callback URLs to register with Safaricom; the secret token is masked unless `reveal`. */
 export function callbackUrls(reveal = false) {
-  const c = config();
+  const c = callbackConfig();
   const token = reveal ? c.callbackToken ?? "" : "<MPESA_CALLBACK_TOKEN>";
   return {
     stk: `${c.callbackBase}/api/pay/stk/callback/${token}`,
@@ -61,7 +82,7 @@ export function callbackUrls(reveal = false) {
 
 /** The token in a callback URL matches MPESA_CALLBACK_TOKEN (compared in constant time). */
 export function callbackTokenOk(token: string | undefined) {
-  const expected = config().callbackToken;
+  const expected = callbackConfig().callbackToken;
   if (!expected || expected.length < 24 || !token) return false;
   const a = Buffer.from(token), b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -104,8 +125,8 @@ export const fromSafaricom = (ip: string | null) => !!ip && SAFARICOM_CALLBACK_I
  * Safaricom's addresses or names our shortcode, so a stranger can't fill the log. What it carries is
  * not trusted or stored: only where it came from and which fields it had.
  */
-export function strayC2bNotice(ip: string | null, body: Record<string, unknown> | null) {
-  const c = config(), named = String(body?.BusinessShortCode ?? "");
+export async function strayC2bNotice(ip: string | null, body: Record<string, unknown> | null) {
+  const c = await config(), named = String(body?.BusinessShortCode ?? "");
   if (!fromSafaricom(ip) && !(named && (named === c.shortcode || named === c.partyB))) return null;
   return { note: "Reached the address with the wrong token: nothing was recorded or paid.", fromSafaricom: fromSafaricom(ip), fields: Object.keys(body ?? {}).slice(0, 20) };
 }
@@ -134,12 +155,13 @@ export function callbackChecks(p: { ip: string | null; prompt: SentPrompt | null
   return failed;
 }
 
-let cachedToken: { value: string; expires: number } | null = null;
+let cachedToken: { value: string; expires: number; for: string } | null = null;
 
-async function accessToken() {
-  const c = config();
+async function accessToken(c: Pick<Config, "base" | "key" | "secret">, fresh = false) {
   if (!c.key || !c.secret) throw new Error("M-Pesa is not set up (consumer key and secret).");
-  if (cachedToken && cachedToken.expires > Date.now()) return cachedToken.value;
+  // A token belongs to the keys and the environment it was issued for.
+  const owner = `${c.base}|${c.key}|${c.secret.length}`;
+  if (!fresh && cachedToken && cachedToken.for === owner && cachedToken.expires > Date.now()) return cachedToken.value;
   const res = await fetch(`${c.base}/oauth/v1/generate?grant_type=client_credentials`, {
     headers: { Authorization: `Basic ${Buffer.from(`${c.key}:${c.secret}`).toString("base64")}` },
     cache: "no-store",
@@ -147,14 +169,25 @@ async function accessToken() {
   });
   const body = (await res.json().catch(() => null)) as { access_token?: string; expires_in?: string | number } | null;
   if (!res.ok || !body?.access_token) throw new Error(`M-Pesa sign-in failed (HTTP ${res.status}).`);
-  cachedToken = { value: body.access_token, expires: Date.now() + (Number(body.expires_in ?? 3599) - 120) * 1000 };
+  cachedToken = { value: body.access_token, expires: Date.now() + (Number(body.expires_in ?? 3599) - 120) * 1000, for: owner };
   return body.access_token;
 }
 
+/**
+ * Does Safaricom accept this Consumer Key and Secret in this environment? Asked before new details
+ * are saved, and by "Check connection". Given nothing, it checks the details in use.
+ */
+export async function keysAccepted(trial?: { environment: "sandbox" | "production"; key?: string; secret?: string }) {
+  const c = await config();
+  const using = trial ? { base: baseOf(trial.environment), key: trial.key ?? c.key, secret: trial.secret ?? c.secret } : c;
+  try { await accessToken(using, true); return { ok: true as const }; } catch (e) { return { ok: false as const, error: (e as Error).message }; }
+}
+
 async function post(path: string, payload: Record<string, unknown>) {
-  const res = await fetch(`${config().base}${path}`, {
+  const c = await config();
+  const res = await fetch(`${c.base}${path}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${await accessToken(c)}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
     cache: "no-store",
     signal: AbortSignal.timeout(20_000),
@@ -163,8 +196,7 @@ async function post(path: string, payload: Record<string, unknown>) {
   return { status: res.status, ok: res.ok, body };
 }
 
-function stkPassword() {
-  const c = config();
+function stkPassword(c: Config) {
   if (!c.shortcode || !c.passkey) throw new Error("M-Pesa is not set up (shortcode and passkey).");
   const timestamp = nairobiTimestamp();
   return { timestamp, password: Buffer.from(`${c.shortcode}${c.passkey}${timestamp}`).toString("base64") };
@@ -176,15 +208,15 @@ export type StkPushResult =
 
 /** Sends the M-Pesa Express (STK Push) prompt to the customer's phone. */
 export async function stkPush(p: { phone: string; amount: number; accountReference: string; description: string }): Promise<StkPushResult> {
-  const c = config();
+  const c = await config(), cb = callbackConfig();
   // Logged in the audit trail; never the password (it contains the passkey).
   const log: Record<string, unknown> = {
     BusinessShortCode: c.shortcode, TransactionType: c.transactionType, Amount: p.amount, PartyA: p.phone, PartyB: c.partyB,
     AccountReference: p.accountReference,
   };
   try {
-    if (!c.callbackToken) throw new Error("M-Pesa is not set up (callback token).");
-    const { timestamp, password } = stkPassword();
+    if (!cb.callbackToken) throw new Error("M-Pesa is not set up (callback token).");
+    const { timestamp, password } = stkPassword(c);
     const res = await post("/mpesa/stkpush/v1/processrequest", {
       BusinessShortCode: c.shortcode,
       Password: password,
@@ -213,8 +245,8 @@ export async function stkPush(p: { phone: string; amount: number; accountReferen
 /** Asks Safaricom how an STK Push ended. resultCode null: still processing (or Safaricom couldn't say). */
 export async function stkQuery(checkoutRequestId: string): Promise<{ resultCode: number | null; resultDesc: string; raw: Record<string, unknown> }> {
   try {
-    const c = config();
-    const { timestamp, password } = stkPassword();
+    const c = await config();
+    const { timestamp, password } = stkPassword(c);
     const res = await post("/mpesa/stkpushquery/v1/query", {
       BusinessShortCode: c.shortcode, Password: password, Timestamp: timestamp, CheckoutRequestID: checkoutRequestId,
     });
@@ -244,9 +276,9 @@ export async function verifyStk(db: SupabaseClient, checkoutRequestId: string) {
 
 /** Registers the C2B confirmation and validation URLs for the shortcode (Daraja C2B v2). */
 export async function registerC2bUrls() {
-  const c = config();
+  const c = await config();
   const urls = callbackUrls(true);
-  if (!c.callbackToken) throw new Error("M-Pesa is not set up (callback token).");
+  if (!callbackConfig().callbackToken) throw new Error("M-Pesa is not set up (callback token).");
   const res = await post("/mpesa/c2b/v2/registerurl", {
     ShortCode: c.shortcode, ResponseType: "Completed", ConfirmationURL: urls.confirmation, ValidationURL: urls.validation,
   });

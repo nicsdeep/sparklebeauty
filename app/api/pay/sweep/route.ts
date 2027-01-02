@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const db = createServiceClient();
   const { data: valid } = await db.rpc("payment_sweep_ticket_use", { p_ticket: ticket });
   if (valid !== true) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-  if (!mpesaSetup().ready) return Response.json({ ok: true, checked: 0, note: "M-Pesa is not set up" });
+  if (!(await mpesaSetup()).ready) return Response.json({ ok: true, checked: 0, note: "M-Pesa is not set up" });
 
   const { data: waiting } = await db.rpc("payment_sweep_pending");
   const ids = (waiting ?? []) as string[];
