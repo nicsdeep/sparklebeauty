@@ -25,7 +25,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const filters: ProductListParams = { q: one(sp.q), category: one(sp.category), brand: one(sp.brand), stock: one(sp.stock), show: one(sp.show), sort: one(sp.sort) };
   const { page, size, from } = pageParams(sp);
   const canEdit = await can("products.edit");
-  const [{ rows: shown, total, totals, brands }, cats] = await Promise.all([loadProductList(filters, from, size), getCategories()]);
+  const [{ rows: shown, total, totals, items, brands }, cats] = await Promise.all([loadProductList(filters, from, size), getCategories()]);
   const parents = cats.filter((c) => !c.parent_id);
   const categoryOptions = parents.flatMap((c) => [
     { value: c.slug, label: c.name },
@@ -44,7 +44,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
 
   const fmt = (n: number) => n.toLocaleString("en-KE");
   const cards = [
-    { key: "all", label: "Total Products", value: totals.products, note: totals.addedLast30 ? `+${totals.addedLast30} in last 30 days` : "In the catalogue", noteTone: totals.addedLast30 ? "text-mint-fg" : "", Icon: Box, tone: "bg-brand-50 text-brand-600", href: viewHref({}) },
+    { key: "all", label: "Total Products", value: totals.products, note: `${fmt(items)} items (every shade and size)`, noteTone: "", Icon: Box, tone: "bg-brand-50 text-brand-600", href: viewHref({}) },
     { key: "low", label: "Low Stock", value: totals.low, note: `${fmt(totals.lowOnly)} low · ${fmt(totals.out)} out: reorder`, noteTone: "", Icon: AlertTriangle, tone: "bg-amber-bg text-amber-fg", href: viewHref({ stock: "low" }) },
     { key: "out", label: "Out of Stock", value: totals.out, note: "Options not sellable", noteTone: "text-rose-fg", Icon: PackageX, tone: "bg-rose-bg text-rose-fg", href: viewHref({ stock: "out" }) },
     { key: "featured", label: "Featured", value: totals.featured, note: "On the homepage", noteTone: "", Icon: Star, tone: "bg-brand-50 text-brand-600", href: viewHref({ show: "featured" }) },
@@ -71,7 +71,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 sm:size-12"><Box className="size-6" /></span>
           <div className="min-w-0">
             <h1 className="text-2xl font-bold leading-tight">Products</h1>
-            <p className="text-sm text-ink-muted">{fmt(totals.products)} products · Retail and wholesale prices in KES</p>
+            <p className="text-sm text-ink-muted" data-product-count><strong className="text-ink">{fmt(items)} items</strong> in {fmt(totals.products)} products · an item is one shade, length or size</p>
           </div>
         </div>
         {/* One main action. Photos belong to a product (Add/Edit Product); bulk photos and the export are under More. */}

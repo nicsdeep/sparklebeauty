@@ -503,6 +503,7 @@ The seed uses fixed IDs and a fixed random seed. The newest seeded orders are ti
 
 ## Known issues
 
+- **The database server is too small for a busy moment.** On 2027-01-02 the shop and POS were down about 35 minutes: the Free-plan database stopped answering during three releases in an hour, a live-site run and the owner testing, and came back only after a project restart. Until it is on a paid plan: release once, wait for its live-site run, and do not release in a row while the shop is being used. Upgrading is Nicholas's decision.
 - `shop_search()` takes about half a second by itself (it recomputes every filter count on each call) and slowed past the old 3-second limit when many pages asked at once. Since 2027-01-02 visitors get 8 seconds, the shop retries, and shows its last answer if the database cannot reply; the function itself should still be made faster before traffic grows.
 - **The two price lists are not in a migration.** `pricing_tiers` (`retail`, `wholesale`) was filled before the first migration was written, so a database built only from `supabase/migrations/` has none; `scripts/concurrency/build-db.sh` adds them. A future migration should insert them if missing (found 2026-12-28).
 - **Some database functions are stored with Windows line endings** on the live database (e.g. `pos_suspend_sale`). A migration that edits a function by text must strip them first, as `20261228190000` does.

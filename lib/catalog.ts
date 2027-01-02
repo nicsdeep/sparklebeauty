@@ -215,15 +215,17 @@ const freshShop = unstable_cache(
 );
 
 /**
- * A busy moment at the database (many pages asking at once, straight after a site update) must
- * not put "Something went wrong" in front of a customer (Nicholas, 2027-01-02): the search is
- * tried again twice, a little later each time.
+ * A busy moment at the database must not put "Something went wrong" in front of a customer
+ * (Nicholas, 2027-01-02): the search is tried once more, a little later. Not when the database
+ * said it ran out of time: asking a slow database again only makes it slower (the shop went down
+ * that day), so the last good answer is shown instead (`rememberedShop`).
  */
 async function patiently<T>(read: () => Promise<T>): Promise<T> {
-  for (const pause of [400, 1200]) {
-    try { return await read(); } catch { await new Promise((done) => setTimeout(done, pause)); }
+  try { return await read(); } catch (e) {
+    if (/timeout|canceling statement/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    await new Promise((done) => setTimeout(done, 600));
+    return read();
   }
-  return read();
 }
 
 // The last answer this server gave for each search. Shown only if the database still cannot
