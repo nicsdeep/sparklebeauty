@@ -264,11 +264,13 @@ export async function listSuspensions(): Promise<ActionResult<PosSuspension[]>> 
 }
 
 /** Suspends the cart: saves it and holds its stock (Available drops on every channel at once). */
-export async function suspendSale(input: { customerId: string | null; items: { variant_id: string; quantity: number }[]; discountPct: number; notes?: string }): Promise<ActionResult<{ reference: string; expiresAt: string }>> {
+export async function suspendSale(input: { customerId: string | null; items: { variant_id: string; quantity: number }[]; discountPct: number; notes?: string; suspensionId?: string }): Promise<ActionResult<{ reference: string; expiresAt: string }>> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("pos_suspend_sale", {
-    p_customer_id: input.customerId, p_items: input.items, p_discount_pct: input.discountPct || 0, p_notes: input.notes || null,
-  });
+  const cart = { p_customer_id: input.customerId, p_items: input.items, p_discount_pct: input.discountPct || 0, p_notes: input.notes || null };
+  // A suspended sale opened and suspended again stays the same one (same reference): never a second.
+  const { data, error } = input.suspensionId
+    ? await supabase.rpc("pos_resuspend_sale", { p_id: input.suspensionId, ...cart })
+    : await supabase.rpc("pos_suspend_sale", cart);
   if (error) return fail(error);
   const row = (data as { reference: string; expires_at: string }[])[0];
   revalidatePath("/admin", "layout"); revalidateTag(CATALOG_TAG);

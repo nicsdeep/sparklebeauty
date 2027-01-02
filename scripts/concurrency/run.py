@@ -195,6 +195,16 @@ def main():
     rs = together([lambda m=m: m.call("pos_release_suspension", {"p_id": sid}) for m in [Session(manager.uid) for _ in range(N)]])
     report(f"9. One suspended sale released {N} times at once", "released once; 5 in stock; nothing on hold", f"{sum(r['ok'] for r in rs)} release(s); {level()}", sum(r["ok"] for r in rs) == 1 and level() == "5 in stock, 0 on hold")
 
+    stock(5, 5); sid = suspend(); s0 = sql("select count(*) from public.pos_suspensions")[0][0]
+    rs = together([lambda m=m, i=i: m.call("pos_resuspend_sale", {"p_id": sid, "p_customer_id": None, "p_items": J([{"variant_id": x, "quantity": 1} for x in ([a, b] if i % 2 else [b, a])]),
+                                                                  "p_discount_pct": 0, "p_notes": "Maureen"}) for i, m in enumerate([Session(manager.uid) for _ in range(N)])])
+    t = tally(rs); made = sql("select count(*) from public.pos_suspensions")[0][0] - s0
+    held = sql("select coalesce(sum(l.reserved), 0) from public.inventory_levels l where l.variant_id = any(%s::uuid[])", ([a, b],))[0][0]
+    kept = sql("select notes, (select count(*) from public.pos_suspension_items i where i.suspension_id = s.id) from public.pos_suspensions s where s.id = %s", (sid,))[0]
+    report(f"9b. One suspended sale changed and suspended again {N} times at once", "still 1 suspended sale with its name; 2 units on hold; no deadlock",
+           f"{made} new sale(s); name {kept[0]}; {kept[1]} items; {held} on hold; {t['deadlocks']} deadlock(s)", made == 0 and kept[0] == "Maureen" and kept[1] == 2 and held == 2 and t["ok"] == N and t["deadlocks"] == 0, f"errors: {t['errors']}")
+    manager.call("pos_release_suspension", {"p_id": sid})
+
     stock(N * 2, N * 2); n0 = orders()
     t = tally(together([lambda c=c, i=i: sale(c, [a, b] if i % 2 else [b, a]) for i, c in enumerate(cashiers)]))
     report(f"10. {N} cashiers sell the same two products, listed in opposite order", f"{N} sales; no deadlock", f"{t['ok']} sales; {t['deadlocks']} deadlock(s)", t["ok"] == N and t["deadlocks"] == 0, f"errors: {t['errors']}")
