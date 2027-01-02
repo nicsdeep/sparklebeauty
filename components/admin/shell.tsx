@@ -95,6 +95,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, children 
   const [collapsed, setCollapsed] = useState(false);
   // The POS till fills the screen below the header, without the page's width limit.
   const till = pathname === "/admin/pos";
+  const home = posOnly ? "/admin/pos" : "/admin";
   const mini = collapsed;
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -228,6 +229,8 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, children 
       <div className={cx("transition-[padding]", mini ? "lg:pl-20" : "lg:pl-60")}>
         <header className="no-print sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur lg:px-8">
           <button onClick={toggleMenu} className="rounded-full p-2 hover:bg-surface" aria-label={mini ? "Expand menu" : "Menu"}><Menu className="size-6" /></button>
+          {/* The POS fills one screen, so its Back sits here in the bar rather than in a row of its own. */}
+          {till && <BackButton home={home} />}
           {/* The POS has its own product search; a second box beside the menu would only confuse. */}
           {canSearch && pathname !== "/admin/pos" && <>
           <SearchSuggest scope="admin" placeholder="Search orders, products, customers…" className="hidden max-w-md flex-1 sm:block"
@@ -285,7 +288,7 @@ export function AdminShell({ user, perms, newOrders, lowStock, alerts, children 
             hydration pause on its own. Without it React resumed hydrating at the wrong place and
             rebuilt the whole admin page in the browser (React error #418), often on live. */}
         <PermsProvider perms={perms} posOnly={posOnly}><main className={cx(till ? "px-4 py-4 lg:px-5" : cx("mx-auto px-4 py-5 lg:px-8 lg:py-6", pathname === "/admin" || pathname === "/admin/orders" ? "max-w-[1920px]" : "max-w-[1440px]"),
-          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}><BackButton home={posOnly ? "/admin/pos" : "/admin"} className="mb-3" /><Suspense>{children}</Suspense></main></PermsProvider>
+          bottomBar && (till ? "pb-24 lg:pb-4" : "pb-24 lg:pb-6"))}>{!till && <BackButton home={home} className="mb-3" />}<Suspense>{children}</Suspense></main></PermsProvider>
       </div>
 
       {bottomBar && (

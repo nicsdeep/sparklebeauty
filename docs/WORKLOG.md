@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — Back on the POS moves into the top bar
+
+- **Why:** the release check for the Back button failed: its row made the POS on a computer taller than the screen, and the POS must fit one screen.
+- **What:** on `/admin/pos` the one `BackButton` is shown in the shell's top bar, beside the menu button, instead of above the page. Everywhere else is unchanged. Rule 23 says so; the Back smoke test now checks the POS fits.
+- **Tested:** private copy at 1366 × 768 and 1280 × 640 and on a Pixel 7: Back visible on the POS, the page does not scroll. `tsc`, lint, source tests, build.
+
 ## 2027-01-02 — Claude — One Back button at the top of every page
 
 - **Why:** Nicholas: every page of the shop, Admin and POS must have one Back button, at the top, that returns to the page the person was on. Some pages had their own Back link, most had none.
