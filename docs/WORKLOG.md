@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — Back on the title's line, the receipt view as one piece, search suggestions in one request
+
+- **Why:** Nicholas: save the Back button's line on the Shop page; the receipt's buttons looked like a separate box laid over it, "PDF" should say Download, and the WhatsApp number box cut its words; the owner finds search slow, and each browser was reading the whole catalogue (about ten requests) before it could suggest anything.
+- **What:** (1) Shop page: Back, the title and (on a computer) the search share one line; products start 44px higher. (2) `ReceiptDialog`: Print, Download and Share on WhatsApp sit at the receipt's top, the same width, joined to it; the number box has its own row. The receipt, its print and its PDF are unchanged. (3) `lib/search-index.ts` + `app/api/search-index`: the shop's suggestions (in stock only) are built on the server at most once a minute and sent in one request, fetched when the page is idle; staff search also matches the shop's own list names. The Shop page follows typing after 0.2s instead of 0.3s.
+- **Rules:** AGENTS §10 rules 8 and 24 updated.
+- **Tested:** private copy, 1366 × 768 and Pixel 7: Back and title on one line, no sideways scroll; suggestions 0.17–0.18s after the first key; the product grid followed a new search in 1.2s on the computer (not measured on the phone); receipt view: placeholder not cut, print view shows only the receipt. `tsc`, lint, source tests, build.
+- **Not built, waiting for Nicholas:** a narrower desktop layout and editing a receipt (described to him first, as he asked).
+
 ## 2027-01-02 — Claude — Preview Receipt everywhere, a more compact Shop page, 69 rows on a computer
 
 - **Why:** the owner wants to see a receipt before it prints, under a button she recognises; Nicholas asked for less white space at the top of the Shop page and many more rows on a computer.

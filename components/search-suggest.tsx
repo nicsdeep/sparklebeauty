@@ -27,38 +27,23 @@ const cache: Partial<Record<"shop" | "admin", Promise<Indexed[]>>> = {};
 
 function loadIndex(scope: "shop" | "admin"): Promise<Indexed[]> {
   cache[scope] ??= (async () => {
+    // The shop's suggestions come ready-made from the server in one request (`lib/search-index.ts`):
+    // only what is on sale and in stock, the same for every visitor.
+    if (scope === "shop") {
+      const res = await fetch("/api/search-index");
+      if (!res.ok) throw new Error("search index");
+      return (await res.json()) as Indexed[];
+    }
     const supabase = createClient();
-    // The shop lists only products on sale and in stock; staff also find hidden and sold-out ones.
-    const productPage = (from: number, to: number) => {
-      let q = supabase.from("products").select("id, name, slug, image_urls, brand:brands(name), category:categories(name), product_variants(id, sku)");
-      if (scope === "shop") q = q.eq("is_active", true);
-      return q.order("name").order("id").range(from, to);
-    };
-    const products = fetchAll(productPage).then(async ({ data }) => {
-      const found = data ?? [];
-      if (scope !== "shop") return found;
-      // Customers never see what is sold out (AGENTS §10 rule 14). If stock can't be read, suggest no products.
-      const ids = found.flatMap((p) => (p.product_variants as { id: string }[] | null ?? []).map((v) => v.id));
-      const parts = await Promise.all(Array.from({ length: Math.ceil(ids.length / 500) }, (_, i) =>
-        supabase.rpc("get_variant_stock", { p_variant_ids: ids.slice(i * 500, i * 500 + 500) })));
-      const failed = parts.find((r) => r.error);
-      if (failed) throw failed.error;
-      const inStock = new Set(parts.flatMap((r) => (r.data ?? []) as { variant_id: string; in_stock: boolean }[]).filter((r) => r.in_stock).map((r) => r.variant_id));
-      return found.filter((p) => (p.product_variants as { id: string }[] | null ?? []).some((v) => inStock.has(v.id)));
-    }).then((found) => found.map((p): Indexed => {
+    // Staff also find hidden and sold-out products.
+    const products = fetchAll((from, to) => supabase.from("products").select("id, name, image_urls, brand:brands(name), category:categories(name), product_variants(sku, list_name)")
+      .order("name").order("id").range(from, to)).then(({ data }) => (data ?? []).map((p): Indexed => {
         const brand = (p.brand as unknown as { name: string } | null)?.name ?? "";
         const category = (p.category as unknown as { name: string } | null)?.name ?? "";
-        return { kind: "product", href: scope === "shop" ? `/product/${p.slug}` : `/admin/products/${p.id}/edit`, title: p.name,
+        return { kind: "product", href: `/admin/products/${p.id}/edit`, title: p.name,
           detail: [brand, category].filter(Boolean).join(" · "), image: p.image_urls?.[0] ?? null,
-          text: `${p.name} ${brand} ${category} ${(p.product_variants as { sku: string }[] | null ?? []).map((v) => v.sku).join(" ")}` };
+          text: `${p.name} ${brand} ${category} ${(p.product_variants as { sku: string; list_name: string | null }[] | null ?? []).map((v) => `${v.sku} ${v.list_name ?? ""}`).join(" ")}` };
       }));
-    if (scope === "shop") {
-      const categories = supabase.from("categories").select("name, slug").then(({ data }) => (data ?? []).map((c): Indexed => (
-        { kind: "category", href: `/shop?category=${c.slug}`, title: c.name, detail: "Category", text: c.name })));
-      const brands = supabase.from("brands").select("name").eq("is_active", true).order("name").then(({ data }) => (data ?? []).map((b): Indexed => (
-        { kind: "brand", href: `/shop?brand=${encodeURIComponent(b.name)}`, title: b.name, detail: "Brand", text: b.name })));
-      return (await Promise.all([categories, brands, products])).flat();
-    }
     const customers = Promise.all([
       supabase.from("profiles").select("id, full_name, phone, email").eq("role", "customer"),
       supabase.from("wholesale_accounts").select("profile_id, business_name"),
@@ -121,6 +106,13 @@ export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus
 
   useEffect(() => { if (!typing.current) setQ(defaultValue); }, [defaultValue]);
 
+  // The suggestions are fetched as soon as the page is idle, so the first letter typed already has them.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 800));
+    const id = idle(() => { loadIndex(scope).catch(() => {}); });
+    return () => (window.cancelIdleCallback ?? window.clearTimeout)(id as number);
+  }, [scope]);
+
   // Arriving from the header's search icon (/shop#search): put the cursor in the box.
   useEffect(() => {
     if (live && id && window.location.hash === `#${id}`) document.getElementById(id)?.focus();
@@ -135,7 +127,7 @@ export function SearchSuggest({ scope, placeholder, defaultValue = "", autoFocus
       next.delete("page");
       router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
       typing.current = false;
-    }, 300);
+    }, 200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, live]);

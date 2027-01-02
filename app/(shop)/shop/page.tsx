@@ -57,11 +57,12 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   if (activeTop && !quick.includes(activeTop)) quick[QUICK - 1] = activeTop;
 
   return (
-    <div className="-mt-2 md:mt-0">
-      {/* Compact (Nicholas, 2027-01-02): on a computer the title sits on the same line as the search, which stays centred on the page at its one width. */}
+    // Back shares the title's line (Nicholas, 2027-01-02): the page starts on the line the shop layout gives its Back button.
+    <div className="-mt-11">
+      {/* Compact: Back and the title share a line, and on a computer so does the search, which stays centred on the page at its one width. */}
       <div className="lg:grid lg:grid-cols-[1fr_minmax(0,48rem)_1fr] lg:items-center lg:gap-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 lg:block">
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl lg:text-2xl">{title}</h1>
+        <div className="flex min-h-9 flex-wrap items-center gap-x-3 pl-[5.75rem] lg:block">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight">{title}</h1>
           <p className="text-ink-muted lg:text-sm">{total} product{total === 1 ? "" : "s"}</p>
         </div>
         {/* The one shop search: the same box, Search button and Sparkle AI, at the same width, as on the home page and above every other shop page. */}
