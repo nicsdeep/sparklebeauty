@@ -6,6 +6,7 @@ import { PreviewDrawer, PreviewFacts, usePreviewData } from "@/components/admin/
 import { createClient } from "@/lib/supabase/client";
 import { formatDateTimeFull, kes } from "@/lib/format";
 import { Countdown, SuspensionActions } from "../suspension-actions";
+import { SuspensionSlipButton } from "../suspension-slip";
 import { SUSPENSION_STATUS, type SuspensionRow } from "../suspension-data";
 
 type Preview = Omit<SuspensionRow, "pos_suspension_items"> & {
@@ -35,6 +36,7 @@ export function SuspensionPreview({ version }: { version: number }) {
         <div className="space-y-3">
           {discount > 0 && <p className="flex items-center justify-between text-sm text-ink-muted">Discount ({Number(s.discount_pct)}%) <span className="tabular-nums">-{kes(discount)}</span></p>}
           <p className="flex items-center justify-between text-lg font-bold">Total <span className="text-brand-700">{kes(sub - discount)}</span></p>
+          <SuspensionSlipButton reference={s.reference} className="font-semibold text-brand-700" />
           {s.status === "active" && <SuspensionActions id={s.id} reference={s.reference} expiresAt={s.expires_at} compact />}
         </div>
       )}>

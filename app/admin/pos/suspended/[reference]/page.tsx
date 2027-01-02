@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Badge, Card, CardBody, CardFooter, CardHeader, CardRow } from "@/components/ui";
+import { Badge, buttonClass, Card, CardBody, CardFooter, CardHeader, CardRow } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatDateTimeFull, kes } from "@/lib/format";
 import { Countdown, SuspensionActions } from "../../suspension-actions";
+import { SuspensionSlipButton } from "../../suspension-slip";
 import { SUSPENSION_STATUS, suspensionTotal, type SuspensionRow } from "../../suspension-data";
 
 type Params = { params: Promise<{ reference: string }> };
@@ -52,7 +53,10 @@ export default async function SuspensionPage({ params }: Params) {
           </div>
           <p className="text-ink-muted">Suspended {formatDateTimeFull(s.created_at)}{s.by?.full_name ? ` by ${s.by.full_name}` : ""} · {s.status === "active" ? `expires ${formatDateTimeFull(s.expires_at)}` : s.closed_at ? `ended ${formatDateTimeFull(s.closed_at)}` : ""}</p>
         </div>
-        {s.status === "active" && <SuspensionActions id={s.id} reference={s.reference} expiresAt={s.expires_at} />}
+        <div className="flex flex-wrap items-center gap-2">
+          <SuspensionSlipButton reference={s.reference} className={buttonClass({ variant: "secondary" })} />
+          {s.status === "active" && <SuspensionActions id={s.id} reference={s.reference} expiresAt={s.expires_at} />}
+        </div>
         {s.order && <Link href={`/admin/pos/sales/${s.order.order_number}`} className="font-semibold text-brand-700">View sale {s.order.order_number} ›</Link>}
       </div>
 
