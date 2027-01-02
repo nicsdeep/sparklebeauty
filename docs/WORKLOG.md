@@ -1,5 +1,13 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — The Shop page's new look, stars and Add to Cart on every card
+
+- **Why:** Nicholas found the category page disorganised and approved a new look from pictures; he asked for customer star ratings on every card, and that the page use the one shop search with Sparkle AI, never cut at an edge.
+- **What:** `app/(shop)/shop/page.tsx`: title and count, the one shop search (`SearchSuggest button`, `max-w-3xl`, centred, as on the home page), category buttons in one row across the page (`components/shop/category-tile.ts`; small tiles on phones), a boxed "Filter Products" panel with Clear all and parts that open and close (`shop-controls.tsx`), count and Sort on one line. `ProductCard`: `Stars` (`components/shop/stars.tsx`) under the name, and the cart button across the card ("Add to Cart" / "Choose option"). The Search button hides on phones (box and Sparkle AI fit). Still no box round a product, 7 / 3 / 2 per row.
+- **Not done:** the shop holds no customer reviews (`product_reviews` has 0 rows), so every card shows five shaded stars except 74 early demo products whose `rating` / `review_count` were seeded with no reviews behind them. The real reviews are on the current website and must be imported (Nicholas to give its address or an export); the 74 seeded figures should be cleared then. Nothing was typed in.
+- **Rule:** AGENTS §10 rule 8 (stars, Add to Cart, one shop search, the Shop page's look).
+- **Tested:** private copy at 1536, 1280, 820, 412 and 360 wide: the search is the same three parts (two on phones), nothing past the screen; 7 and 2 cards per row. `tsc`, lint, source tests, build.
+
 ## 2027-01-02 — Claude — The shop's pages no longer fail at a busy moment
 
 - **Why:** Nicholas: "Something went wrong" must never appear. `error_log` showed the real cause behind most of them: "Shop search failed: canceling statement due to statement timeout" on `/`, `/shop` and a product page, each time many pages asked the database at once (straight after a release, when nothing is remembered yet). Alone, `shop_search()` takes about half a second; a visitor's statement was allowed 3 seconds.

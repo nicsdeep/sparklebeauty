@@ -1005,3 +1005,20 @@ test("one Back button at the top of every page: it returns to the page before, a
   await back.click();
   await page.waitForURL(/\/admin\/orders\?page=2/);
 });
+
+test("the Shop page: the one shop search with Sparkle AI, and stars and Add to Cart on every card", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/shop?category=cosmetics");
+  const search = page.locator("main form[role=search]");
+  await expect(search.getByRole("button", { name: "Search", exact: true })).toBeVisible();
+  await expect(search.getByRole("button", { name: "Sparkle AI" })).toBeVisible();
+  const box = await search.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(768);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const cards = page.locator(".product-grid article");
+  await expect(cards.first()).toBeVisible();
+  const n = await cards.count();
+  expect(await page.locator(".product-grid article [data-stars]").count()).toBe(n);
+  expect(await cards.getByText(/^(Add to Cart|Choose option)$/).count()).toBe(n);
+});
