@@ -25,7 +25,7 @@ import { breakFor, ruleLabel, type PriceBreak, type PriceRule, type QuoteLine } 
 import { incentives } from "@/lib/incentives";
 import type { StoreSettings } from "@/lib/store-types";
 import {
-  completeSale, listSuspensions, posPriceSheet, posQuote, releaseSuspension, sendPosMpesa, suspendSale,
+  completeSale, listSuspensions, posPriceSheet, posQuote, sendPosMpesa, suspendSale,
   type PosMpesaState, type PosPaymentMethod, type PosReceiptLine, type PosRecordedPayment, type PosSaleResult, type PosSuspension,
 } from "../actions";
 import { newClientRef } from "@/lib/client-ref";
@@ -413,7 +413,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
   }
 
   function resetSale() {
-    setLines([]); setDiscountPct(""); setMpesaSent(false); setError(null); setCustomer(null); setResumed(null); setStep("cart"); setShowDiscount(false);
+    setLines([]); setDiscountPct(""); setMpesaSent(false); setError(null); setCustomer(null); setResumed(null); setStep("cart"); setShowDiscount(false); setSuspendNote("");
     setTenders([newTender(online ? "mpesa" : "cash")]); setConfirmed(null); setRequest(null);
     saleRef.current = null;
   }
@@ -598,13 +598,9 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     if (!online) { setError("Suspending needs a connection: the stock is held in the database."); return; }
     setPending(true); setError(null);
     try {
-      // A resumed sale suspended again: give back its old hold first, then hold the new cart.
-      if (resumed) {
-        const rel = await releaseSuspension(resumed.id);
-        if (!rel.ok) { setError(rel.error); return; }
-      }
+      // A resumed sale suspended again stays the same suspended sale: the database swaps its hold in one step.
       const res = await suspendSale({ customerId: customer?.id ?? null, items: lines.map((l) => ({ variant_id: l.variantId, quantity: l.qty })),
-        discountPct: Number(discountPct) || 0, notes: suspendNote });
+        discountPct: Number(discountPct) || 0, notes: suspendNote, suspensionId: resumed?.id });
       if (!res.ok) { setError(res.error); return; }
       setAdded(`Suspended as ${res.data.reference}`);
       setSuspendNote(""); setPanel(null); setResumed(null); resetSale(); refreshSuspensions(); router.refresh();
@@ -618,6 +614,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
     setDiscountPct(s.discountPct ? String(s.discountPct) : "");
     const c = customers.find((x) => x.id === s.customerId) ?? null;
     setCustomer(c); setTenders([newTender("mpesa", c?.phone ?? s.customerPhone ?? "")]);
+    // Its name or note comes back with it, so suspending it again keeps it (Nicholas, 2027-01-02).
+    setSuspendNote(s.notes ?? "");
     setResumed(s); setMpesaSent(false); setConfirmed(null); setError(null); setPanel(null); setStep("cart");
   }
 
@@ -850,7 +848,7 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
           {resumed && (
             <p className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
               <PauseCircle className="size-4 shrink-0 text-ink-muted" />
-              <span className="min-w-0 flex-1">Resumed <strong>{resumed.reference}</strong>: its stock stays held until you take payment.</span>
+              <span className="min-w-0 flex-1">Resumed <strong>{resumed.reference}</strong>{resumed.notes && <> · <strong data-resumed-name>{resumed.notes}</strong></>}: its stock stays held until you take payment.</span>
             </p>
           )}
 
@@ -1011,8 +1009,8 @@ function Till({ items, categories, customers, walkInSheet, threshold, store, cas
                   The cart{customer ? ` for ${customer.business ?? customer.name}` : ""} is saved and its {units} item{units === 1 ? "" : "s"} are held for <strong className="text-ink">24 hours</strong>.
                   They stay off sale on the website and every till until the sale is paid, released or the time runs out.
                 </p>
-                <label className="block"><span className="mb-1 block text-sm font-semibold">Note (optional)</span>
-                  <input value={suspendNote} onChange={(e) => setSuspendNote(e.target.value)} className={inputClass} placeholder="e.g. Coming back after lunch with cash" maxLength={200} /></label>
+                <label className="block"><span className="mb-1 block text-sm font-semibold">Name or note (optional)</span>
+                  <input value={suspendNote} onChange={(e) => setSuspendNote(e.target.value)} className={inputClass} placeholder="e.g. Maureen, coming back after lunch" maxLength={200} /></label>
                 <Button size="lg" className="w-full" onClick={suspend} disabled={pending || !lines.length}>{pending ? "Suspending…" : "Suspend Sale"}</Button>
               </div>
             )}

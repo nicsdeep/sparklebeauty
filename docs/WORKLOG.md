@@ -1,10 +1,25 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — The shop went down for about 35 minutes; a slow database is no longer asked three times
+
+- **What happened:** from about 07:45 UTC the database server (Supabase Free plan, its smallest) slowed during #307's live-site run, with the owner testing and two more releases following; by 08:10 its API stopped answering and the shop and POS were down until a project restart (Nicholas approved) brought it back at 08:45 UTC. Postgres itself was idle (18 of 60 connections, nothing long-running): the server, not a query, was starved. Cause not proven.
+- **What made it worse:** `patiently()` (`lib/catalog.ts`, #306) tried a failed shop search three times. When the failure is the database being too slow, that triples the load on it.
+- **What:** `patiently()` now tries once more only, and not at all when the database said it ran out of time; the last good answer is shown instead, as before.
+- **For every agent:** do not release several times in a row while the owner is testing; each release empties the page caches and starts a live-site run against the same small database. Recorded in `docs/PROJECT_STATE.md` Known issues. Moving the database to a paid plan is Nicholas's decision.
+- **Tested:** `tsc`, lint, source tests, build.
+
 ## 2027-01-02 — Claude — The Products page counts items as well as products
 
 - **Why:** Maureen compared the page's "1,765 products" with her earlier system's 3,707 items and took it that half her file was missing. Her system counts every shade, length and size as an item; here those are options grouped under one product (3,738 options, 3,708 different codes).
 - **What:** `app/admin/products/list-data.ts` counts `product_variants`; the Products page heading reads "3,738 items in 1,765 products · an item is one shade, length or size" and the Total Products card carries the item count.
 - **Tested:** `tsc`, lint, source tests, build; the figure checked against the database.
+## 2027-01-02 — Claude — A suspended sale opened and suspended again stays one sale, with its name
+
+- **Why:** Nicholas, with the owner testing at the shop's POS: a sale suspended as "Maureen", opened to add items and suspended again, lost its name and showed twice. The POS released the old suspension and made a new one (SUS-001014 released, SUS-001015 made), and the Suspend box came up empty.
+- **What:** migration `20270102150000_pos_resuspend_sale.sql`: `pos_resuspend_sale()` changes the one suspension in place, in one transaction (locks it, locks its stock rows in id order, swaps the hold, replaces items, customer, discount and name; same reference; nothing changes if the new cart cannot be held). `suspendSale()` calls it when the cart came from a suspended sale. `terminal.tsx`: `resume()` puts the name back in the box, the "Resumed" line shows it, and the box is labelled "Name or note (optional)".
+- **New rule:** AGENTS §10 rule 18 (a suspended sale keeps its name and stays one sale).
+- **Tested:** concurrency test case 9b (20 at once: still one suspension, its name kept, right hold, no deadlock), 23 of 23; rollback-only trial of the migration on live; `tsc`, lint, source tests, build. Not tried by hand on the live POS: I do not make or touch real suspended sales.
+- **Migration to apply after merge:** `20270102150000_pos_resuspend_sale.sql`.
 
 ## 2027-01-02 — Claude — The Shop page's new look, stars and Add to Cart on every card
 
