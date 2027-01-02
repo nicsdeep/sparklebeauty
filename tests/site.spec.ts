@@ -143,28 +143,22 @@ test("product page: You May Also Like is up to ten whole rows, 2 per row on a ph
 });
 
 test("search suggestions leave out a sold-out product", async ({ page }) => {
-  // Nothing is changed in the database: the browser's stock answers are edited on the way back.
+  // The box's suggestions come ready-made from the server (`/api/search-index`). They may hold exactly the
+  // products the Shop page counts, which are those in stock: one sold-out product more and the numbers differ.
+  // Both are remembered for a minute, so after a sale they may disagree for that long.
+  await expect.poll(async () => {
+    const index = (await (await page.request.get("/api/search-index")).json()) as { kind: string }[];
+    await page.goto("/shop");
+    const shown = Number(((await page.locator("main h1 + p").textContent()) ?? "").replace(/\D/g, ""));
+    return index.filter((s) => s.kind === "product").length - shown;
+  }, { timeout: 100_000, intervals: [1_000, 30_000, 35_000] }).toBe(0);
+  // And the box really uses that list: one request, no reading of the products table from the browser.
+  let tableReads = 0;
+  await page.route("**/rest/v1/products?*", (route) => { tableReads += 1; return route.continue(); });
   await page.goto("/");
-  const box = page.getByRole("combobox").first();
-  await box.fill("Amara");
-  const options = page.getByRole("option");
-  await expect(options.filter({ hasText: "Amara Baobab Lotion" })).toHaveCount(1);
-  let ids: string[] = [];
-  await page.route("**/rest/v1/products?*", async (route) => {
-    const res = await route.fetch();
-    const rows = (await res.json()) as { name: string; product_variants: { id: string }[] }[];
-    ids = ids.concat(rows.filter((r) => r.name === "Amara Baobab Lotion").flatMap((r) => r.product_variants.map((v) => v.id)));
-    await route.fulfill({ response: res, json: rows });
-  });
-  await page.route("**/rest/v1/rpc/get_variant_stock", async (route) => {
-    const res = await route.fetch();
-    const rows = (await res.json()) as { variant_id: string; in_stock: boolean }[];
-    await route.fulfill({ response: res, json: rows.map((r) => (ids.includes(r.variant_id) ? { ...r, in_stock: false, quantity_available: 0 } : r)) });
-  });
-  await page.reload();
   await page.getByRole("combobox").first().fill("Amara");
-  await expect(options.filter({ hasText: "Amara Coconut Lotion" })).toHaveCount(1);
-  await expect(options.filter({ hasText: "Amara Baobab Lotion" })).toHaveCount(0);
+  await expect(page.getByRole("option").filter({ hasText: "Amara" }).first()).toBeVisible();
+  expect(tableReads).toBe(0);
 });
 
 test("every product card has a photo: the product's own, or a stock photo of its kind", async ({ page }) => {
