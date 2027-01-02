@@ -58,15 +58,14 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="-mt-2 md:mt-0">
-      {/* One line on a computer: the title and its count, then the search and Sparkle AI. */}
-      <div className="lg:flex lg:items-center lg:gap-6">
-        <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 lg:items-center">
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl">{title}</h1>
-          <p className="text-ink-muted lg:rounded-full lg:bg-surface lg:px-3 lg:py-1 lg:text-sm lg:font-semibold lg:text-ink">{total} product{total === 1 ? "" : "s"}</p>
-        </div>
-        <SearchSuggest scope="shop" live id="search" placeholder="Search products, brands, categories..." defaultValue={sp.q ?? ""}
-          className="mt-3 min-w-0 lg:mt-0 lg:flex-1" inputClassName="h-12 rounded-full border border-line bg-white text-[16px] shadow-[0_1px_6px_-2px_rgba(31,26,29,0.08)] focus:border-brand-500 [&::-webkit-search-cancel-button]:hidden" />
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h1 className="text-[28px] font-bold leading-tight tracking-tight sm:text-3xl">{title}</h1>
+        <p className="text-ink-muted">{total} product{total === 1 ? "" : "s"}</p>
       </div>
+
+      {/* The one shop search (Nicholas, 2027-01-02): the same box, Search button and Sparkle AI, at the same width, as on the home page and above every other shop page. */}
+      <SearchSuggest scope="shop" button live id="search" placeholder="Search for wigs, braids, skincare…" defaultValue={sp.q ?? ""}
+        className="mx-auto mt-3 w-full max-w-3xl" inputClassName="h-12 rounded-full border border-line bg-white text-base focus:border-brand-500 [&::-webkit-search-cancel-button]:hidden" />
 
       {/* Quick categories: small tiles on a phone, one row of equal buttons across the page from tablets up; the rest are under More. */}
       <nav aria-label="Categories" className="mt-3">
