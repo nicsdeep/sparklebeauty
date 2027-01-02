@@ -1,5 +1,12 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — A suspended sale can be previewed as a slip
+
+- **Why:** the owner asked to see a suspended sale before acting on it; Nicholas approved the look from pictures.
+- **What:** "Preview" (eye icon) in the Suspended Sales drawer and on a suspended sale's page opens its slip in the one receipt window (`SuspensionSlipButton`, `suspensionForPreview()` in `lib/receipt-preview.ts`, read with the person's own sign-in). `ReceiptDocument` draws it when `ReceiptData.held` is set: "SUSPENDED SALE", suspended and held-until times, cashier, customer, the name or note, items and total, then a "Not paid · This is not a receipt" box in place of the payment and eTIMS parts. Print and (while active) Resume sit at its top; it is not downloaded or sent on WhatsApp. A receipt is unchanged.
+- **Rule:** AGENTS §10 rule 24 extended.
+- **Tested:** private copy as Admin, 1366 × 768 and Pixel 7, reading one real active suspended sale only (nothing resumed, extended or released): the slip opens from the drawer and from the page, print view shows only the slip, Escape closes it, and a paid sale's receipt still shows RECEIPT, its payment and Download. `tsc`, lint, source tests, build. No smoke test added: the live shop has no suspended sale a test may rely on.
+
 ## 2027-01-02 — Claude — The sold-out suggestions check follows the new search list
 
 - **Why:** after #311 the live-site run failed one test (49 passed): "search suggestions leave out a sold-out product" pretended a product was sold out by editing the browser's stock answers, which the browser no longer asks for. The shop itself was right.

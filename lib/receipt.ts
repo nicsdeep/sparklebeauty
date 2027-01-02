@@ -35,6 +35,11 @@ export type ReceiptData = {
   change?: number;
   invoiceNumber: string | null;
   offline?: boolean;
+  /**
+   * Set for a suspended sale's slip, which is the same paper with "SUSPENDED SALE" in place of
+   * "RECEIPT", no payment, and a "NOT PAID" box: `issuedAt` is when it was suspended.
+   */
+  held?: { until: string; note: string | null; active: boolean };
   /** Token of the private receipt link (/r/<token>) customers get on WhatsApp; null for offline sales. */
   token: string | null;
 };

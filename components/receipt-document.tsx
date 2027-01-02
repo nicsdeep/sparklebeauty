@@ -56,10 +56,14 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
   const d = new Date(r.issuedAt);
   const date = d.toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" });
   const time = d.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Africa/Nairobi" }).toUpperCase();
-  const meta: [string, string][] = [["No:", r.number], ["Date:", date], ["Time:", time]];
+  const stamp = (iso: string) => `${new Date(iso).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })}, ${new Date(iso).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Africa/Nairobi" }).toUpperCase()}`;
+  const meta: [string, string][] = r.held
+    ? [["No:", r.number], ["Suspended:", stamp(r.issuedAt)], [r.held.active ? "Held until:" : "Was held until:", stamp(r.held.until)]]
+    : [["No:", r.number], ["Date:", date], ["Time:", time]];
   if (r.channel === "online") meta.push(["Sold:", "Online shop"]);
   else if (r.cashier) meta.push(["Cashier:", r.cashier]);
   meta.push(["Customer:", r.customer]);
+  if (r.held?.note) meta.push(["Note:", r.held.note]);
   // What the customer handed over: the cash given at the till (when known) plus M-Pesa, card and bank.
   const cashKept = r.payments.filter((p) => p.method === "cash").reduce((s, p) => s + p.amount, 0);
   const handedOver = r.payments.reduce((s, p) => s + p.amount, 0) - cashKept + (r.cashReceived ?? cashKept);
@@ -80,7 +84,7 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
         </header>
 
         <Dashed />
-        <h2 className="text-center text-[24px] font-bold tracking-tight" style={{ color: C.navy }}>RECEIPT</h2>
+        <h2 className={cx("text-center font-bold tracking-tight", r.held ? "text-[21px]" : "text-[24px]")} style={{ color: C.navy }}>{r.held ? "SUSPENDED SALE" : "RECEIPT"}</h2>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[11.5px]">
           {meta.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd className="font-medium" style={{ color: C.navy }}>{v}</dd></Fragment>)}
         </dl>
@@ -117,6 +121,16 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
         </div>
         {r.vatIncluded && r.tax > 0 && <p className="mt-1 text-right text-[11px]" style={{ color: C.muted }}>{r.vatLabel.replace("VAT", "Includes VAT")}: {kes(r.tax)}</p>}
 
+        {/* A suspended sale's slip ends here: it is not paid and is not a receipt. */}
+        {r.held ? <>
+          <p className="mt-3 rounded-[5px] px-3 py-2 text-center text-[11.5px]" style={{ border: `1px solid ${C.navy}`, color: C.navy }}>
+            <span className="block font-bold uppercase tracking-[0.06em]">Not paid · This is not a receipt</span>
+            {r.held.active ? "The items are held until the time above." : "The items are no longer held."}
+          </p>
+          <Dashed />
+          <p className={cx(script.className, "text-center text-[21px]")} style={{ color: C.navy }}>{r.held.active ? "We are keeping it for you." : "Thank you."}</p>
+          <Solid />
+        </> : <>
         {/* Payment */}
         <Solid />
         <dl className="space-y-0.5">
@@ -143,6 +157,7 @@ export function ReceiptDocument({ receipt: r, store, className }: { receipt: Rec
           <p className="text-[9.5px]" style={{ color: C.muted }}>Available once sent to KRA</p>
         </div>
         <Solid />
+        </>}
         <p className="text-center text-[10.5px] font-semibold uppercase tracking-[0.25em]" style={{ color: C.pink }}>Glow • Slay • Sparkle</p>
       </article>
       <Edge bottom />
