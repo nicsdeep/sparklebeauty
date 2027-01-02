@@ -29,7 +29,7 @@ export function SuspensionSlipButton({ reference, className, label = "Preview" }
 
   return (
     <>
-      <button type="button" onClick={open} disabled={busy} aria-label={`${label} ${reference}`} className={cx("inline-flex items-center gap-1.5 disabled:opacity-60", className)}>
+      <button type="button" onClick={open} disabled={busy} className={cx("inline-flex items-center gap-1.5 disabled:opacity-60", className)}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Eye className="size-4" aria-hidden />} {label}
       </button>
       {error && <span className="text-sm text-rose-fg" role="alert">{error}</span>}

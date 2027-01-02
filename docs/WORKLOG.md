@@ -1,5 +1,11 @@
 # Sparkle work log
 
+## 2027-01-02 — Claude — Preview on every row of Suspended Sales, and checks for the slip
+
+- **Why:** the slip's Preview was only in the side panel and on a suspended sale's page; the cashier reaches Suspended Sales from the POS ("Suspended (n)") and should see a sale before resuming it. The slip also had no automatic check.
+- **What:** each row of the Suspended Sales list (table on a computer, rows on a phone or tablet) has "Preview" with the eye, which opens the slip over the list. A source test checks the slip is never a receipt (the not-paid box, no payment part, Print only, built in one place); a smoke test opens an ended one from History and only looks at it.
+- **Tested:** private copy as Admin, 1366 × 768 and Pixel 7: Preview on each row opens the slip, the list stays behind it, Escape closes it; no sideways scroll. `tsc`, lint, source tests (19), build. Read only: nothing resumed, extended or released.
+
 ## 2027-01-02 — Claude — A suspended sale can be previewed as a slip
 
 - **Why:** the owner asked to see a suspended sale before acting on it; Nicholas approved the look from pictures.

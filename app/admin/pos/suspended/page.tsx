@@ -6,6 +6,7 @@ import { PauseCircle } from "lucide-react";
 import { Badge, Card, PageHeader, cx } from "@/components/ui";
 import { DESKTOP_TABLE, PhoneRow, PhoneRows, ViewTabs } from "@/components/admin/rows";
 import { PreviewButton, PreviewRow, PreviewSpace } from "@/components/admin/preview";
+import { SuspensionSlipButton } from "../suspension-slip";
 import { SuspensionPreview } from "./suspension-preview";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -60,12 +61,16 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
           const units = s.pos_suspension_items.reduce((n, i) => n + i.quantity, 0);
           const meta = SUSPENSION_STATUS[s.status];
           return (
-            <PhoneRow key={s.id} href={`/admin/pos/suspended/${s.reference}`} title={s.reference}
+            <div key={s.id}>
+            <PhoneRow href={`/admin/pos/suspended/${s.reference}`} title={s.reference}
               meta={<>{s.customer_name ?? "Walk-in customer"}{s.customer_phone ? ` · ${s.customer_phone}` : ""}</>}
               right={<><span className="block font-semibold tabular-nums">{kes(suspensionTotal(s, rates))}</span><span className="block text-xs text-ink-muted">{units} item{units === 1 ? "" : "s"}</span></>}>
               <Badge tone={meta.tone}>{meta.label}</Badge>
               {tab === "active" ? <Countdown expiresAt={s.expires_at} /> : <span className="text-xs text-ink-muted">{s.closed_at ? `Ended ${formatDateTimeFull(s.closed_at)}` : ""}</span>}
             </PhoneRow>
+            {/* Seen before it is resumed: the slip opens over the list (AGENTS §10 rule 24). */}
+            <p className="px-3 pt-1 text-right"><SuspensionSlipButton reference={s.reference} className="h-9 text-sm font-semibold text-brand-700" /></p>
+            </div>
           );
         })}
       </PhoneRows>
@@ -99,6 +104,7 @@ export default async function SuspendedSalesPage({ searchParams }: { searchParam
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         {s.status === "active" && <span className="group-data-[preview]:hidden"><SuspensionActions id={s.id} reference={s.reference} expiresAt={s.expires_at} compact /></span>}
+                        <span className="group-data-[preview]:hidden"><SuspensionSlipButton reference={s.reference} className="text-sm font-semibold text-brand-700" /></span>
                         <PreviewButton param="suspension" id={s.reference} label={`Preview ${s.reference}`} />
                       </div>
                     </td>

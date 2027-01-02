@@ -299,3 +299,23 @@ test("the POS installs as an app with the approved icon (AGENTS §10 rules 13 an
   // Only the POS page offers the install.
   expect(sources.filter((f) => f.text.includes("pos.webmanifest")).map((f) => f.path)).toEqual([join("app", "admin", "pos", "page.tsx")]);
 });
+
+test("a suspended sale's slip is never a receipt (AGENTS §10 rule 24)", () => {
+  const read = (...p: string[]) => readFileSync(join(...p), "utf8");
+  // The slip is the receipt's paper with `held` set: it says so, shows the not-paid box, and leaves out the payment part.
+  const paper = read("components", "receipt-document.tsx");
+  expect(paper).toContain('{r.held ? "SUSPENDED SALE" : "RECEIPT"}');
+  expect(paper).toContain("Not paid · This is not a receipt");
+  expect(paper.indexOf("Not paid · This is not a receipt")).toBeLessThan(paper.indexOf("{/* Payment */}"));
+  expect(paper).toMatch(/\{r\.held \? <>[\s\S]*Not paid[\s\S]*<\/> : <>\s*\{\/\* Payment \*\/\}/);
+  // In the one receipt window a slip gets Print only; Download and WhatsApp belong to receipts.
+  const dialog = read("components", "receipt-dialog.tsx");
+  expect(dialog).toMatch(/receipt\.held\s*\?\s*<Button[\s\S]*?window\.print\(\)[\s\S]*?:\s*<ReceiptActions/);
+  expect(dialog.match(/<ReceiptActions/g)).toHaveLength(1);
+  // The slip is built in one place, always marked held, with no payments and no link a customer could be sent.
+  const made = read("lib", "receipt-preview.ts");
+  expect(made).toContain("payments: [], invoiceNumber: null, token: null");
+  expect(made).toContain("held: { until: s.expires_at, note: s.notes, active }");
+  // And its button opens that window, never a page of its own.
+  expect(read("app", "admin", "pos", "suspension-slip.tsx")).toContain("<ReceiptDialog");
+});
